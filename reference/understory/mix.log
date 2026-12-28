@@ -1,29 +1,29 @@
-master trim -2.9 dB; sample peak -1.50 dBFS; samples at full scale: 0
-Summary: Integrated loudness: I: -16.2 LUFS Threshold: -26.5 LUFS Loudness range: LRA: 9.2 LU Threshold: -36.5 LUFS LRA low: -23.0 LUFS LRA high: -13.8 LUFS True peak: Peak: -1.5 dBFS
+master trim -2.7 dB; sample peak -1.50 dBFS; samples at full scale: 0
+Summary: Integrated loudness: I: -16.0 LUFS Threshold: -26.3 LUFS Loudness range: LRA: 9.2 LU Threshold: -36.3 LUFS LRA low: -22.8 LUFS LRA high: -13.6 LUFS True peak: Peak: -1.5 dBFS
 levels in bars 121-144: A-weighted (50 ms windows, 95th percentile of sounding windows), peak, rms
-  lead      -32.2  -20.7  -43.8
-  bass      -36.2  -14.8  -21.0
-  keys      -28.3  -11.1  -30.2
-  kick      -32.1   -7.9  -19.9
-  hands     -38.6  -12.7  -36.2
-  shaker    -39.8  -18.7  -45.6
-  kalimba   -26.4  -13.4  -32.1
-  flute     -26.5  -18.4  -28.8
-  pad       -29.4  -12.4  -24.8
-  air       -45.4  -24.8  -41.3
-  kitbus    -32.2   -7.5  -19.9
-  echo      -35.0  -19.7  -38.2
-  reverb    -33.3  -14.5  -29.6
+  glock1        -32.0  -20.5  -43.6
+  bass          -36.0  -14.6  -20.8
+  rhodes        -28.1  -11.6  -30.1
+  kick          -31.9   -7.7  -19.7
+  hands         -38.4  -12.5  -36.0
+  shaker        -39.6  -18.5  -45.4
+  kalimba       -26.2  -13.2  -31.9
+  flute         -26.3  -18.2  -28.6
+  pad           -29.2  -12.2  -24.6
+  air           -45.2  -24.6  -41.1
+  all drums     -32.0   -7.3  -19.7
+  echo          -34.8  -19.7  -38.0
+  reverb        -32.9  -14.5  -29.4
 by section: master rms and peak, dBFS
-    1-16  air and pad               -24.8  -11.6
-   17-32  kalimba, shaker           -24.5  -10.8
-   33-48  kick fades in             -20.3   -5.2
-   49-72  bass                      -16.4   -3.6
-   73-96  Rhodes, pad opens         -15.9   -3.2
-   97-120 flute                     -15.3   -2.0
-  121-144 all together              -15.2   -1.5
-  145-168 leaving one by one        -18.8   -1.9
-  169-176 kalimba, air              -29.8  -11.7
+    1-16  air and pad               -24.6  -11.4
+   17-32  kalimba, shaker           -24.3  -10.6
+   33-48  kick fades in             -20.1   -5.0
+   49-72  bass                      -16.2   -3.4
+   73-96  Rhodes, pad opens         -15.7   -3.0
+   97-120 flute                     -15.1   -1.7
+  121-144 all together              -15.0   -1.5
+  145-168 leaving one by one        -18.6   -1.9
+  169-176 kalimba, air              -29.6  -11.5
 octave bands there:   31    63   125   250   500    1k    2k    4k    8k   16k
-                   -37.3   0.0  -1.7  -5.8  -6.1 -10.5 -20.9 -29.7 -28.2 -35.2
-left -17.6 dB, right -17.6 dB; mono playback loses 0.3 dB
+                   -37.3   0.0  -1.8  -5.9  -6.1 -10.4 -20.9 -29.7 -28.2 -35.2
+left -17.4 dB, right -17.4 dB; mono playback loses 0.3 dB
