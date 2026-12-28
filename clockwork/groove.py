@@ -17,7 +17,6 @@ LEVEL = {'ticks':  dict(hat=0.5, thin=True),
          4: dict(hat=0.6, kick=2, taps=0.4, runs=1),
          5: dict(hat=0.65, kick=9, snare=0.95, runs=2, doubles=True)}
 HOP_AT = (16, 32, 48, 64, 72, 88)      # bars that end with the snare tapping out the tune's hop
-KEY_AT = (24, 56, 80, 104)             # bars that end with a twist of the winding key
 FAR_AT = (40, 68, 96)                  # one far-off knock
 def drum_events():
     """-> sorted (sixteenths from the start of bar 1, voice, strength)"""

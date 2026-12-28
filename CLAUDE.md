@@ -15,7 +15,7 @@ Run from the repository root. Everything generated goes to `build/`, which is gi
 ```sh
 sh build.sh                      # everything, including mp4/mp3/m4a in build/out/
 
-python3 -m clockwork.render      # notes -> stems.npz (about 1 GB), box_events.npy, bar_times.npy
+python3 -m clockwork.render      # notes -> stems.npz (about 1 GB), bell_events.npy, bar_times.npy
 python3 -m clockwork.mix         # stems -> mix.wav, prints measured levels
 python3 -m clockwork.checks      # length, peak, loudness, clicks, pitches read back; optional wav path
 python3 -m clockwork.picture     # score.png
@@ -32,14 +32,14 @@ python3 -m clockwork.piece       # counterpoint check of the notes against the p
 
 `piece.py` (notes) and `groove.py` (drum patterns) -> `render.py` (plays them on `instruments.py`, one stereo stem per part) -> `mix.py` (levels, room, wav) -> `checks.py`, `encode.sh`. `picture.py` and `export_midi.py` import the notes, patterns and faders directly, so they need no rendered audio.
 
-**Notes interface.** `piece.py` exposes functions of a 1-based bar number that return `None` when the part rests: `lead_bar` (red box, lower octave), `follow_bar` (blue box, upper octave, solos only), `chord_bar`, `pedal_bar`, and `drum_pattern` (a key into `groove.LEVEL`, or 0). Tunes are written at the blue box's pitch. Drum events are placed in sixteenths from the start of bar 1; `render.tg` turns those into seconds.
+**Notes interface.** `piece.py` exposes functions of a 1-based bar number that return `None` when the part rests: `lead_bar` (red glockenspiel, lower octave), `follow_bar` (blue glockenspiel, upper octave, solos only), `chord_bar`, `pedal_bar`, and `drum_pattern` (a key into `groove.LEVEL`, or 0). Tunes are written at the blue part's pitch. The glockenspiels sound `instruments.SOUNDS_UP` semitones above the written notes; `render.py` and `export_midi.py` add it, while the score picture and counterpoint check use written pitch. Drum events are placed in sixteenths from the start of bar 1; `render.tg` turns those into seconds.
 
 **Levels are set in several places that interact:**
 - `LAYER_DB` (render) balances lead, follow and comb chords against each other; `FADER` (render) moves parts over time by bar.
-- `FADERS` (mix) then normalises each *group* to a target peak. Lead, follow and chords are one group, `box`, so raising all three in `LAYER_DB` changes nothing, and boosting one lowers the others. An instrument's own output level is mostly normalised away; its peak-to-loudness ratio is not.
-- Music box tines are also levelled per pitch by the A-weighted loudness of their first quarter second (`tine_cal`).
+- `FADERS` (mix) then normalises each *group* to a target peak. Lead, follow and chords are one group, `bells`, so raising all three in `LAYER_DB` changes nothing, and boosting one lowers the others. An instrument's own output level is mostly normalised away; its peak-to-loudness ratio is not.
+- Glockenspiel bars are also levelled per pitch by the A-weighted loudness of the first quarter second of a middling stroke (`bell_level`). Harder strokes and different `take`s keep their natural differences.
 - Kick, snare and hats go through a shared saturation and room bus, and the whole mix is trimmed to a -1.5 dBFS peak. A louder drum peak therefore pulls everything else down.
 
-**Randomness is seeded but sequential.** `instruments.rng` supplies the tine tuning and then the timing and level jitter in `render.py`, so an extra draw, note or hit shifts the jitter of everything after it. Give new randomness inside an instrument its own generator, so that comparisons show only the intended change.
+**Randomness is seeded but sequential.** `instruments.rng` supplies the bar tuning and then the timing and level jitter in `render.py`, so an extra draw, note or hit shifts the jitter of everything after it. Give new randomness inside an instrument its own generator, so that comparisons show only the intended change.
 
 **Places that don't follow automatically:** the section names and bar ranges in `mix.py`'s report and the labels in `picture.py` are hard-coded. A new drum voice needs an entry in `render_drums` and in `GMD` in `export_midi.py`. `checks.py` reads the first 49 lead notes assuming the lead plays alone.

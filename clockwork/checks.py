@@ -9,13 +9,13 @@ w = wave.open(wav); x = np.frombuffer(w.readframes(w.getnframes()), '<i2').resha
 print('length %.1f s (%d:%02d); peak %.2f dBFS; samples at full scale %d' % (len(x) / SR, len(x) / SR // 60, len(x) / SR % 60, db(np.abs(x).max()), int((np.abs(x) >= 0.9999).sum())))
 print(lufs(wav))
 dx = np.abs(np.diff(x, axis=0)).max(1); print('largest sample-to-sample step %.3f of full scale at %.2f s; steps above 0.3: %d' % (dx.max(), dx.argmax() / SR, int((dx > 0.3).sum())))
-ev = np.load(BUILD / 'box_events.npy'); mono = x.mean(1)
+ev = np.load(BUILD / 'bell_events.npy'); mono = x.mean(1)
 def pitch_at(t, lo, hi):
     seg = mono[int(t * SR) + 300:int(t * SR) + 300 + 4096] * np.hanning(4096); X = np.abs(np.fft.rfft(seg, 1 << 17)); f = np.fft.rfftfreq(1 << 17, 1 / SR); m = (f > lo) & (f < hi); return f[m][X[m].argmax()]
-print('the tune read back from the file (first time through, lead comb alone; it is tuned about 7 cents sharp on purpose):')
+print('the tune read back from the file (first time through, red bells alone; it is tuned about 7 cents sharp on purpose):')
 row = []
 for t, l, p, g in [e for e in ev if e[1] == 0][:49]:
     f0 = 440 * 2 ** ((p - 69) / 12); f = pitch_at(t, f0 * 0.93, f0 * 1.07); row.append('%s %+.0f' % (name(int(p)), 1200 * np.log2(f / f0)))
 print('   ' + ', '.join(row))
 bt = np.load(BUILD / 'bar_times.npy'); print('tempo %.1f BPM; bar 1 at %.2f s; last bar starts %.2f s and takes %.2f s (a steady bar takes %.2f); last chord %.2f s' % (240 / (bt[1] - bt[0]), bt[0], bt[-2], bt[-1] - bt[-2], bt[1] - bt[0], bt[-1]))
-print('combs: lead +7, follower -6, chords -10 cents (each tine a further 2 cents either way)')
+print('bells: lead +7, follower -6, chords -10 cents (each bar a further 2 cents either way)')

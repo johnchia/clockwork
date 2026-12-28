@@ -17,15 +17,15 @@ def note(ev, ch, tick, dur, pitch, vel):
     vel = int(np.clip(round(vel), 1, 127)); ev.append((tick, 1, bytes([0x90 | ch, pitch, vel]))); ev.append((tick + max(dur, 1), 0, bytes([0x80 | ch, pitch, 0])))
 def prog(ev, ch, p): ev.append((0, -1, bytes([0xC0 | ch, p])))
 def tick(b, pos): return int(round(((b - 1) * 16 + pos) * T))
-# tempo map: one tempo per sixteenth, taken from the same clock the audio used (steady 98 BPM, then the spring runs down in the last bar)
+# tempo map: one tempo per sixteenth, taken from the same clock the audio used (steady 98 BPM, then slowing down in the last bar)
 tempo = [(0, -2, b'\xff\x58\x04\x04\x02\x18\x08')]; last = None
 for i in range(NB * 16):
     us = int(round((Y.T16[i + 1] - Y.T16[i]) * 4e6))
     if last is None or abs(us - last) > 50: tempo.append((i * T, -1, b'\xff\x51\x03' + struct.pack('>I', us)[1:])); last = us
 tempo.append((NB * BAR, -1, b'\xff\x51\x03' + struct.pack('>I', int(round(60e6 / Y.BPM)))[1:]))      # back to 98 for the last chord's ring
 counts = {}
-def box(layer, ch, name, get):
-    ev = []; prog(ev, ch, 10); n = 0                         # GM 11, music box
+def bells(layer, ch, name, get):
+    ev = []; prog(ev, ch, 9); n = 0                          # GM 10, glockenspiel
     for b in range(1, NB + 1):
         bar = get(b)
         if bar is None: continue
@@ -33,22 +33,22 @@ def box(layer, ch, name, get):
         for p, d in bar:
             if p is not None:
                 acc = 0.7 if pos % 4 == 0 else (0.0 if pos % 2 == 0 else -0.8)
-                note(ev, ch, tick(b, pos), d * T, p, 96 + 4 * (acc + Y.ramp(Y.FADER[layer], b + pos / 16))); n += 1
+                note(ev, ch, tick(b, pos), d * T, p + Y.SOUNDS_UP, 96 + 4 * (acc + Y.ramp(Y.FADER[layer], b + pos / 16))); n += 1
             pos += d
     return name, ev, n
 tracks = []
-name, ev, n = box('lead', 0, 'Red music box (lead)', Z.lead_bar)
-for k, p in enumerate((62, 66, 69, 74, 78, 81, 86)): note(ev, 0, NB * BAR + 45 * k, 2 * BAR + BAR // 2 - 45 * k, p, 92); n += 1      # the last chord, rolled
+name, ev, n = bells('lead', 0, 'Red glockenspiel (lead)', Z.lead_bar)
+for k, p in enumerate((62, 66, 69, 74, 78, 81, 86)): note(ev, 0, NB * BAR + 45 * k, 2 * BAR + BAR // 2 - 45 * k, p + Y.SOUNDS_UP, 92); n += 1      # the last chord, rolled
 tracks.append((name, ev)); counts[name] = n
-name, ev, n = box('follow', 1, 'Blue music box (solos)', Z.follow_bar); tracks.append((name, ev)); counts[name] = n
-ev = []; prog(ev, 2, 10); n = 0
+name, ev, n = bells('follow', 1, 'Blue glockenspiel (solos)', Z.follow_bar); tracks.append((name, ev)); counts[name] = n
+ev = []; prog(ev, 2, 9); n = 0
 for b in range(1, NB + 1):
     ch = Z.chord_bar(b)
     if ch:
         for pos, g in ((0, 0.0), (10, -4.0)):
-            for k, p in enumerate(ch): note(ev, 2, tick(b, pos) + 12 * k, (16 - pos) * T - 12 * k, p, 80 + 4 * (g + Y.ramp(Y.FADER['chords'], b + pos / 16))); n += 1
-for k, p in enumerate((50, 57)): note(ev, 2, NB * BAR + 10 * k, 2 * BAR + BAR // 2 - 10 * k, p, 100); n += 1
-tracks.append(('Plucked chords (music box)', ev)); counts['Plucked chords (music box)'] = n
+            for k, p in enumerate(ch): note(ev, 2, tick(b, pos) + 12 * k, (16 - pos) * T - 12 * k, p + Y.SOUNDS_UP, 80 + 4 * (g + Y.ramp(Y.FADER['chords'], b + pos / 16))); n += 1
+for k, p in enumerate((50, 57)): note(ev, 2, NB * BAR + 10 * k, 2 * BAR + BAR // 2 - 10 * k, p + Y.SOUNDS_UP, 100); n += 1
+tracks.append(('Struck chords (glockenspiel)', ev)); counts['Struck chords (glockenspiel)'] = n
 ev = []; prog(ev, 3, 19); n = 0; ev2 = []; prog(ev2, 4, 19); n2 = 0     # GM 20, church organ
 for b in range(1, NB + 1):
     ch = Z.chord_bar(b); pd = Z.pedal_bar(b)
