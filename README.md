@@ -8,6 +8,7 @@ Music written as text files. Each file in `songs/` is the whole source of one tr
 | songs/deep-house.song | Clockwork Tag (deep house): Rhodes, glockenspiel, chord stabs, bass and drums, 120 BPM |
 | songs/load-bearing.song | Load-Bearing: post-rock for guitars, strings and a live kit, 72 BPM |
 | songs/understory.song | Understory: organic house for kalimba, hand drums, Rhodes and flute, 116 BPM |
+| songs/clocks.song | Where the Clocks Agree: one tune at five speeds that meet on one note; Rhodes, flute, guitar, kalimba and strings, about 60 BPM |
 
 `sh build.sh songs/deep-house.song` builds one track in one to five minutes, depending on its length; `sh build.sh` builds them all. The finished mp4, mp3 and m4a go to `build/out/`; the mix, score picture and MIDI file go to `build/<song file's name>/`.
 

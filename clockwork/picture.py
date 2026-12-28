@@ -25,7 +25,7 @@ def notes_in(b):
             pos += du
 _all = [p for first, _ in PANELS for b in range(first, first + 8) for _, _, p, _ in notes_in(b)] or [60]
 LO, HI, SEM = min(_all) - 3, max(_all) + 9, 4; PH = (HI - LO) * SEM; bw = (W - 2 * M) / 8
-im = Image.new('RGB', (W, 900 + len(PANELS) * (PH + 80)), BG); d = ImageDraw.Draw(im)
+im = Image.new('RGB', (W, 2400 + len(PANELS) * (PH + 80)), BG); d = ImageDraw.Draw(im)
 d.text((M, 46), SONG.title, font=F(54, 'SemiBold'), fill='#222')
 for i, line in enumerate((SONG.about + ['%g BPM. The panels show the notes at the pitch they sound; below them, when each part plays.' % SONG.tempo])[:3]): d.text((M, 118 + 32 * i), line, font=F(25), fill='#444')
 def written(y0, heading, first):
