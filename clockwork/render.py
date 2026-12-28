@@ -132,7 +132,7 @@ def stab_bright(b): return 100 * 2 ** ramp([(17, 2.1), (25, 2.8), (41, 3.7), (56
 def render_stabs(n):
     out = np.zeros((n, 2))
     for b in range(1, NB + 1):
-        chord, rhythm = Z.stab_bar(b) or ((), ()); g = 10 ** (ramp(FADER['stabs'], b + 0.5) / 20)
+        chord, rhythm = Z.stab_bar(b) or ((), ()); g = 10 ** (ramp(FADER['stabs'], b + 0.5) / 20) * (0.7 if Z.keys_bar(b) else 1.0)      # softer under a tune
         for pos, d in rhythm:
             for p in chord:
                 y = stab_note(p, (tt(b, pos + d) - tt(b, pos)) * 0.8, stab_bright(b), np.random.default_rng([53, b, pos, p])); a = int(tt(b, pos) * SR); y = y[:n - a]; out[a:a + len(y)] += y * g * (1.0 if d > 1 else 0.75)

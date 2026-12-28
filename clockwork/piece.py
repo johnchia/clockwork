@@ -41,6 +41,8 @@ PEDAL_B = [midi(n) for n in ('b2', 'g2', 'd2', 'a2')]
 # The new chords: each a third below the old one, which makes the old chord its upper part. Voiced close together so they barely move.
 STABS_A = [[midi(n) for n in c.split()] for c in ('a3 c#4 d4 f#4', 'a3 b3 d4 f#4', 'g3 b3 d4 f#4', 'a3 c#4 e4 f#4')]      # B minor 9, G major 9, E minor 9, F sharp minor 7
 STAB_A9 = [midi(n) for n in ('g3', 'b3', 'c#4', 'e4')]              # A9, in place of F sharp minor 7 where the tune has a G
+STABS_OPEN = [[midi(n) for n in c.split()] for c in ('a4 c#5 f#5', 'b4 d5 f#5', 'g4 d5 f#5', 'a4 c#5 e5')]      # the same chords, thinner and higher
+STAB_GAPS = (((7, 2),), ((9, 1),))
 STAB_RHYTHM = (((2, 2), (9, 1), (14, 2)), ((2, 2), (7, 1), (10, 2)))
 # The bass, under B minor 9, G major 7, E minor 9, F sharp minor 7: it leaves the beats to the kick and answers in between.
 BASS = [parse(b) for b in ('r- b1- | r b1 r f#1 | r- b1- | r a1 b1-', 'r- g1- | r g1 r d2 | r- g1- | r f#1 g1-',
@@ -91,7 +93,10 @@ def follow_bar(b):
     return SONG_ANSWER[(b - 1) % 8] if within(b, (65, 72)) else None
 def chord_bar(b): return STABS_A[change(b)] if within(b, (57, 72)) else None              # the organ holds the chords through the breakdown
 def pedal_bar(b): return [(midi(('b2', 'g2', 'e2', 'f#2')[change(b)]), 16)] if within(b, (57, 72)) else None
-def stab_bar(b): return (STABS_A[change(b)], STAB_RHYTHM[(b - 1) % 2]) if within(b, (17, 56), (73, 132)) else None      # (chord, its rhythm: (sixteenth, length) pairs)
+def stab_bar(b):
+    """-> (chord, its rhythm: (sixteenth, length) pairs). Under a tune: three notes, above the Rhodes, one stab a bar in the gaps it leaves"""
+    if not within(b, (17, 56), (73, 132)): return None
+    return (STABS_OPEN[change(b)], STAB_GAPS[(b - 1) % 2]) if keys_bar(b) else (STABS_A[change(b)], STAB_RHYTHM[(b - 1) % 2])
 def bass_bar(b): return (BASS_STAY[3] if b % 8 == 7 else BASS[change(b)]) if within(b, (9, 56), (73, 136)) else None      # walks up to B only at the end of the round
 def drum_pattern(b):
     """which level of the kit plays (a key into groove.LEVEL; 0 = none)"""
@@ -102,7 +107,7 @@ if __name__ == '__main__':
     # every note of the tunes that lasts and sits a semitone above a chord note, which grates
     bad = 0
     for b in range(1, NBARS + 1):
-        chord = stab_bar(b)[0] if stab_bar(b) else chord_bar(b) or ()
+        chord = STABS_A[change(b)]                                         # the full chord, however few of its notes are played
         for who, bar in (('Rhodes', keys_bar(b)), ('bells', lead_bar(b)), ('bell answers', follow_bar(b))):
             for p, d in bar or ():
                 if p is not None and d > 1 and p % 12 not in {c % 12 for c in chord} and (p - 1) % 12 in {c % 12 for c in chord}: bad += 1; print('bar %d: %s has %s' % (b, who, name(p)))
