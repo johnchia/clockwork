@@ -67,7 +67,7 @@ Each section starts with its name in square brackets. Their order is free, excep
 
 ## Drums
 
-- **`[drums name]`**: one level of the kit, a line per voice: `kick = 0 4 8 12 @.9`. Steps run from 0 to 15, and 2.5 is halfway to step 3. `7:.6` is a softer hit, `/` starts the next bar, `-` is an empty bar, and `@` scales the whole line. The voices are `kick snare clap hat open crash swell knock`.
+- **`[drums name]`**: one level of the kit, a line per voice: `kick = 0 4 8 12 @.9`. Steps run from 0 to 15, and 2.5 is halfway to step 3. `7:.6` is a softer hit, `/` starts the next bar, `-` is an empty bar, and `@` scales the whole line. The voices are `kick snare clap hat open crash swell knock`, the hand drums `drum-low drum-high drum-slap`, and `shaker`.
 - **`[hits]`**: patterns with a name, to use in several levels: `ghosts = 3 15 / 7 9`. A second line with the same name carries on from the first.
 - Patterns go round from bar 1 of the song. Give them different lengths (3 bars, 5 bars) and they take a long time to repeat together.
 - **`[drums fill]`**: added in the bars that `fills` names in the layout.
@@ -90,10 +90,12 @@ After the steps, a line can also say:
 | Part | Plays |
 |---|---|
 | `glock1`, `glock2` | A tune, sounding an octave above what is written |
-| `rhodes`, `bass`, `pedal` | A tune |
-| `organ` | A progression, held |
+| `rhodes`, `kalimba`, `flute`, `bass`, `pedal` | A tune |
+| `organ` | A progression, held for a bar at a time |
+| `pad` | A progression, held for as long as the chord stays the same, swelling in and out |
+| `air` | Distant wind: `air 1-16 on` |
 | `glock-chords` | A progression, struck twice a bar on the glockenspiel |
-| `stabs` | A progression and a rhythm: `17-24 round/busy` |
+| `stabs`, `rhodes-chords` | A progression and a rhythm: `17-24 round/busy` |
 | `drums` | A drum level |
 | `harmony` | A progression that is not heard: the picture names its chords, and the tunes are checked against it |
 | `fills` | `every 8`, or bar numbers |
@@ -107,14 +109,16 @@ After the steps, a line can also say:
 
 | Section | Example | Meaning |
 |---|---|---|
-| `[levels]` | `glock -15   bass -5` | The loudest moment of each part. Every part that plays needs one: `glock organ pedal bass rhodes stabs kick snare clap hat open cymbal knock` |
+| `[levels]` | `glock -15   bass -5` | The loudest moment of each part. Every part that plays needs one: `glock organ pedal bass rhodes stabs kalimba flute pad air`, and for the drums `kick snare clap hat open cymbal knock hands shaker`. `rhodes` covers its tune and its chords; `hands` covers the three hand drums |
 | `[moves]` | `organ 57 -8, 60 -2` | Fader moves: dB at each bar, with a straight line between. Works on every part but the drums |
-| `[filter]` | `organ hz 57 500, 72 2200` | How bright the organ or stabs are at each bar. `octaves` instead of `hz` counts octaves above 100 Hz |
-| `[pump]` | `bass 7 .2` | Dips by 7 dB on each kick and is back after 0.2 seconds. For `bass stabs organ rhodes` |
+| `[filter]` | `organ hz 57 500, 72 2200` | How bright the organ, stabs or pad are at each bar. `octaves` instead of `hz` counts octaves above 100 Hz |
+| `[pump]` | `bass 7 .2` | Dips by 7 dB on each kick and is back after 0.2 seconds. For `bass stabs organ rhodes pad kalimba flute` |
 | `[echo]` | `glock1 -7` | How much goes to the echo, which repeats every three sixteenths |
+| `[reverb]` | `seconds 5.5`, `pad -14` | A long, soft space, besides the small room every part stands in, and how much of each part goes to it. `echo` sends the echo there too |
 | `[parts]` | `rhodes transpose -12` | In semitones, for any part that plays a tune |
 | | `glock1 tuning 3` | In cents, for `glock1`, `glock2` and `organ` |
-| | `kick sound deep` | `deep` or `soft` |
+| | `kick sound deep` | `deep`, `soft` or `round` (low, with no click) |
+| | `bass sound warm` | `warm`, or `sine` for a nearly pure tone |
 | | `hat pan .2` | -1 is left, 1 is right |
 | | `drums loose .06` | How much the strength of the hits varies |
 | | `drums quietest .03` | The softest a hit may get |

@@ -3,7 +3,7 @@ import numpy as np
 from .song import BUILD, SONG
 from .dsp import SR, a_rms, db, fade_out
 from .groove import drum_events
-from .instruments import SOUNDS_UP, TUNING, bass_note, bell_level, bell_take, clap, crash, deep_kick, hat, keys_note, knock, open_hat, organ_note, pedal_note, rng, snare, soft_kick, stab_note
+from .instruments import SOUNDS_UP, TUNING, air_bed, bass_note, bell_level, bell_take, clap, crash, deep_kick, drum_high, drum_low, drum_slap, flute_note, hat, kalimba_note, keys_note, knock, open_hat, organ_note, pad_note, pedal_note, rng, round_kick, shaker, sine_bass, snare, soft_kick, stab_note
 BPM = SONG.tempo; S16 = 60.0 / BPM / 4; NB = SONG.bars; LEAD_IN = SONG.lead_in      # LEAD_IN: seconds before bar 1
 PART = dict(lead='glock1', follow='glock2', chords='glock-chords')      # the bells' names in here, and in the song file
 LAYER_DB = dict(lead=-3.0, follow=-7.2, chords=-13.0)              # the bell chords are only the attack on top of the organ
@@ -93,8 +93,8 @@ def render_held(n):
 
 def render_drums(events, n):
     """events: (sixteenths, voice, strength)"""
-    V = {'kick': {'soft': soft_kick, 'deep': deep_kick}[SONG.sound.get('kick', 'deep')], 'snare': snare, 'clap': clap, 'ch': hat, 'oh': open_hat, 'crash': crash, 'swell': crash, 'far': knock}
-    PAN = {'kick': 0, 'snare': 0.05, 'clap': -0.05, 'ch': 0.25, 'oh': -0.15, 'crash': 0.1, 'swell': -0.1, 'far': -0.4} | SONG.pan; STEM = {'kick': 'kick', 'snare': 'snare', 'clap': 'clap', 'ch': 'hats', 'oh': 'openhat', 'crash': 'cymbal', 'swell': 'cymbal', 'far': 'far'}
+    V = {'kick': {'soft': soft_kick, 'deep': deep_kick, 'round': round_kick}[SONG.sound.get('kick', 'deep')], 'snare': snare, 'clap': clap, 'ch': hat, 'oh': open_hat, 'crash': crash, 'swell': crash, 'far': knock, 'drum-low': drum_low, 'drum-high': drum_high, 'drum-slap': drum_slap, 'shaker': shaker}
+    PAN = {'kick': 0, 'snare': 0.05, 'clap': -0.05, 'ch': 0.25, 'oh': -0.15, 'crash': 0.1, 'swell': -0.1, 'far': -0.4, 'drum-low': -0.35, 'drum-high': -0.2, 'drum-slap': -0.28, 'shaker': 0.35} | SONG.pan; STEM = {'kick': 'kick', 'snare': 'snare', 'clap': 'clap', 'ch': 'hats', 'oh': 'openhat', 'crash': 'cymbal', 'swell': 'cymbal', 'far': 'far', 'drum-low': 'hands', 'drum-high': 'hands', 'drum-slap': 'hands', 'shaker': 'shaker'}
     out = {g: np.zeros((n, 2)) for g in STEM.values()}
     for i, (g, v, vel) in enumerate(events):
         a = int(tg(g) * SR); y = V[v](vel, np.random.default_rng([41, i]))
@@ -111,14 +111,14 @@ def pump(n, events, depth_db, back=0.20):
         if v == 'kick': a = int(tg(s) * SR); m = min(k, n - a); g[a:a + m] = np.minimum(g[a:a + m], shape[:m])
     return 10 ** (g / 20)
 def render_bass(n):
-    out = np.zeros(n)
+    out = np.zeros(n); play = {'warm': bass_note, 'sine': sine_bass}[SONG.sound.get('bass', 'warm')]
     for b in range(1, NB + 1):
         pos = 0
         for p, d in SONG.line('bass', b) or ():
             if p is not None:
-                r = np.random.default_rng([43, b, pos]); a = int(tt(b, pos) * SR); y = bass_note(p, (tt(b, pos + d) - tt(b, pos)) * 0.88, 1.0 if d > 1 else 0.85, r)[:n - a]; out[a:a + len(y)] += y * 10 ** (fader('bass', b) / 20)
+                r = np.random.default_rng([43, b, pos]); a = int(tt(b, pos) * SR); y = play(p, (tt(b, pos + d) - tt(b, pos)) * 0.88, 1.0 if d > 1 else 0.85, r)[:n - a]; out[a:a + len(y)] += y * 10 ** (fader('bass', b) / 20)
             pos += d
-    for t, p, o in ending('bass'): y = bass_note(p, o['length'], o['hard'], np.random.default_rng(44)) * o['gain']; y *= np.exp(-np.arange(len(y)) / SR / 1.6); a = int(t * SR); y = y[:n - a]; out[a:a + len(y)] += y
+    for t, p, o in ending('bass'): y = play(p, o['length'], o['hard'], np.random.default_rng(44)) * o['gain']; y *= np.exp(-np.arange(len(y)) / SR / 1.6); a = int(t * SR); y = y[:n - a]; out[a:a + len(y)] += y
     return np.stack([out, out], 1)
 
 # ---------- Rhodes and stabs ----------
@@ -132,6 +132,12 @@ def render_keys(n):
                 if p not in level: level[p] = a_rms(np.r_[keys_note(p, 0.25, 0.65, np.random.default_rng(0))[:int(0.25 * SR)], np.zeros(SR)])      # so the tune is even from note to note
                 y = keys_note(p, (tt(b, pos + d) - tt(b, pos)) * 0.97, vel, r) / level[p] * 0.1 * 10 ** (fader('rhodes', b + pos / 16) / 20); a = int((tt(b, pos) + r.normal(0, 0.002)) * SR); y = y[:n - a]; out[a:a + len(y)] += y
             pos += d
+    for b in range(1, NB + 1):          # chords: rolled a little, softer than the tune
+        chord, rhythm, strength = SONG.stabs(b, 'rhodes-chords') or ((), (), 1.0)
+        for pos, d in rhythm:
+            for i, p in enumerate(chord):
+                r = np.random.default_rng([49, b, pos, p]); y = keys_note(p, tt(b, pos + d) - tt(b, pos), 0.5 * strength * r.uniform(0.9, 1.1), r) * 0.45 * 10 ** (fader('rhodes-chords', b + pos / 16) / 20)
+                a = int((tt(b, pos) + 0.012 * i + r.uniform(0, 0.004)) * SR); y = y[:n - a]; out[a:a + len(y)] += y
     for t, p, o in ending('rhodes'): y = keys_note(p, o['length'], o['hard'], np.random.default_rng([48, p])) * o['gain']; a = int(t * SR); y = y[:n - a]; out[a:a + len(y)] += y
     sway = 0.16 * np.sin(2 * np.pi / (4 * S16) * np.arange(n) / SR)      # the gentle left-right tremolo of a stage piano, in time: once a beat
     return np.stack([out * np.sqrt((1 + sway) / 2), out * np.sqrt((1 - sway) / 2)], 1)
@@ -144,10 +150,39 @@ def render_stabs(n):
                 y = stab_note(p, (tt(b, pos + d) - tt(b, pos)) * 0.8, bright('stabs', b), np.random.default_rng([53, b, pos, p])); a = int(tt(b, pos) * SR); y = y[:n - a]; out[a:a + len(y)] += y * g * (1.0 if d > 1 else 0.75)
     return out
 
+# ---------- kalimba, flute, pad and air ----------
+def render_line(part, n, play, pan, jitter):
+    """a tune on an instrument whose notes are evened out in loudness. play(pitch, seconds, strength, generator) -> mono"""
+    out = np.zeros(n); level = {}
+    for b in range(1, NB + 1):
+        pos = 0
+        for p, d in SONG.line(part, b) or ():
+            if p is not None:
+                r = np.random.default_rng([sum(map(ord, part)), b, pos]); vel = (0.75 if pos % 4 == 0 else 0.65 if pos % 2 == 0 else 0.55) * r.uniform(0.88, 1.12)
+                if p not in level: level[p] = a_rms(np.r_[play(p, 0.4, 0.65, np.random.default_rng(0))[:int(0.4 * SR)], np.zeros(SR)])
+                y = play(p, tt(b, pos + d) - tt(b, pos), vel, r) / level[p] * 0.1 * 10 ** (fader(part, b + pos / 16) / 20); a = int((tt(b, pos) + r.uniform(0, jitter)) * SR); y = y[:n - a]; out[a:a + len(y)] += y
+            pos += d
+    return np.stack([out * np.cos((pan + 1) * np.pi / 4), out * np.sin((pan + 1) * np.pi / 4)], 1)
+def render_pad(n):
+    out = np.zeros((n, 2)); b = 1
+    while b <= NB:
+        ch = SONG.chord('pad', b); z = b + 1
+        if ch:
+            while z <= NB and SONG.chord('pad', z) == ch: z += 1          # one long note for as long as the chord stays
+            a = max(0, int((tt(b, 0) - 0.25) * SR)); dur = tt(z, 0) - tt(b, 0)
+            for p in ch: y = pad_note(p, dur, (bright('pad', b), bright('pad', z)), b)[:n - a]; bars = np.interp((a + np.arange(len(y))) / SR, [tt(k, 0) for k in range(1, NB + 2)], range(1, NB + 2)); out[a:a + len(y)] += y * 10 ** (np.interp(bars, *zip(*SONG.moves.get('pad', [(1, 0)]))) / 20)[:, None]
+        b = z
+    return out
+def render_air(n):
+    if 'air' not in SONG.layout: return np.zeros((n, 2))
+    on = [1.0 if SONG.at(SONG.layout['air'], b)[0] else 0.0 for b in range(1, NB + 1)]; times = [tt(b, 0) for b in range(1, NB + 1)]; t = np.arange(n) / SR; g = np.interp(t, times, on)
+    bars = np.interp(t, times, range(1, NB + 1)); return air_bed(n) * (0.1 * g * 10 ** (np.interp(bars, *zip(*SONG.moves.get('air', [(1, 0)]))) / 20) * np.minimum(1, t / 3) * np.minimum(1, (n / SR - t) / 4))[:, None]
+
 if __name__ == '__main__':
     n = int((tt(NB + 1, 0) + SONG.tail) * SR); ev = bell_events(); bells = render_bells(ev, n)
     dev = drum_events(); dr = render_drums(dev, n); organ, pedal = render_held(n)
-    parts = dict(organ=organ, pedal=pedal, bass=render_bass(n), stabs=render_stabs(n), keys=render_keys(n), **bells, **dr)
+    parts = dict(organ=organ, pedal=pedal, bass=render_bass(n), stabs=render_stabs(n), keys=render_keys(n), **bells, **dr,
+                 kalimba=render_line('kalimba', n, lambda p, d, v, r: kalimba_note(p, v, r), 0.12, 0.006), flute=render_line('flute', n, flute_note, -0.12, 0.012), pad=render_pad(n), air=render_air(n))
     for part, (depth, back) in SONG.pump.items(): parts[{'rhodes': 'keys'}.get(part, part)] *= pump(n, dev, depth, back)[:, None]
     stems = {k: v for k, v in parts.items() if v.any()}          # parts that never play are left out
     np.savez(BUILD / 'stems.npz', **{k: v.astype(np.float32) for k, v in stems.items()})

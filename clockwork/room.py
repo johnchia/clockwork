@@ -18,6 +18,14 @@ PLACES = dict(
     organR=  ((7.2, 9.8, 2.6),         -9.0,  -9.0),
     pedal=   ((4.5, 10.0, 1.5),       -18.0, -18.0),
     far=     ((0.8, 10.5, 1.0),        -4.0,   0.0),      # the far-off knock: the far corner
+    kalimba= ((5.3, 3.8, 1.0),        -15.0, -11.0),
+    flute=   ((3.7, 5.2, 1.5),        -14.0,  -8.0),
+    padL=    ((1.8, 9.0, 2.0),        -12.0,  -8.0),
+    padR=    ((7.2, 9.0, 2.0),        -12.0,  -8.0),
+    airL=    ((1.0, 10.0, 3.0),       -20.0, -14.0),
+    airR=    ((8.0, 10.0, 3.0),       -20.0, -14.0),
+    hands=   ((3.8, 5.6, 0.9),        -11.0, -11.0),
+    shaker=  ((5.8, 5.6, 1.2),        -14.0, -15.0),
     clap=    ((4.6, 6.0, 1.1),        -11.0, -11.0),
     openhat= ((4.2, 6.0, 1.0),        -16.0, -18.0),
     cymbal=  ((5.0, 6.2, 1.4),        -12.0, -10.0),
@@ -51,7 +59,14 @@ def tail(seed=1):
     return ir / np.sqrt((ir ** 2).sum(0).mean())
 def response(name, late, wet_db=0.0):
     place, e, l = PLACES[name]; ir = late * 10 ** ((l + wet_db) / 20); first = early(place) * 10 ** ((e + wet_db) / 20); ir[:len(first)] += first; return ir
-def add_room(out, x, ir):
+def long_tail(seconds, seed=5):
+    """a much bigger, softer space, for the parts a song sends to it: it blooms slowly, its highs die first, and its lows are kept out of the way"""
+    r = np.random.default_rng(seed); n = int((seconds * 1.1 + 0.03) * SR); t = np.arange(n) / SR - 0.03; ir = np.zeros((n, 2)); decay = lambda s: 10 ** (-3 * t.clip(0) / s)
+    for c in (0, 1):
+        x = r.normal(0, 1, n); low = lp(x, 450); high = hp(x, 2500); mid = x - low - high
+        ir[:, c] = lp(hp((low * decay(seconds * 0.8) + mid * decay(seconds) + 0.7 * high * decay(seconds * 0.4)) * np.clip(t / 0.12, 0, 1) ** 1.5, 200), 6500)
+    k = int(0.3 * SR); ir[-k:] *= np.linspace(1, 0, k)[:, None]; return ir / np.sqrt((ir ** 2).sum(0).mean())
+def add_room(out, x, ir, BLOCK=BLOCK):
     """adds mono x, heard through a stereo ir, to out. Done in blocks, which is fast and light on memory."""
     H = np.fft.rfft(ir, 2 * BLOCK, axis=0); assert len(ir) <= BLOCK
     for a in range(0, len(x), BLOCK):

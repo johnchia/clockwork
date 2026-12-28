@@ -1,0 +1,87 @@
+# Understory. SONGS.md explains the format. So far this is only the groove, as a 16-bar loop.
+title    Understory
+about    Organic house for kalimba, hand drums, Rhodes and flute.
+bars     16
+tempo    116
+swing    54
+tail     9
+
+[chords]
+Dm9   = f3 a3 c4 e4
+Fmaj9 = g3 a3 c4 e4
+Am7   = g3 a3 c4 e4
+G6    = g3 b3 d4 e4
+
+[progression round]
+Dm9*4 Fmaj9*4 Am7*4 G6*4
+
+# A short phrase, then room for the echo. Three bars over chords that last four, so it keeps landing differently.
+[tune thumbs]
+r- a4-  | e5---  | r- d5- | r---
+r*16
+r---    | r- g4- | a4---  | r---
+
+[tune ground]          # never below D (73 Hz): the space under that belongs to the kick
+d2-----   | r- d2--- | r- a2-
+d2-----   | r- d2--- | r- e2-
+d2-----   | r- d2--- | r- a2-
+d2-----   | r- a2--- | r- e2-
+f2-----   | r- f2--- | r- c3-
+f2-----   | r- f2--- | r- g2-
+f2-----   | r- f2--- | r- c3-
+f2-----   | r- c3--- | r- g2-
+a2-----   | r- a2--- | r- e2-
+a2-----   | r- a2--- | r- g2-
+a2-----   | r- a2--- | r- e2-
+a2-----   | r- e2--- | r- a2-
+g2-----   | r- g2--- | r- d2-
+g2-----   | r- g2--- | r- a2-
+g2-----   | r- g2--- | r- d2-
+g2-----   | r- d2--- | r- e2-
+
+[rhythm breath]
+0:7 10:5 / 3:9
+
+[hits]
+shake = 0:.5 1:.3 2:.8 3:.35 4:.5 5:.3 6:.9 7:.4 8:.5 9:.3 10:.8 11:.35 12:.5 13:.3 14:.9 15:.45
+low   = 3 / 11:.7 / 3 / 6:.5
+high  = 14:.7 / - / 7:.6 / 9:.6 14:.8
+
+[drums full]
+kick      = 0 4 8 12 @.85
+shaker    = shake @.7
+drum-low  = low @.8
+drum-high = high @.65
+
+[layout]
+harmony       1-16 round
+air           1-16 on
+pad           1-16 round
+kalimba       1-16 thumbs
+rhodes-chords 1-16 round/breath
+bass          1-16 ground
+drums         1-16 full
+
+[parts]
+kick   sound round
+bass   sound sine
+drums  loose .1
+
+[filter]
+pad    hz 1 700, 17 1100
+
+[pump]
+bass   5 .25
+pad    2 .3
+
+[levels]
+air -30    pad -13     kalimba -14  rhodes -13  bass -12
+kick -5    hands -9    shaker -15
+
+# A long, soft space around these. The kick, bass and shaker stay out of it, so the pulse is clear.
+[reverb]
+seconds 5.5
+kalimba -11   pad -14   rhodes -12   hands -18   echo -9
+
+[echo]
+kalimba -4   rhodes -18

@@ -14,8 +14,8 @@ dx = np.abs(np.diff(x, axis=0)).max(1); print('largest sample-to-sample step %.3
 mono = x.mean(1)
 def pitch_at(t, lo, hi):
     seg = mono[int(t * SR) + 300:int(t * SR) + 300 + 4096] * np.hanning(4096); X = np.abs(np.fft.rfft(seg, 1 << 17)); f = np.fft.rfftfreq(1 << 17, 1 / SR); m = (f > lo) & (f < hi); return f[m][X[m].argmax()]
-def alone(part, b): return SONG.line(part, b) and not any(SONG.line(o, b) for o in ('glock1', 'glock2', 'rhodes') if o != part) and not (part == 'rhodes' and SONG.line('bass', b)) and not SONG.stabs(b) and not SONG.chord('glock-chords', b)
-for part, up in (('glock1', SOUNDS_UP), ('glock2', SOUNDS_UP), ('rhodes', 0)):      # up to eight bars of each, from the first place where no other tune, stab or (for the Rhodes) bass covers it
+def alone(part, b): return SONG.line(part, b) and not any(SONG.line(o, b) for o in ('glock1', 'glock2', 'rhodes', 'kalimba', 'flute') if o != part) and not (part == 'rhodes' and SONG.line('bass', b)) and not SONG.stabs(b) and not SONG.chord('glock-chords', b)
+for part, up in (('glock1', SOUNDS_UP), ('glock2', SOUNDS_UP), ('rhodes', 0), ('kalimba', 0), ('flute', 0)):      # up to eight bars of each, from the first place where no other tune, stab or (for the Rhodes) bass covers it
     first = next((b for b in range(1, SONG.bars + 1) if alone(part, b)), None)
     if first is None: continue
     row = []; b = first

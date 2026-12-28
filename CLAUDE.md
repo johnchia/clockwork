@@ -35,7 +35,7 @@ python3 -m clockwork.export_midi songs/deep-house.song # score.mid
 
 **What plays in bar b** (counted from 1) comes from `SONG.line(part, b)`, `.chord(part, b)`, `.stabs(b)` and `.drum_level(b)`; they return `None` when the part rests. The glockenspiel sounds `instruments.SOUNDS_UP` above the pitch in the file; `render.py`, `picture.py`, `export_midi.py` and `checks.py` each add it.
 
-**Names differ inside the engine.** In song files: `glock1`, `glock2`, `glock-chords`, `rhodes`, `hat`, `open`, `knock`. As stems: `lead`, `follow`, `chords`, `keys`, `hats`, `openhat`, `far`. The maps are `PART` in `render.py` and `STEM` in `mix.py`; drum voices are translated by `Song.voice`.
+**Names differ inside the engine.** In song files: `glock1`, `glock2`, `glock-chords`, `rhodes`, `hat`, `open`, `knock`. As stems: `lead`, `follow`, `chords`, `keys`, `hats`, `openhat`, `far`. `rhodes-chords` is mixed into `keys`, and the three hand drums into `hands`. The maps are `PART` in `render.py` and `STEM` in `mix.py`; drum voices are translated by `Song.voice`.
 
 **Time.** Positions are sixteenths; `render.tg` and `render.tt` turn them into seconds and apply the swing (`shuffle`) and the slow-down to everything. A tune with notes only on even sixteenths is not affected by the swing.
 
@@ -45,7 +45,7 @@ python3 -m clockwork.export_midi songs/deep-house.song # score.mid
 - Glockenspiel bars are also levelled per pitch by the A-weighted loudness of the first quarter second of a middling stroke (`bell_level`). Harder strokes and different `take`s keep their natural differences.
 - The drums go through a shared saturation bus, and the whole mix is trimmed to a -1.5 dBFS peak. A louder drum peak therefore pulls everything else down.
 
-**The room** (`room.py`) adds reflections computed from each instrument's position in `PLACES`, plus one shared tail; the direct sound is untouched, so moving an instrument changes its depth but not its fader level. Strong early reflections make some pitches of the bells louder than others, so check the level of the tune note by note after changing them.
+**The room** (`room.py`) adds reflections computed from each instrument's position in `PLACES`, plus one shared tail; the direct sound is untouched, so moving an instrument changes its depth but not its fader level. Strong early reflections make some pitches of the bells louder than others, so check the level of the tune note by note after changing them. `room.long_tail` is a separate, optional reverb that only the parts in a song's `[reverb]` go to.
 
 **Randomness is seeded but sequential.** `instruments.rng` supplies the bar tuning and then the timing and level jitter of the bells in `render.py`, and `drum_events` draws one number per hit in the order of the lines in `[drums]`. So an extra note or hit, or reordered drum lines, shifts the jitter of everything after it. Give new randomness inside an instrument its own generator, so that comparisons show only the intended change.
 

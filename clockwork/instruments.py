@@ -124,6 +124,10 @@ def soft_kick(vel, r):                               # soft and short: a thump, 
     f = (62 + 130 * r.uniform(0.94, 1.06) * np.exp(-t / 0.012)) * r.uniform(0.993, 1.007)      # starts high enough to be heard on small speakers, settles low
     x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / (0.07 * r.uniform(0.96, 1.04)))
     return fade_out(lp(np.tanh(1.4 * vel * x) / np.tanh(1.4), 4000 * r.uniform(0.85, 1.15)), 25)
+def round_kick(vel, r):                              # a soft, low thump with some body but no click
+    n = int(0.40 * SR); t = np.arange(n) / SR; f = (52 + 110 * np.exp(-t / 0.022)) * r.uniform(0.997, 1.003)
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.11) * np.sin(np.pi / 2 * np.minimum(1, t / 0.005)) ** 2
+    return vel * fade_out(lp(np.tanh(1.3 * x) / np.tanh(1.3), 1200), 60)
 def deep_kick(vel, r):                               # round and deep: a short knock on top of a low thump
     n = int(0.42 * SR); t = np.arange(n) / SR
     f = (49 + 95 * r.uniform(0.97, 1.03) * np.exp(-t / 0.022) + 220 * np.exp(-t / 0.004)) * r.uniform(0.997, 1.003)
@@ -162,3 +166,69 @@ def open_hat(vel, r):                                # the hiss between the beat
 def knock(vel, r, f0=70):
     n = int(0.38 * SR); t = np.arange(n) / SR; f = f0 * (1 + 0.45 * np.exp(-t / 0.03)); x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.11)
     return fade_out(fade_in(x, 0.4) * vel, 20)
+
+def sine_bass(p, dur, vel, r):
+    """almost a pure tone, with just enough second harmonic to place its pitch; it leans in and lets go gently"""
+    f = 440.0 * 2 ** ((p - 69) / 12); n = int((dur + 0.30) * SR); t = np.arange(n) / SR; ph = 2 * np.pi * f * t
+    x = (np.sin(ph) + 0.07 * np.sin(2 * ph)) * np.sin(np.pi / 2 * np.minimum(1, t / 0.030)) ** 2 * (0.85 + 0.15 * np.exp(-t / 0.4)) * np.where(t < dur, 1.0, np.exp(-(t - dur).clip(0) / 0.06)); return vel * fade_out(x, 30)
+
+# ---------- kalimba: a steel tongue clamped at one end, plucked by a thumb, on a hollow wooden box ----------
+def kalimba_note(p, vel, r):
+    f = 440.0 * 2 ** ((p - 69 + r.uniform(-0.03, 0.03)) / 12); ring = float(np.clip(2.6 * (440 / f) ** 0.6, 0.9, 4.0)); n = int(ring * 1.05 * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * f * t * (1 + 0.0012 * vel * np.exp(-t / 0.05))) * env(n, ring)
+    x += 0.14 * np.sin(2 * np.pi * 2 * f * t + 0.6) * env(n, ring * 0.45)                                        # the box answers an octave up
+    for ratio, a, d in ((5.42, 0.16, 0.22), (6.27, 0.07, 0.16), (14.6, 0.02, 0.06)):                              # the tongue's own, unrelated high modes: the pluck
+        if f * ratio < 0.4 * SR: x += a * (0.4 + 0.9 * vel) * np.sin(2 * np.pi * f * ratio * t) * env(n, d)
+    k = int(0.05 * SR); thumb = lp(r.normal(0, 1, k), 1400) * np.exp(-np.arange(k) / SR / 0.007); x[:k] += 0.10 * thumb / np.abs(thumb).max()
+    x[:k] += 0.12 * np.sin(2 * np.pi * 185 * t[:k]) * np.exp(-t[:k] / 0.012)                                      # the knock of the box
+    return vel * fade_out(fade_in(x, 0.8), 60)
+
+# ---------- pad: slow, warm strings of no particular kind ----------
+def pad_note(p, dur, bright, seed):
+    """three slightly mistuned voices, left, middle and right, that take a second and a half to arrive. bright: (start, end) in Hz"""
+    r = np.random.default_rng([59, p, seed]); rel = 2.2; n = int((dur + rel) * SR); t = np.arange(n) / SR; out = np.zeros((n, 2)); cut = np.interp(t, (0, dur), bright)
+    e = np.sin(np.pi / 2 * np.minimum(1, t / min(1.5, dur / 2))) ** 2 * np.where(t < dur, 1.0, np.cos(np.pi / 2 * ((t - dur) / rel).clip(0, 1)) ** 2)
+    for pan, cents in ((-0.8, -7.0), (0.0, 0.5), (0.8, 6.5)):
+        f = 440.0 * 2 ** ((p - 69 + cents / 100) / 12); ph = 2 * np.pi * np.cumsum(f * 2 ** (3 * wander(r, n, 0.4) / 1200)) / SR + r.uniform(0, 6.28); z = np.exp(1j * ph); h = np.ones(n, complex); x = np.zeros(n)
+        for k in range(1, 25):
+            h *= z
+            if f * k > 5000: break
+            x += h.imag / k / (1 + (f * k / cut) ** 4)
+        x *= e * (1 + 0.12 * wander(r, n, 0.3)); out[:, 0] += np.cos((pan + 1) * np.pi / 4) * x; out[:, 1] += np.sin((pan + 1) * np.pi / 4) * x
+    return out
+
+# ---------- a wooden flute ----------
+def flute_note(p, dur, vel, r):
+    """mostly breath turned into a near-pure tone. The note is approached from just below, and the vibrato only starts once it has settled."""
+    f = 440.0 * 2 ** ((p - 69) / 12); n = int((dur + 0.18) * SR); t = np.arange(n) / SR
+    vib = np.clip((t - 0.35) / 0.6, 0, 1) * np.sin(2 * np.pi * np.cumsum(4.6 + 0.5 * wander(r, n, 1.0)) / SR + r.uniform(0, 6.28))
+    cents = -28 * np.exp(-t / 0.045) + 9 * vib + 5 * wander(r, n, 1.3); ph = 2 * np.pi * np.cumsum(f * 2 ** (cents / 1200)) / SR
+    push = np.minimum(1, t / 0.07) ** 0.8 * (0.86 + 0.14 * np.sin(np.pi * (t / dur).clip(0, 1))) * (1 + 0.10 * vib + 0.06 * wander(r, n, 2.0)); x = np.zeros(n)
+    for k, a in ((1, 1.0), (2, 0.16 + 0.12 * vel), (3, 0.10 * vel + 0.03), (4, 0.025), (5, 0.012)):
+        if f * k < 9000: x += a * np.sin(k * ph + 0.4 * k) * push ** (0.6 + 0.6 * k)                               # blown harder, the overtones grow faster than the note
+    nz = r.normal(0, 1, n); breath = bp(nz, min(2.0 * f, 5000), 1.2) + 0.35 * bp(nz, 3800, 0.7); breath /= np.sqrt((breath ** 2).mean())
+    x += breath * (0.030 * push + 0.09 * np.minimum(1, t / 0.008) * np.exp(-t / 0.045))
+    return vel * fade_out(x * np.where(t < dur, 1.0, np.exp(-(t - dur).clip(0) / 0.05)), 20)
+
+# ---------- air: wind a long way off, rising and falling on its own ----------
+def air_bed(n):
+    out = np.zeros((n, 2)); shared = np.random.default_rng(67); slow = 0.6 + 0.4 * wander(shared, n, 0.09)
+    for c in (0, 1):
+        r = np.random.default_rng([67, c]); nz = r.normal(0, 1, n); low = hp(lp(nz, 420), 90); high = bp(nz, 1500, 0.5)
+        out[:, c] = low * slow + 0.30 * high * slow ** 2 * (0.7 + 0.3 * wander(r, n, 0.25))
+    return out / np.sqrt((out ** 2).mean())
+
+# ---------- hand drums and shaker ----------
+def _hand(vel, r, f, decay, slap):
+    """a skin struck by a hand: it starts a little sharp, and only the edge of the skin gives the other modes"""
+    n = int(0.55 * SR); t = np.arange(n) / SR; f = f * r.uniform(0.99, 1.01); ph = 2 * np.pi * np.cumsum(f * (1 + 0.10 * vel * np.exp(-t / 0.018))) / SR
+    x = np.sin(ph) * np.exp(-t / decay) + 0.30 * np.sin(1.59 * ph) * np.exp(-t / (decay * 0.45)) + 0.14 * np.sin(2.3 * ph) * np.exp(-t / (decay * 0.3))
+    k = bp(r.normal(0, 1, n), 1900 if slap else 900, 0.7) * np.exp(-t / (0.018 if slap else 0.006)); x += (0.9 if slap else 0.22) * k / np.abs(k).max()
+    return vel * fade_out(fade_in(lp(x, 2500 + 4000 * vel), 0.8), 40)
+def drum_low(vel, r): return _hand(vel, r, 147.0, 0.13, False)
+def drum_high(vel, r): return _hand(vel, r, 220.0, 0.09, False)
+def drum_slap(vel, r): return 0.8 * _hand(vel, r, 262.0, 0.03, True)
+def shaker(vel, r):
+    """seeds sliding across the shell, then landing"""
+    n = int(0.12 * SR); t = np.arange(n) / SR; e = 0.5 * np.exp(-((t - 0.018) / 0.012) ** 2) + (t >= 0.03) * np.exp(-(t - 0.03).clip(0) / (0.012 + 0.014 * vel))
+    x = lp(hp(r.normal(0, 1, n), 4200), 10500) * e; return vel * 0.5 * fade_out(x / np.abs(x).max(), 10)
