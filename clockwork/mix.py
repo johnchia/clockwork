@@ -5,9 +5,9 @@ import numpy as np
 from . import BUILD, room
 from .dsp import SR, a_weight, db, hp, lufs, pk999
 def load(): return {k: v.astype(np.float64) for k, v in np.load(BUILD / 'stems.npz').items()}
-KIT_DRIVE = 0.8
+KIT_DRIVE = 0.566     # move this down by as many dB as the kit goes up (and the reverse), to keep the same amount of saturation
 WET = 0.0             # dB: the whole room up or down; where things stand and how much room each one gets is in room.py
-FADERS = dict(bells=-13.0, organ=-12.1, pedal=-17.0, kick=-2.5, snare=-4.0, hats=-8.7, far=-14.0)     # target peak of each group, dBFS before the trim
+FADERS = dict(bells=-13.0, organ=-12.1, pedal=-17.0, kick=0.5, snare=-1.7, hats=-2.7, far=-14.0)     # target peak of each group, dBFS before the trim
 def aw_st(x, w=0.05):
     N = 1 << int(np.ceil(np.log2(len(x)))); X = np.fft.rfft(x, N); f = np.fft.rfftfreq(N, 1 / SR); y = np.fft.irfft(X * a_weight(f), N)[:len(x)]
     k = int(w * SR); y = y[:len(y) // k * k].reshape(-1, k); return np.sqrt((y ** 2).mean(1))

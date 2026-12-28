@@ -85,16 +85,18 @@ def pedal_note(p, dur, cents, seed):
 
 # ---------- the kit: three small, dry voices, and a far-off knock ----------
 _nz = np.random.default_rng(99).normal(0, 1, SR)
-def kick(vel=1.0):                                   # soft and short: a thump, not a boom
+# Each hit gets its own generator r (render.py seeds one per hit), so no two are quite alike and none disturbs another.
+def kick(vel, r):                                    # soft and short: a thump, not a boom. Hardly varies, to keep the low end steady
     n = int(0.22 * SR); t = np.arange(n) / SR
-    f = 62 + 130 * np.exp(-t / 0.012)                # starts high enough to be heard on small speakers, settles low
-    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.07)
-    return fade_out(lp(np.tanh(1.4 * vel * x) / np.tanh(1.4), 4000), 25)
-def snare(vel=1.0):                                  # small and tight; soft hits are shorter and duller, like a stick barely touching
-    n = int(0.16 * SR); t = np.arange(n) / SR
-    tone = np.sin(2 * np.pi * np.cumsum(235 + 60 * np.exp(-t / 0.006)) / SR) * np.exp(-t / 0.03)
-    nz = lp(hp(_nz[1000:1000 + n], 1400), 3500 + 4000 * vel) * np.exp(-t / (0.018 + 0.04 * vel))
-    x = 0.55 * tone + 0.6 * nz; return fade_out(fade_in(x / np.abs(x).max() * vel, 0.3), 15)
+    f = (62 + 130 * r.uniform(0.94, 1.06) * np.exp(-t / 0.012)) * r.uniform(0.993, 1.007)      # starts high enough to be heard on small speakers, settles low
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / (0.07 * r.uniform(0.96, 1.04)))
+    return fade_out(lp(np.tanh(1.4 * vel * x) / np.tanh(1.4), 4000 * r.uniform(0.85, 1.15)), 25)
+def snare(vel, r):                                   # small and tight; soft hits are shorter and duller, like a stick barely touching
+    n = int(0.16 * SR); t = np.arange(n) / SR; edge = r.uniform(-1, 1); a = int(r.integers(SR - n))      # edge: where the stick lands, from the centre (-1: more drum) outwards (1: thinner, more ring)
+    f = (235 + 60 * np.exp(-t / 0.006)) * r.uniform(0.985, 1.015); ph = 2 * np.pi * np.cumsum(f) / SR
+    tone = (np.sin(ph) * (1 - 0.15 * edge) + 0.18 * (1 + edge) * np.sin(1.593 * ph)) * np.exp(-t / (0.03 * r.uniform(0.88, 1.12)))
+    nz = lp(hp(_nz[a:a + n], 1400), (2000 + 5500 * vel) * r.uniform(0.85, 1.15)) * np.exp(-t / ((0.016 + 0.042 * vel) * r.uniform(0.85, 1.15)))
+    x = 0.55 * tone + 0.6 * nz * r.uniform(0.88, 1.12); return fade_out(fade_in(x / np.abs(x).max() * vel, 0.3), 15)
 _METAL = None
 def metal(n):
     """six square waves at the classic unrelated frequencies: the hiss of an analogue hi-hat"""
@@ -103,9 +105,11 @@ def metal(n):
         t = np.arange(max(n, SR)) / SR; x = sum(np.sign(np.sin(2 * np.pi * f * 1.9 * t + i)) for i, f in enumerate((205.3, 304.4, 369.6, 522.7, 540.0, 800.0)))
         x = lp(hp(bp(x, 8200, 0.9), 6000), 11000); _METAL = x / np.abs(x).max()
     return _METAL[:n].copy()
-def hat(vel=1.0):                       # a tick
-    n = int(0.07 * SR); t = np.arange(n) / SR
-    x = lp(lp(metal(n), 9500), 9500) * np.exp(-t / (0.006 + 0.014 * vel)); return fade_out(fade_in(x, 0.3) * vel, 10)
-def knock(vel=1.0, f0=70):
+def hat(vel, r):                                     # a tick; its colour and length differ each time, its loudness only a little
+    n = int(0.07 * SR); t = np.arange(n) / SR; a = int(r.integers(SR - n)); c = 9500 * 2 ** r.uniform(-0.35, 0.35); e = (0.006 + 0.014 * vel) * 2 ** r.uniform(-0.4, 0.4)
+    x = lp(lp(metal(SR)[a:a + n], c), c) * np.exp(-t / e)
+    x *= HAT_LEVEL / np.sqrt(np.sqrt((x ** 2).mean() * 0.02 / e) * np.abs(x).max()) * 10 ** (r.normal(0, 0.7) / 20); return fade_out(fade_in(x, 0.3) * vel, 10)
+HAT_LEVEL = 0.11                                     # each tick is levelled halfway between its loudness and its peak, so none sticks out
+def knock(vel, r, f0=70):
     n = int(0.38 * SR); t = np.arange(n) / SR; f = f0 * (1 + 0.45 * np.exp(-t / 0.03)); x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.11)
     return fade_out(fade_in(x, 0.4) * vel, 20)

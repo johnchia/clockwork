@@ -89,11 +89,9 @@ def render_drums(events, n):
     """events: (sixteenths, voice, strength)"""
     V = {'kick': kick, 'snare': snare, 'ch': hat, 'far': knock}
     PAN = {'kick': 0, 'snare': 0.05, 'ch': 0.2, 'far': -0.4}; STEM = {'kick': 'kick', 'snare': 'snare', 'ch': 'hats', 'far': 'far'}
-    out = {g: np.zeros((n, 2)) for g in STEM.values()}; cache = {}
-    for g, v, vel in events:
-        key = (v, round(vel * 20) / 20)
-        if key not in cache: cache[key] = V[v](key[1])
-        a = int(tg(g) * SR); y = cache[key][:n - a]; gl, gr = np.cos((PAN[v] + 1) * np.pi / 4), np.sin((PAN[v] + 1) * np.pi / 4)
+    out = {g: np.zeros((n, 2)) for g in STEM.values()}
+    for i, (g, v, vel) in enumerate(events):
+        a = int(tg(g) * SR); y = V[v](vel, np.random.default_rng([41, i]))[:n - a]; gl, gr = np.cos((PAN[v] + 1) * np.pi / 4), np.sin((PAN[v] + 1) * np.pi / 4)
         out[STEM[v]][a:a + len(y), 0] += gl * y; out[STEM[v]][a:a + len(y), 1] += gr * y
     return out
 

@@ -42,6 +42,6 @@ python3 -m clockwork.piece       # counterpoint check of the notes against the p
 
 **The room** (`room.py`) adds reflections computed from each instrument's position in `PLACES`, plus one shared tail; the direct sound is untouched, so moving an instrument changes its depth but not its fader level. Strong early reflections make some pitches of the bells louder than others, so check the level of the tune note by note after changing them.
 
-**Randomness is seeded but sequential.** `instruments.rng` supplies the bar tuning and then the timing and level jitter in `render.py`, so an extra draw, note or hit shifts the jitter of everything after it. Give new randomness inside an instrument its own generator, so that comparisons show only the intended change.
+**Randomness is seeded but sequential.** `instruments.rng` supplies the bar tuning and then the timing and level jitter in `render.py`, so an extra draw, note or hit shifts the jitter of everything after it. Give new randomness inside an instrument its own generator, so that comparisons show only the intended change. The drums do this: each hit gets a generator seeded by its index, so adding a hit changes the colour, not the timing, of the hits after it.
 
 **Places that don't follow automatically:** the section names and bar ranges in `mix.py`'s report and the labels in `picture.py` are hard-coded. A new drum voice needs an entry in `render_drums` and in `GMD` in `export_midi.py`. `checks.py` reads the first 49 lead notes assuming the lead plays alone.
