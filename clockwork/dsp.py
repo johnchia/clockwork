@@ -29,6 +29,20 @@ def a_weight(f):
     f2 = f * f; ra = 12194.0 ** 2 * f2 * f2 / ((f2 + 20.6 ** 2) * np.sqrt((f2 + 107.7 ** 2) * (f2 + 737.9 ** 2)) * (f2 + 12194.0 ** 2) + 1e-30); return ra * 1.2589
 def a_rms(x):
     N = 1 << int(np.ceil(np.log2(len(x)))); X = np.fft.rfft(x, N); f = np.fft.rfftfreq(N, 1 / SR); return np.sqrt((np.abs(X * a_weight(f)) ** 2).sum() * 2 / N / len(x))
+def k_weight(f):
+    """the curve LUFS meters use (ITU-R BS.1770), as a gain for each frequency"""
+    z = np.exp(-2j * np.pi * f / SR); H = 1.0
+    for f0, q, gain in ((1681.974450955533, 0.7071752369554196, 3.999843853973347), (38.13547087602444, 0.5003270373238773, None)):
+        K = np.tan(np.pi * f0 / SR); a0 = 1 + K / q + K * K; a = (a0, 2 * (K * K - 1), 1 - K / q + K * K)
+        if gain is None: b = (a0, -2 * a0, a0)          # the meter's high-pass is not scaled to 0 dB
+        else: V = 10 ** (gain / 20); W = V ** 0.4996667741545416; b = (V + W * K / q + K * K, 2 * (K * K - V), V - W * K / q + K * K)
+        H = H * (b[0] + b[1] * z + b[2] * z * z) / (a[0] + a[1] * z + a[2] * z * z)
+    return np.abs(H)
+def loudness(x):
+    """how loud a stereo part is while it plays, in LUFS: rests and quiet passages more than 10 dB down don't count"""
+    N = 1 << int(np.ceil(np.log2(len(x)))); k = k_weight(np.fft.rfftfreq(N, 1 / SR)); p = sum(np.fft.irfft(np.fft.rfft(x[:, c], N) * k, N)[:len(x)] ** 2 for c in (0, 1))
+    hop, c = int(0.1 * SR), np.r_[0, np.cumsum(p)]; a = np.arange(0, max(1, len(x) - 4 * hop), hop); b = (c[np.minimum(a + 4 * hop, len(x))] - c[a]) / (4 * hop); b = b[b > b.max() * 1e-7]
+    return -0.691 + 10 * np.log10(b[b > 0.1 * b.mean()].mean()) if len(b) else -np.inf
 def db(v): return 20 * np.log10(v + 1e-30)
 def conv(x, ir):
     n = len(x) + len(ir); N = 1 << int(np.ceil(np.log2(n))); return np.fft.irfft(np.fft.rfft(x, N) * np.fft.rfft(ir, N), N)[:len(x)]

@@ -12,6 +12,7 @@ def parse(s):
     """-> list of (pitch or None, dur16)"""
     out = []
     for tok in s.replace('|', ' ').split():
+        if not tok.strip('-') and out: out[-1] = (out[-1][0], out[-1][1] + len(tok)); continue          # dashes on their own carry the last note on, across a | too
         d = 1 + len(tok) - len(tok.rstrip('-')); t = tok.rstrip('-')
         m = re.fullmatch(r'(.+)\*(\d+)', t)          # d2*14: fourteen sixteenths, the same as d2 and thirteen dashes
         if m: t, d = m[1], int(m[2])

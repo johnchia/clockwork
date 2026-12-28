@@ -1,7 +1,7 @@
 # Writing a song file
 
 A song file is the source of a track. Copy one from `songs/`, or start from the small one below, and build it with `sh build.sh songs/my-song.song`.
-To check a file without rendering it, which takes a second or two, run `python3 -m clockwork.song songs/my-song.song`. If something is wrong, it names the line.
+To check a file without rendering it, which takes a second or two, run `python3 -m clockwork.song songs/my-song.song`. If something is wrong, it names the line. After a build, see [Reading the reports](#reading-the-reports).
 
 ```
 title    First Try
@@ -35,12 +35,16 @@ organ   5-8 round
 bass    1-8 low
 drums   1-7 beat
 
+[sections]
+1-2  intro
+3-8  tune *
+
 [ending]
 rhodes  step .04 notes a3 c4 e4 g4
 
-[levels]
-rhodes -8   organ -14   bass -6
-kick -3     snare -9    hat -12
+[levels loudness]
+rhodes -24   organ -27   bass -20
+kick -20     snare -28   hat -38
 ```
 
 Each section starts with its name in square brackets. Their order is free, except that something must be defined above the line that uses it; `[layout]` and `[ending]` can stand anywhere. Everything after a `#` that follows a space is a comment. Bars count from 1. Levels are in dB: -6 is about half the height, 0 is unchanged.
@@ -56,14 +60,14 @@ Each section starts with its name in square brackets. Their order is free, excep
 | `swing` | Where the second of each pair of sixteenths falls: 50 is straight, 67 a full shuffle | 50 |
 | `lead-in` | Seconds of silence first | 0.3 |
 | `tail` | Seconds left to ring after the last bar | 6 |
-| `slow-down 2.5 2.6` | By the end of the last bar everything takes 2.5 times as long, and 2.6 times after it | steady |
+| `slow-down 2.5 2.6` | By the end of the last bar everything takes 2.5 times as long, and 2.6 times after it. The slowing starts at the beginning of the last bar | steady |
 
 ## Notes
 
-- **`[tune name]`**: one bar per line, and every bar must fill 16 sixteenths. A note is a letter, an optional `#` or `b`, and an octave: `f#4`. That is a sixteenth, and each `-` adds one more: `f#4-` is an eighth, `f#4---` a quarter. `f#4*14` is fourteen sixteenths. `r` is a rest. `|` is only for the eye. A line saying `silent` leaves the bar out.
+- **`[tune name]`**: one bar per line, and every bar must fill 16 sixteenths. A note is a letter, an optional `#` or `b`, and an octave: `f#4`. That is a sixteenth, and each `-` adds one more: `f#4-` is an eighth, `f#4---` a quarter. `f#4*14` is fourteen sixteenths. `r` is a rest. `|` is only for the eye: a run of dashes after it carries the note on, so `e5--- | -- d5-` holds the e for six sixteenths. A note cannot be held into the next line. A line saying `silent` leaves the bar out. A tune is one note at a time, and its notes have no strength of their own: those on the beat are played a little harder than those between.
 - **`[chords]`**: `name = notes`.
-- **`[progression name]`**: chord names, one bar each. `Am7*2` lasts two bars.
-- **`[rhythm name]`**: when the chord stabs play, as `step:length` (steps are sixteenths, from 0). `/` starts the next bar. `@ .7` at the end plays them softer.
+- **`[progression name]`**: chord names, one bar each. `Am7*2` lasts two bars. A chord cannot last less than a bar; for quicker changes, write broken chords as a tune.
+- **`[rhythm name]`**: when the chord stabs play, as `step:length` (steps are sixteenths, from 0). `/` starts the next bar. `@ .7` at the very end plays the whole rhythm softer; single hits have no strength of their own.
 
 ## Drums
 
@@ -85,7 +89,7 @@ After the steps, a line can also say:
 
 ## Who plays when
 
-**`[layout]`** gives each part its bars: `rhodes 25-56 hook, 65-72 song`. A tune goes round until its bars run out. `from 5` starts it at its fifth bar. A part can have several lines.
+**`[layout]`** gives each part its bars: `rhodes 25-56 hook, 65-72 song`. A tune, progression or rhythm starts at its beginning in the first of those bars, and goes round until they run out. `from 5` starts it at its fifth bar instead. So `pad 1-16 round` and `stabs 5-16 round/busy` with an eight-bar progression are out of step: the stabs need `from 5`. Only drum patterns count from bar 1 of the song. A part can have several lines.
 
 | Part | Plays |
 |---|---|
@@ -99,20 +103,21 @@ After the steps, a line can also say:
 | `glock-chords` | A progression, struck twice a bar on the glockenspiel |
 | `stabs`, `rhodes-chords`, `guitar-wall` | A progression and a rhythm: `17-24 round/busy` |
 | `drums` | A drum level |
-| `harmony` | A progression that is not heard: the picture names its chords, and the tunes are checked against it |
+| `harmony` | A progression that is not heard: the picture names its chords, and the tunes are checked against it. The check also says where the chord parts play something else |
 | `fills` | `every 8`, or bar numbers |
 | `crash`, `swell` | Bar numbers, and `@.7` for strength. A swell is a cymbal played backwards that arrives on the first beat |
 
-**`[ending]`** is a last chord after the final bar: a part, its settings, then `notes`. `start` is seconds to wait, `step` seconds between notes, `widen` makes each gap larger than the last, `hard` is how hard it is struck (0 to 1). `level` (dB) is for the glockenspiels; `gain` (a multiplier) and `length` (seconds) are for the Rhodes and bass.
+**`[ending]`** is a last chord after the final bar, for `glock1`, `glock2`, `glock-chords`, `rhodes` or `bass`: the part, its settings, then `notes`. `start` is seconds to wait, `step` seconds between notes, `widen` makes each gap larger than the last, `hard` is how hard it is struck (0 to 1). `level` (dB) is for the glockenspiels; `gain` (a multiplier) and `length` (seconds) are for the Rhodes and bass.
 
-**`[sections]`** names stretches of bars for the picture and the mix report. The one ending in `*` is where levels are read.
+**`[sections]`** names stretches of bars for the picture and the reports, the bars first: `1-8 intro`, `9-24 verse *`. The one ending in `*` is where levels are read; without a star, the longest.
 
 ## Sound
 
 | Section | Example | Meaning |
 |---|---|---|
-| `[levels]` | `glock -15   bass -5` | The loudest moment of each part. Every part that plays needs one: `glock organ pedal bass rhodes stabs kalimba flute pad air`, and for the drums `kick snare clap hat open cymbal knock hands shaker`. `rhodes` covers its tune and its chords; `hands` covers the three hand drums. For a band, also `guitar1 guitar2 guitar3 guitar-wall feedback strings toms ride` |
-| `[moves]` | `organ 57 -8, 60 -2` | Fader moves: dB at each bar, with a straight line between. Works on every part but the drums |
+| `[levels loudness]` | `glock1 -28   bass -20` | How loud each part is while it plays. **Use this in a new song**; see [Levels](#levels) |
+| `[levels]` | `glock -15   bass -5` | The older kind: the loudest moment of each part. Every part that plays needs one: `glock organ pedal bass rhodes stabs kalimba flute pad air`, and for the drums `kick snare clap hat open cymbal knock hands shaker`. `rhodes` covers its tune and its chords; `hands` covers the three hand drums. For a band, also `guitar1 guitar2 guitar3 guitar-wall feedback strings toms ride` |
+| `[moves]` | `organ 57 -8, 60 -2` | Fader moves: dB at each bar, with a straight line between. With `[levels loudness]` it also works on the drums, by the names in `[levels]`, or `drums` for the whole kit |
 | `[filter]` | `organ hz 57 500, 72 2200` | How bright the organ, stabs, pad or strings are at each bar. `octaves` instead of `hz` counts octaves above 100 Hz |
 | `[amp]` | `guitar1 1 4, 89 4, 112 16` | How hard a guitar is driven at each bar, in dB: 0 is clean, 15 breaks up, 30 roars |
 | `[pump]` | `bass 7 .2` | Dips by 7 dB on each kick and is back after 0.2 seconds. For `bass stabs organ rhodes pad kalimba flute` |
@@ -129,9 +134,78 @@ After the steps, a line can also say:
 | | `hat pan .2` | -1 is left, 1 is right |
 | | `drums loose .06` | How much the strength of the hits varies |
 | | `drums quietest .03` | The softest a hit may get |
-| `[mix]` | `drive .566  room 0` | Saturation on the drums, and dB of room for everything |
+| `[mix]` | `drive .566  room 0` | Saturation on the drums (0.566 if left out; more rounds the hits off harder), and dB more or less of room for everything |
 | `[picture]` | `41 THE HOOK` | Draw eight bars from bar 41, with this heading |
 
-Both glockenspiels and the struck chords share the level `glock`, so making one passage louder with `[moves]` lowers the rest of them. The finished mix is turned up or down so its highest peak is at -1.5 dB.
+The finished mix is turned up or down so its highest peak is at -1.5 dB, so one very tall drum hit makes everything else quieter.
+
+## Levels
+
+With `[levels loudness]` a level is the loudness of the part on its own while it plays, in LUFS, before any `[moves]`. Rests don't count. Only the differences between parts matter: adding 5 to every level changes nothing. A fader move changes only the bars it covers. A level is an average over everything the part plays, so adding many soft hits to a drum makes its loud ones louder. Every part has its own level, so `glock1`, `glock2`, `glock-chords`, `rhodes` and `rhodes-chords` are all separate; `[echo]`, `[reverb]` and `[pump]` for `rhodes` cover its chords too.
+
+Places to start, read from finished tracks. Two parts at the same level need not be equally easy to hear, so check with the audibility report.
+
+| Part | Level | | Part | Level |
+|---|---|---|---|---|
+| `kick` | -20 | | `bass` | -20 |
+| `snare` | -28 (in a rock kit -21) | | `rhodes` | -24 |
+| `clap` | -31 | | `rhodes-chords` | -28 |
+| `hat` | -38 | | `kalimba` | -24 |
+| `open` | -34 | | `flute` | -22 |
+| `shaker` | -40 | | `glock1`, `glock2` | -30 |
+| `cymbal` | -30 | | `glock-chords` | -40 |
+| `knock`, `hands` | -32 | | `pad`, `organ`, `pedal` | -26 |
+| `toms` | -23 | | `stabs` | -32 |
+| `ride` | -36 | | `air` | -38 |
+
+For a band, against the same kick: `guitar1 -19`, `guitar2 -30`, `guitar3 -19`, `guitar-wall -15`, `strings -19`, `feedback -27`.
+
+With the older `[levels]`, a level is the height of the part's loudest moment. Both glockenspiels and the struck chords share `glock`, and the Rhodes tune and chords share `rhodes`, so making one passage louder with `[moves]` lowers the rest of them.
+
+## Ranges
+
+The notes each part has played in finished tracks, as written in the file. They are what has been heard to work, not limits.
+
+| Part | Notes | | Part | Notes |
+|---|---|---|---|---|
+| `glock1`, `glock2` (sounds an octave higher) | `g#3` to `g#6` | | `guitar1` | `a2` to `e6` |
+| `rhodes` | `f2` to `c5` | | `guitar2` | `e4` to `f#5` |
+| `kalimba` | `d4` to `c6` | | `guitar3` (with `transpose 12`) | `g#3` to `g#4` |
+| `flute` | `d4` to `c6` | | `guitar-wall` | `e2` to `e4` |
+| `bass` | `e1` to `c3` | | `strings` | `a2` to `c#6` |
+| `pedal` | `c#2` to `c#3` | | `feedback` | `b4` to `f#5` |
+| `organ`, `pad`, `rhodes-chords` | `d#3` to `g4` | | `stabs` | `g3` to `f#5` |
+
+A bass note below about `d2` is hard to hear on small speakers.
+
+## What they sound like
+
+| Name | Sound |
+|---|---|
+| `glock1`, `glock2`, `glock-chords` | Steel bars, hard mallets; bright, and ringing for seconds |
+| `rhodes` | Electric stage piano, warm, with a slow sway from side to side |
+| `kalimba` | Plucked metal tongues; short and woody |
+| `flute` | Breathy, with vibrato on long notes |
+| `organ`, `pedal` | Soft pipes, steady; the pedal is its low register |
+| `pad` | Slow, wide and warm; `strings` is bowed and more present |
+| `stabs` | Short, filtered chords, as in house music |
+| `feedback` | A pure, swelling tone, close to a flute |
+| `kick` | All kinds sit at 50 to 160 Hz; `deep` keeps the most on a small speaker |
+| `snare`, `clap` | Small and tight; `live` is a big rock snare. The clap is several hands |
+| `hat`, `open`, `shaker` | A tick, a hiss and seeds, all above 4000 Hz |
+| `knock` | A soft low thump at 70 to 90 Hz, far away. Not a rim click, and gone on small speakers |
+| `drum-low`, `drum-high`, `drum-slap` | Hand drums at about 150 and 220 Hz, and a slap |
+| `tom-high`, `tom-mid`, `tom-low` | Toms at about 160, 115 and 80 Hz |
+
+There is no tape wobble, crackle or tone control for the whole mix, and `[filter]` works only on the parts listed for it.
+
+## Reading the reports
+
+- **`clockwork.song`** lists longer notes of the tunes a half step above a chord note. They can be meant. A chord called `Fmaj9` counts F as its own even if you leave it out. Lines starting with `check:` say where a chord part and `harmony` disagree: "a different place in it" is almost always a mistake, "notes that are not in it" may be a richer voicing.
+- **`clockwork.mix`** gives the loudness of the whole track, then for the starred section each part's level, peak and average, then the level of each section, and how the sound is spread from low to high.
+- **`clockwork.heard`** says how much of each part can still be heard under the others, section by section. Below 3 it is probably lost; 3 to 6 is faint, which is fine for a background but not for a tune; a part that carries a section is usually above 10. If a tune is low, moving it to an octave that is less crowded, or lowering what covers it, often helps more than turning it up. The limits come from one listener, so an ear overrules them. It assumes a full-range speaker: `kick`, `knock`, `tom-low` and low bass notes can score well and still vanish on a small one.
+- **`clockwork.checks`** reads up to eight bars of each tune back from the finished file, from the first bar where no other tune or stab covers it. It stops early where one does.
+
+Nothing here can tell whether the music is good. Say what you measured, and have somebody listen.
 
 The sound of the instruments is not in the song file: that is `clockwork/instruments.py`, shared by every song.

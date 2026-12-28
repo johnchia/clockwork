@@ -1,12 +1,15 @@
 # Reads a song file (songs/*.song): the text that is the source of a track. SONGS.md describes the format.
 # Every step of the build takes the song file as its argument; the other modules use SONG, the one being built.
 import os, re, sys
+from itertools import groupby
 from pathlib import Path
 from .notation import NAMES, midi, name, parse
 MELODIC = ('glock1', 'glock2', 'rhodes', 'kalimba', 'flute', 'guitar1', 'guitar2', 'guitar3', 'feedback', 'bass', 'pedal'); CHORDAL = ('organ', 'pad', 'strings', 'glock-chords'); STRUCK = ('stabs', 'rhodes-chords', 'guitar-wall'); PARTS = MELODIC + CHORDAL + STRUCK + ('air',)
 VOICES = ('kick', 'snare', 'clap', 'hat', 'open', 'crash', 'swell', 'knock', 'drum-low', 'drum-high', 'drum-slap', 'shaker', 'tom-high', 'tom-mid', 'tom-low', 'ride')
 GUITARS = ('guitar1', 'guitar2', 'guitar3', 'guitar-wall')
 LEVELS = ('glock', 'organ', 'pedal', 'bass', 'rhodes', 'stabs', 'kick', 'snare', 'clap', 'hat', 'open', 'cymbal', 'knock', 'kalimba', 'flute', 'pad', 'air', 'hands', 'shaker', 'strings', 'toms', 'ride', 'feedback') + GUITARS
+SPLIT = ('glock1', 'glock2', 'glock-chords', 'rhodes-chords')      # in [levels loudness] these have a level each, instead of sharing glock and rhodes
+DRUMS = ('kick', 'snare', 'clap', 'hat', 'open', 'cymbal', 'knock', 'hands', 'shaker', 'toms', 'ride')
 SOUNDS = {'kick': ('soft', 'deep', 'round', 'live'), 'snare': ('small', 'live'), 'bass': ('warm', 'sine', 'picked'), 'crash': ('soft', 'live', 'wash', 'wash-small'), 'air': ('wind', 'hum')} | {g: ('lead', 'overdrive', 'fuzz') for g in GUITARS}
 class SongError(Exception): pass
 def number(s):
@@ -53,7 +56,7 @@ class Song:
         self.layout, self.drum_layout, self.fills, self.once = {}, [], set(), []
         self.transpose, self.tuning, self.pan, self.sound = {}, {}, {}, {}; self.loose, self.quietest = 0.06, 0.03
         self.moves, self.filters, self.pump, self.levels, self.echo, self.ending = {}, {}, {}, {}, {}, []
-        self.amp, self.tremolo, self.drum_timing = {}, {}, 0.0; self.reverb, self.reverb_seconds = {}, 5.0; self.drive, self.room, self.sections, self.fullest, self.pictures = 0.566, 0.0, [], None, []
+        self.amp, self.tremolo, self.drum_timing = {}, {}, 0.0; self.by_loudness = False; self.reverb, self.reverb_seconds = {}, 5.0; self.drive, self.room, self.sections, self.fullest, self.pictures = 0.566, 0.0, [], None, []
         kind, arg, where = 'song', '', 0; later = []
         for where, raw in enumerate(self.path.read_text().splitlines(), 1):
             line = re.sub(r'(^|\s)#.*', '', raw).strip()          # a comment starts with # after a space, so f#4 is safe
@@ -104,9 +107,12 @@ class Song:
         for w in line.split():
             c, _, times = w.partition('*')
             if c not in self.chords: raise SongError('there is no chord called "%s"' % c)
+            if times and not re.fullmatch(r'[1-9]\d*', times): raise SongError('a chord lasts a whole number of bars, so "%s" will not do. For two chords in a bar, write them as a tune, or as two parts with a rhythm each' % w)
             self.progressions[arg] += [c] * (whole(times) if times else 1)
     def read_rhythm(self, line, arg):
-        body, _, scale = line.partition('@'); self.rhythms[arg] = ([[(s, int(d)) for s, d in cell] for cell in cells(body)], number(scale) if scale else 1.0)
+        body, _, scale = line.partition('@')
+        if '/' in scale: raise SongError('one @ at the very end sets the strength of the whole rhythm; for one hit, write no strength here and use two rhythms')
+        self.rhythms[arg] = ([[(s, int(d)) for s, d in cell] for cell in cells(body)], number(scale) if scale else 1.0)
     def read_hits(self, line, _):
         k, eq, v = line.partition('=')
         if not eq: raise SongError('expected "name = steps"')
@@ -170,14 +176,18 @@ class Song:
         elif what == 'pan' and who in VOICES: self.pan[self.voice(who)] = number(v)
         elif what == 'sound' and v in SOUNDS.get(who, ()): self.sound[who] = v
         else: raise SongError('%s has no setting "%s %s"' % (who, what, v))
-    def read_moves(self, line, _): k, _, v = line.partition(' '); self.moves[self.known(k, PARTS)] = points(v)
+    def read_moves(self, line, _): k, _, v = line.partition(' '); self.moves[self.known(k, PARTS + DRUMS + ('drums',))] = points(v)
     def read_amp(self, line, _): k, _, v = line.partition(' '); self.amp[self.known(k, GUITARS)] = points(v)
     def read_filter(self, line, _):
         k, unit, v = (line.split(None, 2) + ['', ''])[:3]; self.known(k, ('organ', 'stabs', 'pad', 'strings'))
         if unit not in ('hz', 'octaves'): raise SongError('say "hz" or "octaves" (above 100 Hz) after the part')
         self.filters[k] = (unit, points(v))
     def read_pump(self, line, _): k, d, back = (line.split() + ['0.2'])[:3]; self.pump[self.known(k, ('bass', 'stabs', 'organ', 'rhodes', 'pad', 'kalimba', 'flute'))] = (number(d), number(back))
-    def read_levels(self, line, _): self.levels.update({self.known(k, LEVELS): number(v) for k, v in self.pairs(line)})
+    def read_levels(self, line, arg):
+        if arg not in ('', 'loudness'): raise SongError('it is either [levels] or [levels loudness]')
+        if self.levels and self.by_loudness != (arg == 'loudness'): raise SongError('use one kind of [levels], not both')
+        self.by_loudness = arg == 'loudness'; names = tuple(k for k in LEVELS if k != 'glock') + SPLIT if self.by_loudness else LEVELS
+        self.levels.update({self.known(k, names): number(v) for k, v in self.pairs(line)})
     def read_echo(self, line, _): self.echo.update({self.known(k, ('glock1', 'glock2', 'glock-chords', 'stabs', 'rhodes', 'bass', 'organ', 'kalimba', 'flute', 'pad', 'strings') + GUITARS): number(v) for k, v in self.pairs(line)})
     def read_reverb(self, line, _):
         for k, v in self.pairs(line):
@@ -187,7 +197,9 @@ class Song:
     def read_mix(self, line, _):
         for k, v in self.pairs(line): setattr(self, self.known(k, ('drive', 'room')), number(v))
     def read_sections(self, line, _):
-        w, _, nm = line.partition(' '); a, z = span(w); full = nm.endswith('*'); nm = nm.rstrip('* ').strip(); self.sections.append((nm, a, z))
+        w, _, nm = line.partition(' ')
+        if not re.match(r'\d', w): raise SongError('the bars come first here: "1-8 %s"' % w)
+        a, z = span(w); full = nm.endswith('*'); nm = nm.rstrip('* ').strip(); self.sections.append((nm, a, z))
         if full: self.fullest = (nm, a, z)
     def read_ending(self, line, _):
         w = line.split(); who = self.known(w[0], ('glock1', 'glock2', 'glock-chords', 'rhodes', 'bass')); o = dict(who=who, level=0.0, hard=0.6, start=0.0, step=0.0, widen=0.0, length=4.0, gain=1.0); i = 1
@@ -220,7 +232,8 @@ class Song:
                 if not v: raise SongError('%s: [%s %s] is empty' % (self.path, kind.rstrip('s') if kind != 'hits' else kind, k))
         if max(z for _, _, z in self.sections) > self.bars: raise SongError('%s: a section runs past bar %d' % (self.path, self.bars))
         for part, unit in (('organ', 'hz'), ('stabs', 'hz'), ('pad', 'hz'), ('strings', 'hz')): self.filters.setdefault(part, (unit, [(1.0, 1200.0)]))
-        used = {'glock' if p.startswith('glock') else 'rhodes' if p == 'rhodes-chords' else p for p in list(self.layout) + [o['who'] for o in self.ending] if p != 'harmony'}
+        if not self.by_loudness and set(self.moves) & set(DRUMS + ('drums',)): raise SongError('%s: [moves] on the drums need [levels loudness]' % self.path)
+        used = {p if self.by_loudness else 'glock' if p.startswith('glock') else 'rhodes' if p == 'rhodes-chords' else p for p in list(self.layout) + [o['who'] for o in self.ending] if p != 'harmony'}
         for L in [L for v in self.drums.values() for L in v]: used |= {{'ch': 'hat', 'oh': 'open', 'far': 'knock', 'crash': 'cymbal', 'swell': 'cymbal', 'drum-low': 'hands', 'drum-high': 'hands', 'drum-slap': 'hands', 'tom-high': 'toms', 'tom-mid': 'toms', 'tom-low': 'toms'}.get(v, v) for v, _ in L['voices']}
         if self.once: used.add('cymbal')
         missing = sorted(used - set(self.levels))
@@ -256,13 +269,33 @@ def load():
     except SongError as e: sys.exit(str(e))
 SONG = load()
 BUILD = Path(__file__).resolve().parent.parent / 'build' / SONG.slug; BUILD.mkdir(parents=True, exist_ok=True)      # everything generated goes here
+def root(chord):
+    """the pitch class a chord's name starts with (F for Fmaj9), or None: a bass note F is not a clash even if the chord is written without it"""
+    m = re.match(r'([A-G])([#b]?)(?=$|\d|m|M|sus|dim|aug|add|[-+(ø°])', chord)
+    return None if not m else (midi(m[1].lower() + m[2] + '4')) % 12
+def stretches(bars): return ', '.join('%d-%d' % (r[0], r[-1]) if len(r) > 1 else '%d' % r[0] for r in ([b for _, b in g] for _, g in groupby(enumerate(bars), lambda e: e[1] - e[0])))
+def strangers():
+    """places where the harmony line, which names the chords on the picture and checks the tunes, is not what the chord parts play"""
+    out = []
+    for part in ('organ', 'pad', 'strings', 'glock-chords') + STRUCK:
+        lost, late = {}, {}
+        for b in range(1, SONG.bars + 1):
+            what, i = SONG.at(SONG.layout.get(part, ()), b); own, j = SONG.at(SONG.layout.get('harmony', ()), b)
+            if what is None or own is None: continue
+            a, h = (SONG.progressions[w.split('/')[0]] for w in (what, own)); a, h = a[i % len(a)], h[j % len(h)]; extra = {p % 12 for p in SONG.chords[a]} - {p % 12 for p in SONG.chords[h]} - {root(h)}
+            if a != h and what.split('/')[0] == own: late[b] = (a, h)
+            elif extra: lost[b] = (a, h)
+        for found, why in ((late, 'the same progression, but at a different place in it'), (lost, 'notes that are not in it')):
+            if found: b = min(found); out.append('%s against harmony in bars %s: %s (bar %d plays %s, harmony says %s)' % (part, stretches(sorted(found)), why, b, *found[b]))
+    return out
 if __name__ == '__main__':
     bad = 0
     for b in range(1, SONG.bars + 1):
         c = SONG.chord_name(b)
         if c is None: continue
-        pcs = {p % 12 for p in SONG.chords[c]}
+        pcs = {p % 12 for p in SONG.chords[c]} | {root(c)}
         for part in ('rhodes', 'glock1', 'glock2', 'kalimba', 'flute'):
             for p, d in SONG.line(part, b) or ():
                 if p is not None and d > 1 and p % 12 not in pcs and (p - 1) % 12 in pcs: bad += 1; print('  bar %d: %s has %s, a half step above %s in %s' % (b, part, name(p), NAMES[(p - 1) % 12], c))
     print('%s reads cleanly: %d bars at %g BPM. Longer notes a half step above a chord note, which can grate: %d' % (SONG.path, SONG.bars, SONG.tempo, bad))
+    for line in strangers(): print('  check: ' + line)
