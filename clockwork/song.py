@@ -3,10 +3,11 @@
 import os, re, sys
 from pathlib import Path
 from .notation import NAMES, midi, name, parse
-MELODIC = ('glock1', 'glock2', 'rhodes', 'kalimba', 'flute', 'bass', 'pedal'); CHORDAL = ('organ', 'pad', 'glock-chords'); STRUCK = ('stabs', 'rhodes-chords'); PARTS = MELODIC + CHORDAL + STRUCK + ('air',)
-VOICES = ('kick', 'snare', 'clap', 'hat', 'open', 'crash', 'swell', 'knock', 'drum-low', 'drum-high', 'drum-slap', 'shaker')
-LEVELS = ('glock', 'organ', 'pedal', 'bass', 'rhodes', 'stabs', 'kick', 'snare', 'clap', 'hat', 'open', 'cymbal', 'knock', 'kalimba', 'flute', 'pad', 'air', 'hands', 'shaker')
-SOUNDS = {'kick': ('soft', 'deep', 'round'), 'bass': ('warm', 'sine')}
+MELODIC = ('glock1', 'glock2', 'rhodes', 'kalimba', 'flute', 'guitar1', 'guitar2', 'guitar3', 'bass', 'pedal'); CHORDAL = ('organ', 'pad', 'strings', 'glock-chords'); STRUCK = ('stabs', 'rhodes-chords', 'guitar-wall'); PARTS = MELODIC + CHORDAL + STRUCK + ('air',)
+VOICES = ('kick', 'snare', 'clap', 'hat', 'open', 'crash', 'swell', 'knock', 'drum-low', 'drum-high', 'drum-slap', 'shaker', 'tom-high', 'tom-mid', 'tom-low', 'ride')
+GUITARS = ('guitar1', 'guitar2', 'guitar3', 'guitar-wall')
+LEVELS = ('glock', 'organ', 'pedal', 'bass', 'rhodes', 'stabs', 'kick', 'snare', 'clap', 'hat', 'open', 'cymbal', 'knock', 'kalimba', 'flute', 'pad', 'air', 'hands', 'shaker', 'strings', 'toms', 'ride') + GUITARS
+SOUNDS = {'kick': ('soft', 'deep', 'round', 'live'), 'snare': ('small', 'live'), 'bass': ('warm', 'sine', 'picked'), 'crash': ('soft', 'live')} | {g: ('lead', 'overdrive', 'fuzz') for g in GUITARS}
 class SongError(Exception): pass
 def number(s):
     try: return float(s)
@@ -52,7 +53,7 @@ class Song:
         self.layout, self.drum_layout, self.fills, self.once = {}, [], set(), []
         self.transpose, self.tuning, self.pan, self.sound = {}, {}, {}, {}; self.loose, self.quietest = 0.06, 0.03
         self.moves, self.filters, self.pump, self.levels, self.echo, self.ending = {}, {}, {}, {}, {}, []
-        self.reverb, self.reverb_seconds = {}, 5.0; self.drive, self.room, self.sections, self.fullest, self.pictures = 0.566, 0.0, [], None, []
+        self.amp, self.tremolo, self.drum_timing = {}, {}, 0.0; self.reverb, self.reverb_seconds = {}, 5.0; self.drive, self.room, self.sections, self.fullest, self.pictures = 0.566, 0.0, [], None, []
         kind, arg, where = 'song', '', 0; later = []
         for where, raw in enumerate(self.path.read_text().splitlines(), 1):
             line = re.sub(r'(^|\s)#.*', '', raw).strip()          # a comment starts with # after a space, so f#4 is safe
@@ -159,6 +160,10 @@ class Song:
         if len(w) != 3: raise SongError('expected "part setting value"')
         who, what, v = w
         if who == 'drums' and what == 'loose': self.loose = number(v)
+        elif who == 'drums' and what == 'timing': self.drum_timing = number(v) / 1000
+        elif what == 'tremolo' and who in GUITARS[:3]:
+            self.tremolo[who] = whole(v)
+            if not 1 <= self.tremolo[who] <= 4: raise SongError('tremolo is 1 to 4 strokes in each sixteenth')
         elif who == 'drums' and what == 'quietest': self.quietest = number(v)
         elif what == 'transpose' and who in MELODIC: self.transpose[who] = int(number(v))
         elif what == 'tuning' and who in ('glock1', 'glock2', 'organ'): self.tuning[who] = number(v)
@@ -166,16 +171,17 @@ class Song:
         elif what == 'sound' and v in SOUNDS.get(who, ()): self.sound[who] = v
         else: raise SongError('%s has no setting "%s %s"' % (who, what, v))
     def read_moves(self, line, _): k, _, v = line.partition(' '); self.moves[self.known(k, PARTS)] = points(v)
+    def read_amp(self, line, _): k, _, v = line.partition(' '); self.amp[self.known(k, GUITARS)] = points(v)
     def read_filter(self, line, _):
-        k, unit, v = (line.split(None, 2) + ['', ''])[:3]; self.known(k, ('organ', 'stabs', 'pad'))
+        k, unit, v = (line.split(None, 2) + ['', ''])[:3]; self.known(k, ('organ', 'stabs', 'pad', 'strings'))
         if unit not in ('hz', 'octaves'): raise SongError('say "hz" or "octaves" (above 100 Hz) after the part')
         self.filters[k] = (unit, points(v))
     def read_pump(self, line, _): k, d, back = (line.split() + ['0.2'])[:3]; self.pump[self.known(k, ('bass', 'stabs', 'organ', 'rhodes', 'pad', 'kalimba', 'flute'))] = (number(d), number(back))
     def read_levels(self, line, _): self.levels.update({self.known(k, LEVELS): number(v) for k, v in self.pairs(line)})
-    def read_echo(self, line, _): self.echo.update({self.known(k, ('glock1', 'glock2', 'glock-chords', 'stabs', 'rhodes', 'bass', 'organ', 'kalimba', 'flute', 'pad')): number(v) for k, v in self.pairs(line)})
+    def read_echo(self, line, _): self.echo.update({self.known(k, ('glock1', 'glock2', 'glock-chords', 'stabs', 'rhodes', 'bass', 'organ', 'kalimba', 'flute', 'pad', 'strings') + GUITARS): number(v) for k, v in self.pairs(line)})
     def read_reverb(self, line, _):
         for k, v in self.pairs(line):
-            if k != 'seconds': self.reverb[self.known(k, ('glock1', 'glock2', 'glock-chords', 'stabs', 'rhodes', 'bass', 'organ', 'kalimba', 'flute', 'pad', 'air', 'hands', 'shaker', 'echo'))] = number(v)
+            if k != 'seconds': self.reverb[self.known(k, ('glock1', 'glock2', 'glock-chords', 'stabs', 'rhodes', 'bass', 'organ', 'kalimba', 'flute', 'pad', 'air', 'hands', 'shaker', 'echo', 'strings', 'kick', 'snare', 'toms', 'ride', 'cymbal') + GUITARS)] = number(v)
             elif 1 <= number(v) <= 12: self.reverb_seconds = number(v)
             else: raise SongError('the reverb can last 1 to 12 seconds')
     def read_mix(self, line, _):
@@ -213,9 +219,9 @@ class Song:
             for k, v in getattr(self, kind).items():
                 if not v: raise SongError('%s: [%s %s] is empty' % (self.path, kind.rstrip('s') if kind != 'hits' else kind, k))
         if max(z for _, _, z in self.sections) > self.bars: raise SongError('%s: a section runs past bar %d' % (self.path, self.bars))
-        for part, unit in (('organ', 'hz'), ('stabs', 'hz'), ('pad', 'hz')): self.filters.setdefault(part, (unit, [(1.0, 1200.0)]))
+        for part, unit in (('organ', 'hz'), ('stabs', 'hz'), ('pad', 'hz'), ('strings', 'hz')): self.filters.setdefault(part, (unit, [(1.0, 1200.0)]))
         used = {'glock' if p.startswith('glock') else 'rhodes' if p == 'rhodes-chords' else p for p in list(self.layout) + [o['who'] for o in self.ending] if p != 'harmony'}
-        for L in [L for v in self.drums.values() for L in v]: used |= {{'ch': 'hat', 'oh': 'open', 'far': 'knock', 'crash': 'cymbal', 'swell': 'cymbal', 'drum-low': 'hands', 'drum-high': 'hands', 'drum-slap': 'hands'}.get(v, v) for v, _ in L['voices']}
+        for L in [L for v in self.drums.values() for L in v]: used |= {{'ch': 'hat', 'oh': 'open', 'far': 'knock', 'crash': 'cymbal', 'swell': 'cymbal', 'drum-low': 'hands', 'drum-high': 'hands', 'drum-slap': 'hands', 'tom-high': 'toms', 'tom-mid': 'toms', 'tom-low': 'toms'}.get(v, v) for v, _ in L['voices']}
         if self.once: used.add('cymbal')
         missing = sorted(used - set(self.levels))
         if missing: raise SongError('%s: [levels] has no level for %s' % (self.path, ', '.join(missing)))
@@ -233,7 +239,7 @@ class Song:
         if what is None: return None
         prog = self.progressions[what.split('/')[0]]; return self.chords[prog[i % len(prog)]]
     def chord_name(self, b):
-        for part in ('harmony', 'organ', 'pad', 'stabs'):
+        for part in ('harmony', 'organ', 'pad', 'strings', 'stabs'):
             what, i = self.at(self.layout.get(part, ()), b)
             if what is not None: prog = self.progressions[what.split('/')[0]]; return prog[i % len(prog)]
     def stabs(self, b, part='stabs'):

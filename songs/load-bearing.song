@@ -1,0 +1,98 @@
+# Load-Bearing. SONGS.md explains the format. So far: eight bars of the crescendo.
+title    Load-Bearing
+about    Post-rock: one theme, one chord sequence, and more and more weight on it until it gives way.
+bars     8
+tempo    72
+tail     8
+
+[chords]
+C#m7  = g#3 b3 e4 g#4
+Amaj7 = a3 c#4 e4 g#4
+E     = g#3 b3 e4 g#4
+Bsus4 = f#3 b3 e4 f#4
+# open shapes for the overdriven guitars, with the top strings left ringing
+C#m-open = c#3 g#3 b3 e4
+A-open   = a2 e3 b3 e4
+E-open   = e2 b2 e3 g#3 b3
+B-open   = b2 f#3 b3 e4
+
+[progression round]
+C#m7*2 Amaj7*2 E*2 Bsus4*2
+[progression open]
+C#m-open*2 A-open*2 E-open*2 B-open*2
+
+# Four rising notes that fit every one of the chords.
+[tune theme]
+g#3---  | b3---  | e4*8
+f#4*12           | e4---
+g#3---  | b3---  | e4*8
+f#4*8            | e4*8
+g#3---  | b3---  | e4*8
+f#4*8            | g#4*8
+f#4*16
+e4*8             | b3*8
+
+[tune drone]
+e5*16
+
+[tune low]
+c#2-- c#2 | c#2- c#2- | c#2- c#2- | c#2- g#1-
+c#2-- c#2 | c#2- c#2- | c#2- c#2- | b1- g#1-
+a1-- a1   | a1- a1-   | a1- a1-   | a1- e2-
+a1-- a1   | a1- a1-   | a1- a1-   | a1- g#1-
+e1-- e1   | e1- e1-   | e1- e1-   | e1- b1-
+e1-- e1   | e1- e1-   | e1- e1-   | g#1- a1-
+b1-- b1   | b1- b1-   | b1- b1-   | b1- f#1-
+b1-- b1   | b1- b1-   | b1- b1-   | b1- b1-
+
+[rhythm driving]
+0:4 4:2 6:2 8:4 12:2 14:2
+
+[drums crash]
+kick     = 0 3 6 8 10 14 / 0 3 6:.8 8 11 14 @.95
+snare    = 4 12 / 4 12 15:.5 / 4 12 / 4 7:.4 12 14:.6 @.95
+ride     = 0 2:.7 4 6:.7 8 10:.7 12 14:.7 @.8
+crash    = 0 / 0:.6 / - / 0:.7 @.9
+tom-high = - / - / - / - / - / - / - / 8 8.5:.7 9:.8
+tom-mid  = - / - / - / 13:.8 / - / - / - / 10 10.5:.7 11:.8
+tom-low  = - / - / - / 15 / - / - / - / 13 14 15 @.95
+
+[layout]
+harmony      1-8 round
+strings      1-8 round
+bass         1-8 low
+guitar2      1-8 drone
+guitar3      1-8 theme
+guitar-wall  1-8 open/driving
+drums        1-8 crash
+
+[parts]
+guitar3 transpose 12
+guitar3 tremolo 2
+kick    sound live
+snare   sound live
+bass    sound picked
+crash   sound live
+guitar-wall sound overdrive
+drums   timing 5
+
+# dB into the amp: 0 is clean, 15 breaks up, 30 roars
+[amp]
+guitar1     1 4
+guitar2     1 20
+guitar3     1 24
+guitar-wall 1 17
+
+[filter]
+strings hz 1 2200
+
+[levels]
+guitar1 -8   guitar2 -20  guitar3 -15  guitar-wall -7  strings -15  bass -9
+kick -5      snare -5     toms -6      ride -17        cymbal -9
+
+[echo]
+guitar3 -11  guitar2 -12  guitar1 -10
+
+[reverb]
+seconds 6
+guitar1 -8   guitar2 -10  guitar3 -8   guitar-wall -18  strings -10  snare -16  toms -16  cymbal -18

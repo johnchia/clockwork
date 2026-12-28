@@ -1,7 +1,8 @@
 # The instruments: each function returns the sound of one note or hit. render.py decides when they play and how loud.
 import numpy as np
 from .song import SONG
-from .dsp import SR, env, fade_in, fade_out, hp, lp, bp, conv, a_rms
+from .dsp import SR, env, fade_in, fade_out, hp, lp, bp, pk, conv, a_rms
+from .guitars import string
 rng = np.random.default_rng(11)          # one shared stream, also used by render.py for timing and level: adding or removing a draw shifts everything after it
 
 # ---------- glockenspiel: steel bars struck with hard mallets, in a shallow wooden case ----------
@@ -232,3 +233,64 @@ def shaker(vel, r):
     """seeds sliding across the shell, then landing"""
     n = int(0.12 * SR); t = np.arange(n) / SR; e = 0.5 * np.exp(-((t - 0.018) / 0.012) ** 2) + (t >= 0.03) * np.exp(-(t - 0.03).clip(0) / (0.012 + 0.014 * vel))
     x = lp(hp(r.normal(0, 1, n), 4200), 10500) * e; return vel * 0.5 * fade_out(x / np.abs(x).max(), 10)
+
+# ---------- a band's rhythm section: picked bass, and a big kit in a room ----------
+def picked_bass(p, dur, vel, r):
+    """a clean electric bass: a pick, a round low end, and only the hardest notes leaning on the amp"""
+    x = string(p, dur, vel, r, ring=11.0, top=3000, pick=0.16, pickup=0.24, life=0.25); x = lp(x, 1100, 0.6) + 0.25 * x; return np.tanh(0.7 * x) / 0.7
+def live_kick(vel, r):
+    n = int(0.6 * SR); t = np.arange(n) / SR; f = (54 + 70 * np.exp(-t / 0.016)) * r.uniform(0.99, 1.01); x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.13) + 0.25 * np.sin(2 * np.pi * 96 * t) * np.exp(-t / 0.07)
+    k = bp(r.normal(0, 1, n) * np.exp(-t / 0.004), 2800, 0.7); x = np.tanh(1.6 * x) / np.tanh(1.6) + (0.15 + 0.25 * vel) * k / np.abs(k).max(); return vel * fade_out(lp(x, 3000 + 3000 * vel), 60)
+_CRASH = {}
+def _crash_bank(take):
+    """one crash cymbal as (dark, bright) halves: hundreds of unrelated tones, evenly packed across the range, over a bed of noise that fills the cracks.
+    They all start together: if the high ones came late, it would sound like a struck spring. Heard alone it is close to a splash of noise, so keep it inside the band"""
+    if take not in _CRASH:
+        r = np.random.default_rng([97, take]); m = np.random.default_rng(98); n = int(5.0 * SR); t = np.arange(n) / SR; halves = []
+        for lo, hi, count, d0 in ((380, 3200, 260, 1.5), (3200, 12500, 420, 0.85)):
+            h = np.zeros(n); edges = np.linspace(lo, hi, count + 1)
+            for a, b in zip(edges[:-1], edges[1:]):          # one tone in each slot: no gaps, and no close pairs to beat slowly
+                f = m.uniform(a, b); d = d0 / (1 + 0.5 * f / hi) * m.uniform(0.85, 1.15); k = min(n, int(6 * d * SR)); u = t[:k]
+                h[:k] += m.uniform(0.6, 1.0) * min(1, f / 900) * np.sin(2 * np.pi * f * u + r.uniform(0, 6.28)) * np.exp(-u / d)
+            nz = r.normal(0, 1, n); nz = lp(hp(nz, lo * 1.3), hi) * np.exp(-t / (d0 * 0.8)); unit = lambda y: y / np.sqrt((y[:SR // 2] ** 2).mean()); halves.append(unit(h) + 0.6 * unit(nz))
+        _CRASH[take] = halves
+    return _CRASH[take]
+def live_crash(vel, r):
+    """a big cymbal hit with the shoulder of the stick; harder hits are brighter"""
+    dark, bright = _crash_bank(int(r.integers(3))); n = len(dark); t = np.arange(n) / SR; k = lp(hp(r.normal(0, 1, n), 2500), 9000) * np.exp(-t / 0.012)
+    y = 0.8 * dark + (0.35 + 0.5 * vel) * bright + 1.0 * vel * k / np.abs(k).max(); return vel * fade_out(fade_in(y / np.abs(y).max(), 0.5), 500)
+def live_snare(vel, r):
+    """a deep wooden snare: the skin's modes, then the wires, which rattle longer the harder it is hit"""
+    n = int(0.6 * SR); t = np.arange(n) / SR; x = np.zeros(n)
+    for f, a, d in ((182, 1.0, 0.075), (290, 0.6, 0.05), (388, 0.35, 0.035), (522, 0.2, 0.025)): x += a * np.sin(2 * np.pi * f * r.uniform(0.99, 1.01) * t * (1 + 0.04 * np.exp(-t / 0.01))) * np.exp(-t / d)
+    w = lp(hp(r.normal(0, 1, n), 900), 5000 + 4500 * vel) * (np.exp(-t / (0.05 + 0.06 * vel)) + 0.25 * np.exp(-t / 0.18)); c = bp(r.normal(0, 1, n), 2200, 0.6) * np.exp(-t / 0.005)
+    x = 0.55 * x + (0.35 + 0.4 * vel) * w / np.abs(w).max() + 0.5 * vel * c / np.abs(c).max(); return vel * fade_out(np.tanh(1.3 * x) / np.tanh(1.3), 60)
+def _tom(vel, r, f):
+    n = int(1.1 * SR); t = np.arange(n) / SR; f *= r.uniform(0.993, 1.007); ph = 2 * np.pi * np.cumsum(f * (1 + 0.22 * vel * np.exp(-t / 0.035))) / SR; d = 0.20 * (110 / f) ** 0.5
+    x = np.sin(ph) * np.exp(-t / d) + 0.35 * np.sin(1.59 * ph) * np.exp(-t / (0.4 * d)) + 0.15 * np.sin(2.14 * ph) * np.exp(-t / (0.3 * d)); k = bp(r.normal(0, 1, n), 1500, 0.6) * np.exp(-t / 0.007)
+    return vel * fade_out(np.tanh(1.3 * (x + 0.3 * k / np.abs(k).max())) / np.tanh(1.3), 80)
+def tom_high(vel, r): return _tom(vel, r, 158.0)
+def tom_mid(vel, r): return _tom(vel, r, 116.0)
+def tom_low(vel, r): return _tom(vel, r, 80.0)
+_RIDE = np.random.default_rng(71); _RIDE = [(f, _RIDE.uniform(0.3, 1.0), _RIDE.uniform(0, 6.28)) for f in np.geomspace(420, 10500, 70) * _RIDE.uniform(0.96, 1.04, 70)]
+def ride(vel, r):
+    """a thick cymbal: dozens of unrelated tones, a clear ping from the stick, and a wash that builds when it is hit hard"""
+    n = int(2.4 * SR); t = np.arange(n) / SR; x = np.zeros(n)
+    for f, a, ph in _RIDE: x += a * r.uniform(0.7, 1.3) * np.sin(2 * np.pi * f * t + ph) * np.exp(-t / (0.9 / (1 + f / 4000))) * (1.0 if f > 2500 else 0.45)
+    x /= np.abs(x).max(); k = bp(r.normal(0, 1, n), 5200, 0.8) * np.exp(-t / 0.004); return vel * fade_out(0.75 * x * (0.35 + 0.65 * np.exp(-t / 0.12)) + 0.5 * k / np.abs(k).max(), 100)
+
+# ---------- bowed strings: four players to a note ----------
+def strings_note(p, dur, bright, seed):
+    """each player is a few cents off, with a vibrato of their own that comes in late, and bow noise. bright: (start, end) in Hz"""
+    r = np.random.default_rng([73, p, seed]); rel = 0.9; n = int((dur + rel) * SR); t = np.arange(n) / SR; out = np.zeros((n, 2)); cut = np.interp(t, (0, dur), bright)
+    for i, pan in enumerate((-0.8, -0.3, 0.3, 0.8)):
+        f = 440.0 * 2 ** ((p - 69 + r.normal(0, 5) / 100) / 12); late = r.uniform(0, 0.09); e = np.sin(np.pi / 2 * ((t - late) / min(0.8, dur / 3)).clip(0, 1)) ** 2 * np.where(t < dur, 1.0, np.exp(-(t - dur).clip(0) / 0.22))
+        cents = 11 * np.clip((t - 0.5) / 0.8, 0, 1) * np.sin(2 * np.pi * r.uniform(4.9, 5.9) * t + r.uniform(0, 6.28)) + 4 * wander(r, n, 1.5); z = np.exp(2j * np.pi * np.cumsum(f * 2 ** (cents / 1200)) / SR + 1j * r.uniform(0, 6.28)); h = np.ones(n, complex); x = np.zeros(n)
+        for k in range(1, 31):
+            h *= z
+            if f * k > 7000: break
+            x += h.imag / k / np.sqrt(1 + (f * k / cut) ** 4)
+        x = x * (1 + 0.15 * wander(r, n, 1.2)) + 0.05 * bp(r.normal(0, 1, n), 2600, 0.5); x = pk(pk(x, 290, 1.5, 3), 1100, 1.2, 2.5) * e
+        out[:, 0] += np.cos((pan + 1) * np.pi / 4) * x; out[:, 1] += np.sin((pan + 1) * np.pi / 4) * x
+    return fade_both(out, 40)
+def fade_both(x, ms): k = int(ms * SR / 1000); x[-k:] *= np.linspace(1, 0, k)[:, None]; return x

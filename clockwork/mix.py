@@ -9,9 +9,9 @@ from .dsp import SR, a_weight, db, hp, lp, lufs, pk999
 def load(): return {k: v.astype(np.float64) for k, v in np.load(BUILD / 'stems.npz').items()}
 KIT_DRIVE = SONG.drive     # move this down by as many dB as the kit goes up (and the reverse), to keep the same amount of saturation
 WET = SONG.room             # dB: the whole room up or down; where things stand and how much room each one gets is in room.py
-STEM = {'glock': 'bells', 'glock1': 'lead', 'glock2': 'follow', 'glock-chords': 'chords', 'rhodes': 'keys', 'hat': 'hats', 'open': 'openhat', 'knock': 'far'}      # the song file's names, where they differ from the stems'
+STEM = {'glock': 'bells', 'glock1': 'lead', 'glock2': 'follow', 'glock-chords': 'chords', 'rhodes': 'keys', 'hat': 'hats', 'open': 'openhat', 'knock': 'far', 'guitar-wall': 'wall'}      # the song file's names, where they differ from the stems'
 FADERS = {STEM.get(k, k): v for k, v in SONG.levels.items()}     # target peak of each group, dBFS before the trim
-BELLS = ('lead', 'follow', 'chords'); KIT = ('kick', 'snare', 'clap', 'hats', 'openhat', 'cymbal', 'hands', 'shaker'); HELD = ('bells', 'organ', 'pedal', 'bass', 'keys', 'stabs', 'kalimba', 'flute', 'pad', 'air')
+BELLS = ('lead', 'follow', 'chords'); KIT = ('kick', 'snare', 'clap', 'hats', 'openhat', 'cymbal', 'hands', 'shaker', 'toms', 'ride'); HELD = ('bells', 'organ', 'pedal', 'bass', 'keys', 'stabs', 'kalimba', 'flute', 'pad', 'air', 'guitar1', 'guitar2', 'guitar3', 'wall', 'strings')
 ECHO = {STEM.get(k, k): v for k, v in SONG.echo.items()}; ECHO_BACK = 0.42      # dB of each part sent to the echo, and how much of each repeat comes round again
 def aw_st(x, w=0.05):
     N = 1 << int(np.ceil(np.log2(len(x)))); X = np.fft.rfft(x, N); f = np.fft.rfftfreq(N, 1 / SR); y = np.fft.irfft(X * a_weight(f), N)[:len(x)]
@@ -34,12 +34,12 @@ def mix(out=BUILD / 'mix.wav', peak_db=-1.5):
     if any(k in groups for k in KIT): groups['kitbus'] = np.tanh(KIT_DRIVE * kit) / KIT_DRIVE                         # soft saturation: rounds the tallest hits by a dB or two, no hard clipping
     dry = sum(v for k, v in groups.items() if k not in KIT)
     parts = {k: (s[k] * g['bells']).mean(1) for k in BELLS if k in s} | {k: x.mean(1) for k, x in groups.items() if k not in ('bells', 'organ', 'kitbus')}
-    for k in ('organ', 'stabs', 'pad', 'air'):          # wide parts stand in two places
+    for k in ('organ', 'stabs', 'pad', 'air', 'guitar3', 'wall', 'strings'):          # wide parts stand in two places
         if k in groups: parts.pop(k, None); parts |= {k + 'L': groups[k][:, 0] * 0.707, k + 'R': groups[k][:, 1] * 0.707}
     sent = sum(((s[k] * g['bells'] if k in BELLS else groups[k]).mean(1) * 10 ** (v / 20) for k, v in ECHO.items() if k in s), np.zeros(len(dry)))
     groups['echo'] = echo(sent); dry = dry + groups['echo']
     if SONG.reverb:
-        sent = sum((groups['echo'] if k == 'echo' else s[STEM.get(k, k)] * g['bells'] if STEM.get(k, k) in BELLS else groups[STEM.get(k, k)]).mean(1) * 10 ** (v / 20) for k, v in SONG.reverb.items() if k == 'echo' or STEM.get(k, k) in s)
+        sent = sum(((groups['echo'] if k == 'echo' else s[STEM.get(k, k)] * g['bells'] if STEM.get(k, k) in BELLS else groups[STEM.get(k, k)]).mean(1) * 10 ** (v / 20) for k, v in SONG.reverb.items() if k == 'echo' or STEM.get(k, k) in s), np.zeros(len(dry)))
         groups['reverb'] = np.zeros_like(dry); room.add_room(groups['reverb'], sent, room.long_tail(SONG.reverb_seconds), 1 << 20); dry = dry + groups['reverb']
     late = room.tail(); wet = np.zeros_like(dry)
     for k, x in parts.items(): room.add_room(wet, x, room.response(k, late, WET))

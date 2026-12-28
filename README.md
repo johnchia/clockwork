@@ -6,6 +6,7 @@ Music written as text files. Each file in `songs/` is the whole source of one tr
 | --- | --- |
 | songs/clockwork-tag.song | Clockwork Tag: two glockenspiels, organ and a light drum kit, 98 BPM |
 | songs/deep-house.song | Clockwork Tag (deep house): Rhodes, glockenspiel, chord stabs, bass and drums, 120 BPM |
+| songs/load-bearing.song | Load-Bearing: post-rock for guitars, strings and a live kit, 72 BPM (in progress) |
 | songs/understory.song | Understory: organic house for kalimba, hand drums, Rhodes and flute, 116 BPM |
 
 `sh build.sh songs/deep-house.song` builds one track in about a minute; `sh build.sh` builds them all. The finished mp4, mp3 and m4a go to `build/out/`; the mix, score picture and MIDI file go to `build/<song file's name>/`.
@@ -30,6 +31,7 @@ Only tried on Linux. The score picture uses the Inter font if it is installed an
 | clockwork/notation.py | The text notation for notes, and a counterpoint checker that nothing uses at the moment |
 | clockwork/groove.py | Turns the drum patterns into hits |
 | clockwork/instruments.py | The sound of each instrument: glockenspiel, organ, Rhodes, chord stabs, bass, drums, kalimba, pad, flute, hand drums, shaker, air |
+| clockwork/guitars.py | Electric guitar strings, and the amps they go through |
 | clockwork/render.py | Plays the notes on the instruments, one sound file per part |
 | clockwork/mix.py | The mixing desk: levels, echo, long reverb, drum saturation and room |
 | clockwork/room.py | The room: where each instrument stands (`PLACES`), its reflections, and the shared tail |

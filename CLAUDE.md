@@ -47,6 +47,8 @@ python3 -m clockwork.export_midi songs/deep-house.song # score.mid
 
 **The room** (`room.py`) adds reflections computed from each instrument's position in `PLACES`, plus one shared tail; the direct sound is untouched, so moving an instrument changes its depth but not its fader level. Strong early reflections make some pitches of the bells louder than others, so check the level of the tune note by note after changing them. `room.long_tail` is a separate, optional reverb that only the parts in a song's `[reverb]` go to.
 
+**Guitars** (`guitars.py`) differ from every other instrument: all the strings of one player are summed dry, and then the whole part goes through one amp, because distortion has to act on the notes together. So `[moves]` applies after the amp and `[amp]` before it.
+
 **Randomness is seeded but sequential.** `instruments.rng` supplies the bar tuning and then the timing and level jitter of the bells in `render.py`, and `drum_events` draws one number per hit in the order of the lines in `[drums]`. So an extra note or hit, or reordered drum lines, shifts the jitter of everything after it. Give new randomness inside an instrument its own generator, so that comparisons show only the intended change.
 
 **Places that don't follow automatically:** a new drum voice needs an entry in `VOICES`, `LEVELS` and `Song.voice` in `song.py`, in `render_drums`, in `KIT` and `STEM` in `mix.py`, in `GMD` in `export_midi.py` and in `room.PLACES`. A new part needs `PARTS` and `LEVELS` in `song.py`, a render function, `STEM`, `PLACES`, a row in `picture.py` and a track in `export_midi.py`. Document new settings in `SONGS.md`.
