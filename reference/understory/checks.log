@@ -1,0 +1,6 @@
+length 375.4 s (6:15); peak -1.50 dBFS; samples at full scale 0
+Summary: Integrated loudness: I: -16.2 LUFS Threshold: -26.5 LUFS Loudness range: LRA: 9.2 LU Threshold: -36.5 LUFS LRA low: -23.0 LUFS LRA high: -13.8 LUFS True peak: Peak: -1.5 dBFS
+largest sample-to-sample step 0.180 of full scale at 130.42 s; steps above 0.3: 0
+kalimba read back from the file in bars 17-24 (note, and cents away from concert pitch):
+   E5 -1, A4 -2, D5 +3, E5 -0, A4 +0
+tempo 116.0 BPM; bar 1 at 0.30 s; end of the last bar 364.44 s

@@ -6,7 +6,7 @@ Music written as text files. Each file in `songs/` is the whole source of one tr
 | --- | --- |
 | songs/clockwork-tag.song | Clockwork Tag: two glockenspiels, organ and a light drum kit, 98 BPM |
 | songs/deep-house.song | Clockwork Tag (deep house): Rhodes, glockenspiel, chord stabs, bass and drums, 120 BPM |
-| songs/understory.song | Understory: organic house for kalimba, hand drums, Rhodes and flute, 116 BPM (in progress: a 16-bar loop so far) |
+| songs/understory.song | Understory: organic house for kalimba, hand drums, Rhodes and flute, 116 BPM |
 
 `sh build.sh songs/deep-house.song` builds one track in about a minute; `sh build.sh` builds them all. The finished mp4, mp3 and m4a go to `build/out/`; the mix, score picture and MIDI file go to `build/<song file's name>/`.
 
