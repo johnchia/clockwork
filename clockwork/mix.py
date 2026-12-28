@@ -1,13 +1,13 @@
-# The mixing desk: one fader per group, one shared bus with soft saturation and a small room for the kit, one room for
-# everything. No limiter and no clipper: the whole track is trimmed to leave headroom.
+# The mixing desk: one fader per group, one shared bus with soft saturation for the kit, one room around
+# everything (room.py). No limiter and no clipper: the whole track is trimmed to leave headroom.
 import wave
 import numpy as np
-from . import BUILD
-from .dsp import SR, a_weight, conv, db, hp, lufs, pk999, room_ir
+from . import BUILD, room
+from .dsp import SR, a_weight, db, hp, lufs, pk999
 def load(): return {k: v.astype(np.float64) for k, v in np.load(BUILD / 'stems.npz').items()}
-KIT_DRIVE, KIT_ROOM = 0.8, -20.0
+KIT_DRIVE = 0.8
+WET = 0.0             # dB: the whole room up or down; where things stand and how much room each one gets is in room.py
 FADERS = dict(bells=-13.0, organ=-12.1, pedal=-17.0, kick=-2.5, snare=-4.0, hats=-8.7, far=-14.0)     # target peak of each group, dBFS before the trim
-SENDS = dict(bells=-14.0, organ=-12.0, snare=-13.0, hats=-22.0, far=-2.0)
 def aw_st(x, w=0.05):
     N = 1 << int(np.ceil(np.log2(len(x)))); X = np.fft.rfft(x, N); f = np.fft.rfftfreq(N, 1 / SR); y = np.fft.irfft(X * a_weight(f), N)[:len(x)]
     k = int(w * SR); y = y[:len(y) // k * k].reshape(-1, k); return np.sqrt((y ** 2).mean(1))
@@ -18,10 +18,12 @@ def mix(out=BUILD / 'mix.wav', peak_db=-1.5):
         ref = pk999(x) if k in ('bells', 'pedal', 'organ') else np.abs(x).max(); g[k] = 10 ** (FADERS[k] / 20) / ref if ref > 0 else 0.0; groups[k] = x * g[k]
     KIT = ('kick', 'snare', 'hats'); kit = sum(groups[k] for k in KIT)
     kit_sat = np.tanh(KIT_DRIVE * kit) / KIT_DRIVE                                  # soft saturation: rounds the tallest hits by a dB or two, no hard clipping
-    kit_room = np.stack([conv(kit_sat[:, c], room_ir(0.32, 5)[:, c]) for c in (0, 1)], 1) * 10 ** (KIT_ROOM / 20)
-    groups['kitbus'] = kit_sat + kit_room
-    dry = sum(v for k, v in groups.items() if k not in KIT); ir = room_ir()
-    send = sum(groups[k] * 10 ** (SENDS[k] / 20) for k in SENDS); wet = np.stack([conv(send[:, c], ir[:, c]) for c in (0, 1)], 1)
+    groups['kitbus'] = kit_sat
+    dry = sum(v for k, v in groups.items() if k not in KIT)
+    parts = {k: s[k] * g['bells'] for k in ('lead', 'follow', 'chords')} | {k: groups[k] for k in ('kick', 'snare', 'hats', 'pedal', 'far')}
+    parts = {k: x.mean(1) for k, x in parts.items()} | {'organL': groups['organ'][:, 0] * 0.707, 'organR': groups['organ'][:, 1] * 0.707}
+    late = room.tail(); wet = np.zeros_like(dry)
+    for k, x in parts.items(): room.add_room(wet, x, room.response(k, late, WET))
     m = dry + wet; m = np.stack([hp(m[:, c], 28) for c in (0, 1)], 1)
     def tp(x):
         N = 1 << int(np.ceil(np.log2(len(x)))); X = np.fft.rfft(x, N); Y = np.zeros(2 * N + 1, complex); Y[:len(X)] = X; return np.abs(np.fft.irfft(Y, 4 * N) * 4).max()

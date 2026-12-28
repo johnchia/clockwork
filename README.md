@@ -21,8 +21,9 @@ Only tried on Linux. The score picture uses the Inter font if it is installed an
 | clockwork/groove.py | The drum patterns: three wheels (kick, snare, hat) and how much of each plays at each level |
 | clockwork/instruments.py | The sound of each instrument: glockenspiel, organ, pedal, kit |
 | clockwork/render.py | Plays the notes on the instruments, one sound file per part; tempo and fader moves over time |
-| clockwork/mix.py | The mixing desk: `FADERS` and `SENDS` are the levels |
-| clockwork/dsp.py | Filters, envelopes, the room, loudness |
+| clockwork/mix.py | The mixing desk: `FADERS` are the levels, `WET` is the amount of room |
+| clockwork/room.py | The room: where each instrument stands (`PLACES`), its reflections, and the shared tail |
+| clockwork/dsp.py | Filters, envelopes, loudness |
 | clockwork/checks.py | Checks run on the finished file |
 | clockwork/picture.py, export_midi.py, encode.sh | The score picture, the MIDI export, the mp4/mp3/m4a |
 | reference/ | What the render, mix and checks print for the current version, to compare against |

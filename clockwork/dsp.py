@@ -1,4 +1,4 @@
-# Shared sound tools: filters, envelopes, levels, convolution, the room. numpy only, plus ffmpeg to read loudness.
+# Shared sound tools: filters, envelopes, levels, convolution. numpy only, plus ffmpeg to read loudness.
 import subprocess
 import numpy as np
 SR = 44100
@@ -32,13 +32,6 @@ def a_rms(x):
 def db(v): return 20 * np.log10(v + 1e-30)
 def conv(x, ir):
     n = len(x) + len(ir); N = 1 << int(np.ceil(np.log2(n))); return np.fft.irfft(np.fft.rfft(x, N) * np.fft.rfft(ir, N), N)[:len(x)]
-def room_ir(t60=0.75, seed=1):
-    """a small bright room: decaying noise, the top dying faster; left and right different"""
-    r = np.random.default_rng(seed); n = int(t60 * 1.3 * SR); t = np.arange(n) / SR; ir = np.zeros((n, 2))
-    for c in (0, 1):
-        x = r.normal(0, 1, n); lo = lp(x, 2500) * env(n, t60); hi = hp(x, 2500) * env(n, t60 * 0.55)
-        y = lo + hi; y[:int(0.012 * SR)] = 0; ir[:, c] = hp(y, 250)
-    return ir / np.sqrt((ir ** 2).sum(0)).mean()
 def pk999(x): return np.percentile(np.abs(x[np.abs(x) > 1e-4]), 99.9)
 def lufs(fn):
     r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', fn, '-af', 'ebur128=peak=true', '-f', 'null', '-'], capture_output=True, text=True).stderr

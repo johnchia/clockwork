@@ -38,7 +38,9 @@ python3 -m clockwork.piece       # counterpoint check of the notes against the p
 - `LAYER_DB` (render) balances lead, follow and comb chords against each other; `FADER` (render) moves parts over time by bar.
 - `FADERS` (mix) then normalises each *group* to a target peak. Lead, follow and chords are one group, `bells`, so raising all three in `LAYER_DB` changes nothing, and boosting one lowers the others. An instrument's own output level is mostly normalised away; its peak-to-loudness ratio is not.
 - Glockenspiel bars are also levelled per pitch by the A-weighted loudness of the first quarter second of a middling stroke (`bell_level`). Harder strokes and different `take`s keep their natural differences.
-- Kick, snare and hats go through a shared saturation and room bus, and the whole mix is trimmed to a -1.5 dBFS peak. A louder drum peak therefore pulls everything else down.
+- Kick, snare and hats go through a shared saturation bus, and the whole mix is trimmed to a -1.5 dBFS peak. A louder drum peak therefore pulls everything else down.
+
+**The room** (`room.py`) adds reflections computed from each instrument's position in `PLACES`, plus one shared tail; the direct sound is untouched, so moving an instrument changes its depth but not its fader level. Strong early reflections make some pitches of the bells louder than others, so check the level of the tune note by note after changing them.
 
 **Randomness is seeded but sequential.** `instruments.rng` supplies the bar tuning and then the timing and level jitter in `render.py`, so an extra draw, note or hit shifts the jitter of everything after it. Give new randomness inside an instrument its own generator, so that comparisons show only the intended change.
 
