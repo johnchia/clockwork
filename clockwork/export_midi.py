@@ -1,7 +1,9 @@
-# Clockwork Tag, take 12, as a Standard MIDI File (format 1), written by hand: no MIDI library.
-# The piece was never MIDI: this is an export of the same notes that synth12.py turns into sound.
-import struct, sys, numpy as np
-import piece12 as Z, synth12 as Y
+# The piece as a Standard MIDI File (format 1), written by hand: no MIDI library.
+# The piece was never MIDI: this is an export of the same notes that render.py turns into sound.
+import struct
+import numpy as np
+from . import BUILD, TITLE, piece as Z, render as Y
+from .groove import drum_events
 PPQ = 480; T = PPQ // 4; BAR = 16 * T; NB = Y.NB            # T = ticks per sixteenth
 def vlq(n):
     out = [n & 0x7F]; n >>= 7
@@ -59,12 +61,11 @@ for b in range(1, NB + 1):
             pos += d
 tracks.append(('Organ chords', ev)); counts['Organ chords'] = n; tracks.append(('Organ pedal', ev2)); counts['Organ pedal'] = n2
 # drums: the same events, with the same small changes of strength, placed on the grid
-Y.tt = lambda b, pos: ((b - 1) * 16 + pos) * T
 GMD = {'kick': 36, 'snare': 38, 'ch': 42, 'far': 41}; ev = []; n = 0
-for t, v, vel in Y.drum_events(): note(ev, 9, int(round(t)), 30, GMD[v], 20 + 107 * vel); n += 1
+for g, v, vel in drum_events(): note(ev, 9, int(round(g * T)), 30, GMD[v], 20 + 107 * vel); n += 1
 tracks.append(('Drums (kick 36, snare 38, closed hat 42, far knock 41)', ev)); counts['Drums'] = n
-out = sys.argv[1]
+out = BUILD / 'score.mid'
 with open(out, 'wb') as f:
-    f.write(b'MThd' + struct.pack('>IHHH', 6, 1, len(tracks) + 1, PPQ) + track('Clockwork Tag, take 12', tempo))
+    f.write(b'MThd' + struct.pack('>IHHH', 6, 1, len(tracks) + 1, PPQ) + track(TITLE, tempo))
     for name, ev in tracks: f.write(track(name, ev))
 print(counts, '; tempo events', len(tempo) - 1)

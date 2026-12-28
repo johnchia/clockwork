@@ -4,4 +4,4 @@ largest sample-to-sample step 0.241 of full scale at 143.51 s; steps above 0.3: 
 the tune read back from the file (first time through, lead comb alone; it is tuned about 7 cents sharp on purpose):
    D4 +4, D4 +4, E4 +9, F#4 +7, A4 +6, A4 +6, F#4 +7, B3 +7, B3 +10, C#4 +7, D4 +14, F#4 +7, F#4 +7, D4 +4, G4 +7, G4 +7, A4 +6, B4 +6, D5 +6, D5 +6, B4 +6, C#5 +5, A4 +6, E4 +9, A4 +6, A4 +6, E4 +9, F#4 +7, D4 +4, F#4 +7, A4 +6, G4 +7, F#4 +8, D4 +4, E4 +9, F#4 +7, D4 +4, B3 +7, D4 +4, F#4 +7, E4 +9, D4 +4, B3 +7, C#4 +5, D4 +18, B4 +6, G4 +9, B4 +6, D5 +6
 tempo 98.0 BPM; bar 1 at 3.30 s; last bar starts 275.14 s and takes 3.80 s (a steady bar takes 2.45); last chord 278.93 s
-combs: lead +7, follower -6, chords -10, bass -2 cents (each tine a further 2 cents either way)
+combs: lead +7, follower -6, chords -10 cents (each tine a further 2 cents either way)

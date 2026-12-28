@@ -1,10 +1,8 @@
-# Take 12 picture (no bass line; an organ pedal under the chords)
-# Take 5 picture (red is the lower box now)
-# Take 4 picture: the three written tunes on top, and when each part plays below.
-import numpy as np, sys
+# The score picture: the three written tunes on top, and when each part plays below.
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-import piece12 as Z, synth12 as Y
-out, title = sys.argv[1], sys.argv[2]
+from . import BUILD, TITLE as title, groove, piece as Z, render as Y
+out = BUILD / 'score.png'
 def _font(path, sz):                 # the fonts of the machine this was made on; anywhere else, Pillow's built-in font
     try: return ImageFont.truetype(path, sz)
     except OSError: return ImageFont.load_default(sz)
@@ -53,12 +51,12 @@ for b in range(1, Z.NBARS + 1):
     if pid != 0: d.rectangle((LX + (b - 1) * cw, yy, LX + b * cw - 1, yy + rh), fill=PC[pid])
     if pid != prev and pid in (1, 2, 3, 4, 5): d.text((LX + (b - 1) * cw + 4, yy + 12), str(pid), font=F(17), fill='#222')
     prev = pid
-    if b in Y.HOP_AT: d.polygon([(LX + b * cw - 12, yy + rh + 16), (LX + b * cw - 6, yy + rh + 4), (LX + b * cw, yy + rh + 16)], fill='#d08a1d')
-    if b in Y.KEY_AT: d.text((LX + b * cw - 12, yy + rh + 1), '⟳', font=DJ(17), fill='#7a4f9a')
-    if b in Y.FAR_AT: d.ellipse((LX + b * cw - 11, yy + rh + 5, LX + b * cw - 1, yy + rh + 15), outline='#555', width=2)
+    if b in groove.HOP_AT: d.polygon([(LX + b * cw - 12, yy + rh + 16), (LX + b * cw - 6, yy + rh + 4), (LX + b * cw, yy + rh + 16)], fill='#d08a1d')
+    if b in groove.KEY_AT: d.text((LX + b * cw - 12, yy + rh + 1), '⟳', font=DJ(17), fill='#7a4f9a')
+    if b in groove.FAR_AT: d.ellipse((LX + b * cw - 11, yy + rh + 5, LX + b * cw - 1, yy + rh + 15), outline='#555', width=2)
 yy2 = yy + rh + 30
 for b in range(1, Z.NBARS + 2, 8):
     x = LX + (b - 1) * cw; t = Y.tt(b, 0); d.line((x, y1 - 8, x, yy + rh), fill='#bdb5a3'); d.text((x + 2, yy2), '%d:%02d' % (t // 60, t % 60), font=F(17), fill='#666'); d.text((x + 2, yy2 + 22), 'bar %d' % b, font=F(15), fill='#999')
 d.text((M, yy2 + 60), "▲ the kit knocks out the first tune's opening rhythm on the toms     ⟳ a twist of the winding key     ○ one far-off knock", font=DJ(19), fill='#444')
 d.text((M, yy2 + 96), 'In the last bar the spring runs down. The two boxes and the chords are tuned a few cents apart; no samples were used.', font=F(21), fill='#666')
-im = im.crop((0, 0, W, int(yy2 + 150))); im.save(out); print(out, im.size)
+im = im.crop((0, 0, W, int(yy2 + 150))); im.save(out); print(out.name, im.size)
