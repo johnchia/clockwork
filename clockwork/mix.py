@@ -2,16 +2,17 @@
 # everything (room.py). No limiter and no clipper: the whole track is trimmed to leave headroom.
 import wave
 import numpy as np
-from . import BUILD, room
-from .piece import FULLEST, SECTIONS
+from . import room
+from .song import BUILD, SONG
 from .render import S16
 from .dsp import SR, a_weight, db, hp, lp, lufs, pk999
 def load(): return {k: v.astype(np.float64) for k, v in np.load(BUILD / 'stems.npz').items()}
-KIT_DRIVE = 0.566     # move this down by as many dB as the kit goes up (and the reverse), to keep the same amount of saturation
-WET = 0.0             # dB: the whole room up or down; where things stand and how much room each one gets is in room.py
-FADERS = dict(bells=-15.0, organ=-12.1, pedal=-17.0, bass=-5.0, keys=-8.5, stabs=-12.5, kick=-3.0, snare=-9.0, clap=-7.0, hats=-9.0, openhat=-8.5, cymbal=-12.0)     # target peak of each group, dBFS before the trim
+KIT_DRIVE = SONG.drive     # move this down by as many dB as the kit goes up (and the reverse), to keep the same amount of saturation
+WET = SONG.room             # dB: the whole room up or down; where things stand and how much room each one gets is in room.py
+STEM = {'glock': 'bells', 'glock1': 'lead', 'glock2': 'follow', 'glock-chords': 'chords', 'rhodes': 'keys', 'hat': 'hats', 'open': 'openhat', 'knock': 'far'}      # the song file's names, where they differ from the stems'
+FADERS = {STEM.get(k, k): v for k, v in SONG.levels.items()}     # target peak of each group, dBFS before the trim
 BELLS = ('lead', 'follow', 'chords'); KIT = ('kick', 'snare', 'clap', 'hats', 'openhat', 'cymbal'); HELD = ('bells', 'organ', 'pedal', 'bass', 'keys', 'stabs')
-ECHO = dict(lead=-7.0, follow=-7.0, stabs=-11.0, keys=-15.0); ECHO_BACK = 0.42      # dB of each part sent to the echo, and how much of each repeat comes round again
+ECHO = {STEM.get(k, k): v for k, v in SONG.echo.items()}; ECHO_BACK = 0.42      # dB of each part sent to the echo, and how much of each repeat comes round again
 def aw_st(x, w=0.05):
     N = 1 << int(np.ceil(np.log2(len(x)))); X = np.fft.rfft(x, N); f = np.fft.rfftfreq(N, 1 / SR); y = np.fft.irfft(X * a_weight(f), N)[:len(x)]
     k = int(w * SR); y = y[:len(y) // k * k].reshape(-1, k); return np.sqrt((y ** 2).mean(1))
@@ -28,7 +29,7 @@ def mix(out=BUILD / 'mix.wav', peak_db=-1.5):
     groups = {k: x for k, x in s.items() if k not in BELLS}
     if any(k in s for k in BELLS): groups['bells'] = sum(s[k] for k in BELLS if k in s)
     for k, x in groups.items():
-        ref = pk999(x) if k in HELD else np.abs(x).max(); g[k] = 10 ** (FADERS[k] / 20) / ref; groups[k] = x * g[k]
+        ref = pk999(x) if k in HELD else np.abs(x).max(); g[k] = 10 ** (FADERS[k] / 20) / ref if ref > 0 else 0.0; groups[k] = x * g[k]
     kit = sum(groups[k] for k in KIT if k in groups)
     groups['kitbus'] = np.tanh(KIT_DRIVE * kit) / KIT_DRIVE                         # soft saturation: rounds the tallest hits by a dB or two, no hard clipping
     dry = sum(v for k, v in groups.items() if k not in KIT)
@@ -51,13 +52,13 @@ def mix(out=BUILD / 'mix.wav', peak_db=-1.5):
 if __name__ == '__main__':
     m, groups, wet, trim, s, g = mix(); print(lufs(BUILD / 'mix.wav'))
     bt = np.load(BUILD / 'bar_times.npy'); sec = lambda a, b: slice(int(bt[a - 1] * SR), int(bt[b] * SR)); rms = lambda x: db(np.sqrt((x ** 2).mean()))      # bars a to b
-    a, b = next((a, b) for nm, a, b in SECTIONS if nm == FULLEST); sl = sec(a, b)
+    _, a, b = SONG.fullest; sl = sec(a, b)
     print('levels in bars %d-%d: A-weighted (50 ms windows, 95th percentile of sounding windows), peak, rms' % (a, b))
     for k in [k for k in BELLS if k in s] + [k for k in groups if k != 'bells']:
         if np.abs((s if k in BELLS else groups)[k][sl]).max() < 1e-4: continue          # silent here
         x = (s[k][sl] * g['bells'] if k in BELLS else groups[k][sl]) * trim; v = aw_st(x.mean(1)); print('  %-8s %6.1f %6.1f %6.1f' % (k, db(np.percentile(v[v > 1e-5], 95)), db(np.abs(x).max()), rms(x)))
     print('by section: master rms and peak, dBFS')
-    for nm, a, b in SECTIONS: x = m[sec(a, b)]; print('  %3d-%-3d %-24s %6.1f %6.1f' % (a, b, nm, rms(x), db(np.abs(x).max())))
+    for nm, a, b in SONG.sections: x = m[sec(a, b)]; print('  %3d-%-3d %-24s %6.1f %6.1f' % (a, b, nm, rms(x), db(np.abs(x).max())))
     seg = m[sl].mean(1); N = 1 << 21; X = np.abs(np.fft.rfft(seg, N)) ** 2; f = np.fft.rfftfreq(N, 1 / SR)
     b = np.array([10 * np.log10(X[(f >= c / 1.414) & (f < c * 1.414)].sum()) for c in (31, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)])
     print('octave bands there:   31    63   125   250   500    1k    2k    4k    8k   16k'); print('                   ' + ' '.join('%5.1f' % v for v in b - b.max()))

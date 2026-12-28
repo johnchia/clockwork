@@ -1,10 +1,11 @@
 # The instruments: each function returns the sound of one note or hit. render.py decides when they play and how loud.
 import numpy as np
+from .song import SONG
 from .dsp import SR, env, fade_in, fade_out, hp, lp, bp, conv, a_rms
 rng = np.random.default_rng(11)          # one shared stream, also used by render.py for timing and level: adding or removing a draw shifts everything after it
 
 # ---------- glockenspiel: steel bars struck with hard mallets, in a shallow wooden case ----------
-TUNING = dict(lead=+3.0, follow=-3.0, chords=0.0)       # cents: the two sets of bars are a hair apart, around the Rhodes
+TUNING = dict(lead=SONG.tuning.get('glock1', 3.0), follow=SONG.tuning.get('glock2', -3.0), chords=SONG.tuning.get('organ', 0.0))      # cents; 'chords' is the organ and the bells struck with it
 RING = dict(lead=2.4, follow=2.6, chords=2.0)             # seconds to -60 dB at C6
 SOUNDS_UP = 12                                            # semitones above the written note: like the real instrument, it sounds higher than it is written
 WOBBLE = {(l, p): rng.normal(0, 2.0) for l in TUNING for p in range(30, 100)}       # cents, fixed per bar
@@ -118,7 +119,12 @@ def bass_note(p, dur, vel, r):
 # ---------- the kit: three small, dry voices, and a far-off knock ----------
 _nz = np.random.default_rng(99).normal(0, 1, SR)
 # Each hit gets its own generator r (render.py seeds one per hit), so no two are quite alike and none disturbs another.
-def kick(vel, r):                                    # round and deep: a short knock on top of a low thump
+def soft_kick(vel, r):                               # soft and short: a thump, not a boom. Hardly varies, to keep the low end steady
+    n = int(0.22 * SR); t = np.arange(n) / SR
+    f = (62 + 130 * r.uniform(0.94, 1.06) * np.exp(-t / 0.012)) * r.uniform(0.993, 1.007)      # starts high enough to be heard on small speakers, settles low
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / (0.07 * r.uniform(0.96, 1.04)))
+    return fade_out(lp(np.tanh(1.4 * vel * x) / np.tanh(1.4), 4000 * r.uniform(0.85, 1.15)), 25)
+def deep_kick(vel, r):                               # round and deep: a short knock on top of a low thump
     n = int(0.42 * SR); t = np.arange(n) / SR
     f = (49 + 95 * r.uniform(0.97, 1.03) * np.exp(-t / 0.022) + 220 * np.exp(-t / 0.004)) * r.uniform(0.997, 1.003)
     x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.10) * np.minimum(1, (0.42 - t) / 0.12)

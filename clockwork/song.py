@@ -1,0 +1,256 @@
+# Reads a song file (songs/*.song): the text that is the source of a track. SONGS.md describes the format.
+# Every step of the build takes the song file as its argument; the other modules use SONG, the one being built.
+import os, re, sys
+from pathlib import Path
+from .notation import NAMES, midi, name, parse
+MELODIC = ('glock1', 'glock2', 'rhodes', 'bass', 'pedal'); CHORDAL = ('organ', 'glock-chords'); PARTS = MELODIC + CHORDAL + ('stabs',)
+VOICES = ('kick', 'snare', 'clap', 'hat', 'open', 'crash', 'swell', 'knock')
+LEVELS = ('glock', 'organ', 'pedal', 'bass', 'rhodes', 'stabs', 'kick', 'snare', 'clap', 'hat', 'open', 'cymbal', 'knock')
+SOUNDS = {'kick': ('soft', 'deep')}
+class SongError(Exception): pass
+def number(s):
+    try: return float(s)
+    except ValueError: raise SongError('expected a number, found "%s"' % s)
+def whole(s):
+    if not re.fullmatch(r'\d+', s): raise SongError('expected a whole number, found "%s"' % s)
+    return int(s)
+def span(s):
+    m = re.fullmatch(r'(\d+)(?:-(\d+))?', s)
+    if not m: raise SongError('expected bars such as 25-56, found "%s"' % s)
+    a, z = int(m[1]), int(m[2] or m[1])
+    if z < a: raise SongError('bars %s run backwards' % s)
+    return a, z
+def notes(s):
+    try: return [midi(t) for t in s.split()]
+    except ValueError as e: raise SongError('"%s" is not a note' % e)
+def points(s):
+    """'57 -8, 60 -2' -> [(57.0, -8.0), (60.0, -2.0)]"""
+    out = []
+    for p in s.split(','):
+        w = p.split()
+        if len(w) != 2: raise SongError('expected "bar value" pairs with commas between them, found "%s"' % p.strip())
+        out.append((number(w[0]), number(w[1])))
+    if any(b[0] <= a[0] for a, b in zip(out, out[1:])): raise SongError('the bars must go upwards')
+    return out
+def cells(s):
+    """'0 4:.5 7! / 2' -> one list of (step, weight) for each bar of the pattern"""
+    out = []
+    for cell in s.split('/'):
+        hits = []
+        for w in cell.split():
+            if w == '-': continue                                  # a bar with nothing in it
+            step, _, weight = w.partition(':'); step = number(step)
+            if not 0 <= step < 16: raise SongError('step %g is outside the bar (0 to 15)' % step)
+            hits.append((int(step) if step == int(step) else step, number(weight) if weight else 1.0))
+        out.append(hits)
+    return out
+class Song:
+    def __init__(self, path):
+        self.path = Path(path); self.slug = self.path.stem
+        self.about = []; self.title, self.tempo, self.swing, self.bars, self.lead_in, self.tail, self.slow_down = self.slug, 120.0, 0.5, None, 0.3, 6.0, None
+        self.tunes, self.chords, self.progressions, self.rhythms, self.hits, self.drums = {}, {}, {}, {}, {}, {}
+        self.layout, self.drum_layout, self.fills, self.once = {}, [], set(), []
+        self.transpose, self.tuning, self.pan, self.sound = {}, {}, {}, {}; self.loose, self.quietest = 0.06, 0.03
+        self.moves, self.filters, self.pump, self.levels, self.echo, self.ending = {}, {}, {}, {}, {}, []
+        self.drive, self.room, self.sections, self.fullest, self.pictures = 0.566, 0.0, [], None, []
+        kind, arg, where = 'song', '', 0; later = []
+        for where, raw in enumerate(self.path.read_text().splitlines(), 1):
+            line = re.sub(r'(^|\s)#.*', '', raw).strip()          # a comment starts with # after a space, so f#4 is safe
+            if not line: continue
+            try:
+                m = re.fullmatch(r'\[(\S+)\s*(.*?)\]', line)
+                if m:
+                    kind, arg = m[1], m[2]; table = dict(tune=self.tunes, progression=self.progressions, rhythm=self.rhythms, drums=self.drums).get(kind)
+                    if not hasattr(self, 'read_' + kind): raise SongError('there is no section called [%s]' % kind)
+                    if table is not None:
+                        if not arg: raise SongError('[%s] needs a name' % kind)
+                        if arg in table: raise SongError('[%s %s] appears twice' % (kind, arg))
+                        table[arg] = []
+                elif kind in ('layout', 'ending'): later.append((where, kind, line))      # these refer to the rest, so they are read last
+                else: getattr(self, 'read_' + kind)(line, arg)
+            except SongError as e: raise SongError('%s, line %d: %s\n    %s' % (self.path, where, e, raw.strip())) from None
+        for where, kind, line in later:
+            try: getattr(self, 'read_' + kind)(line, '')
+            except SongError as e: raise SongError('%s, line %d: %s\n    %s' % (self.path, where, e, line)) from None
+        self.finish()
+    # ---------- one method per kind of section; each is given one line ----------
+    def read_song(self, line, _):
+        k, _, v = line.partition(' '); v = v.strip()
+        if k == 'title': self.title = v
+        elif k == 'about': self.about.append(v)
+        elif k == 'bars': self.bars = whole(v)
+        elif k == 'swing':
+            self.swing = number(v) / 100
+            if not 0.5 <= self.swing < 0.8: raise SongError('swing goes from 50 (straight) to 75')
+        elif k in ('tempo', 'lead-in', 'tail'):
+            if number(v) <= 0: raise SongError('%s must be above zero' % k)
+            setattr(self, k.replace('-', '_'), number(v))
+        elif k == 'slow-down': self.slow_down = tuple(number(x) for x in v.split())
+        else: raise SongError('"%s" is not a setting' % k)
+        if self.slow_down is not None and len(self.slow_down) != 2: raise SongError('slow-down needs two numbers')
+    def read_tune(self, line, arg):
+        if line == 'silent': self.tunes[arg].append(None); return
+        try: bar = parse(line)
+        except ValueError as e: raise SongError('"%s" is not a note' % e)
+        n = sum(d for _, d in bar)
+        if n != 16: raise SongError('this bar lasts %d sixteenths; it should be 16' % n)
+        self.tunes[arg].append(bar)
+    def read_chords(self, line, _):
+        k, eq, v = line.partition('=')
+        if not eq: raise SongError('expected "name = notes"')
+        self.chords[k.strip()] = notes(v)
+    def read_progression(self, line, arg):
+        for w in line.split():
+            c, _, times = w.partition('*')
+            if c not in self.chords: raise SongError('there is no chord called "%s"' % c)
+            self.progressions[arg] += [c] * (whole(times) if times else 1)
+    def read_rhythm(self, line, arg):
+        body, _, scale = line.partition('@'); self.rhythms[arg] = ([[(s, int(d)) for s, d in cell] for cell in cells(body)], number(scale) if scale else 1.0)
+    def read_hits(self, line, _):
+        k, eq, v = line.partition('=')
+        if not eq: raise SongError('expected "name = steps"')
+        self.hits.setdefault(k.strip(), []).extend(cells(v.strip().rstrip('/')))      # a second line with the same name carries on from the first
+    def read_drums(self, line, arg):
+        who, eq, rest = line.partition('=')
+        if not eq: raise SongError('expected "voice = steps"')
+        voices = []
+        for w in who.split('+'):
+            v, _, scale = w.strip().partition('*'); voices.append((self.voice(v), number(scale) if scale else 1.0))
+        L = dict(voices=voices, scale=1.0, first=99, avoid=None, flat=False, limit=16, bars=None); words = rest.split(); steps = []
+        while words:
+            w = words.pop(0); value = lambda: words.pop(0) if words else ''
+            if w[0] == '@': L['scale'] = number(w[1:])
+            elif w == 'first': L['first'] = whole(value())
+            elif w == 'avoid': L['avoid'] = self.pattern(value())
+            elif w == 'flat': L['flat'] = True
+            elif w.startswith('fill<'): L['limit'] = number(w[5:])
+            elif w == 'bars': L['bars'] = {whole(x) for x in words}; words = []
+            elif w in self.hits: L['cells'] = self.hits[w]
+            elif re.match(r'[\d./-]', w): steps.append(w)
+            else: raise SongError('"%s" is neither a step nor a pattern from a [hits] section' % w)
+        if steps: L['cells'] = cells(' '.join(steps))
+        if 'cells' not in L: raise SongError('no steps given')
+        self.drums[arg].append(L)
+    def read_layout(self, line, _):
+        part, _, rest = line.partition(' '); rest = rest.strip()
+        if part == 'fills': self.fills = set(range(whole(rest.split()[1]), self.need_bars() + 1, whole(rest.split()[1]))) if rest.startswith('every ') else {whole(x) for x in rest.split()}; return
+        if part in ('crash', 'swell'):
+            body, _, scale = rest.partition('@')
+            if any(whole(b) > self.need_bars() for b in body.split()): raise SongError('a bar is past the end (the song has %d bars)' % self.bars)
+            self.once += [(whole(b), self.voice(part), number(scale or '1')) for b in body.split()]; return
+        if part not in PARTS + ('drums', 'harmony'): raise SongError('there is no part called "%s"; the parts are %s' % (part, ', '.join(PARTS + ('drums', 'harmony'))))
+        out = self.drum_layout if part == 'drums' else self.layout.setdefault(part, [])
+        for item in rest.split(','):
+            w = item.split()
+            if len(w) < 2: raise SongError('expected "bars name", found "%s"' % item.strip())
+            a, z = span(w[0]); what, start = w[1], 1
+            if z > self.need_bars(): raise SongError('bar %d is past the end (the song has %d bars)' % (z, self.bars))
+            if len(w) == 4 and w[2] == 'from': start = whole(w[3])
+            elif len(w) != 2: raise SongError('did not understand "%s"' % ' '.join(w[2:]))
+            for thing in what.split('/'):
+                known = self.drums if part == 'drums' else self.tunes if part in MELODIC else self.progressions if thing == what.split('/')[0] else self.rhythms
+                if thing not in known: raise SongError('there is no %s called "%s"' % ('drum level' if part == 'drums' else 'tune' if part in MELODIC else 'progression or rhythm', thing))
+            if part == 'stabs' and what.count('/') != 1: raise SongError('stabs need a progression and a rhythm, such as "full/busy"')
+            if any(a <= y and x <= z for x, y, *_ in out): raise SongError('bars %s are already taken in this part' % w[0])
+            out.append((a, z, what, start))
+    def read_parts(self, line, _):
+        w = line.split()
+        if len(w) != 3: raise SongError('expected "part setting value"')
+        who, what, v = w
+        if who == 'drums' and what == 'loose': self.loose = number(v)
+        elif who == 'drums' and what == 'quietest': self.quietest = number(v)
+        elif what == 'transpose' and who in MELODIC: self.transpose[who] = int(number(v))
+        elif what == 'tuning' and who in ('glock1', 'glock2', 'organ'): self.tuning[who] = number(v)
+        elif what == 'pan' and who in VOICES: self.pan[self.voice(who)] = number(v)
+        elif what == 'sound' and v in SOUNDS.get(who, ()): self.sound[who] = v
+        else: raise SongError('%s has no setting "%s %s"' % (who, what, v))
+    def read_moves(self, line, _): k, _, v = line.partition(' '); self.moves[self.known(k, PARTS)] = points(v)
+    def read_filter(self, line, _):
+        k, unit, v = (line.split(None, 2) + ['', ''])[:3]; self.known(k, ('organ', 'stabs'))
+        if unit not in ('hz', 'octaves'): raise SongError('say "hz" or "octaves" (above 100 Hz) after the part')
+        self.filters[k] = (unit, points(v))
+    def read_pump(self, line, _): k, d, back = (line.split() + ['0.2'])[:3]; self.pump[self.known(k, ('bass', 'stabs', 'organ', 'rhodes'))] = (number(d), number(back))
+    def read_levels(self, line, _): self.levels.update({self.known(k, LEVELS): number(v) for k, v in self.pairs(line)})
+    def read_echo(self, line, _): self.echo.update({self.known(k, ('glock1', 'glock2', 'glock-chords', 'stabs', 'rhodes', 'bass', 'organ')): number(v) for k, v in self.pairs(line)})
+    def read_mix(self, line, _):
+        for k, v in self.pairs(line): setattr(self, self.known(k, ('drive', 'room')), number(v))
+    def read_sections(self, line, _):
+        w, _, nm = line.partition(' '); a, z = span(w); full = nm.endswith('*'); nm = nm.rstrip('* ').strip(); self.sections.append((nm, a, z))
+        if full: self.fullest = (nm, a, z)
+    def read_ending(self, line, _):
+        w = line.split(); who = self.known(w[0], ('glock1', 'glock2', 'glock-chords', 'rhodes', 'bass')); o = dict(who=who, level=0.0, hard=0.6, start=0.0, step=0.0, widen=0.0, length=4.0, gain=1.0); i = 1
+        while i < len(w) and w[i] != 'notes':
+            if w[i] not in o or w[i] == 'who' or i + 1 == len(w): raise SongError('did not understand "%s"' % w[i])
+            o[w[i]] = number(w[i + 1]); i += 2
+        o['notes'] = notes(' '.join(w[i + 1:]))
+        if not o['notes']: raise SongError('no notes given')
+        self.ending.append(o)
+    def read_picture(self, line, _): b, _, text = line.partition(' '); self.pictures.append((whole(b), text.strip()))
+    # ---------- helpers ----------
+    def voice(self, v): return {'hat': 'ch', 'open': 'oh', 'knock': 'far'}.get(self.known(v, VOICES), v)
+    def known(self, k, names):
+        if k not in names: raise SongError('"%s" is not one of: %s' % (k, ', '.join(names)))
+        return k
+    def pattern(self, k): self.known(k, tuple(self.hits)); return self.hits[k]
+    def pairs(self, line):
+        w = line.split()
+        if len(w) % 2: raise SongError('expected names and numbers in pairs')
+        return list(zip(w[::2], w[1::2]))
+    def need_bars(self):
+        if not self.bars: raise SongError('the song needs a "bars" line at the top')
+        return self.bars
+    def finish(self):
+        if not self.bars: raise SongError('%s: the song needs a "bars" line at the top' % self.path)
+        if not self.sections: self.sections = [('all', 1, self.bars)]
+        self.fullest = self.fullest or max(self.sections, key=lambda s: s[2] - s[1])
+        for kind in ('tunes', 'progressions', 'rhythms', 'hits'):
+            for k, v in getattr(self, kind).items():
+                if not v: raise SongError('%s: [%s %s] is empty' % (self.path, kind.rstrip('s') if kind != 'hits' else kind, k))
+        if max(z for _, _, z in self.sections) > self.bars: raise SongError('%s: a section runs past bar %d' % (self.path, self.bars))
+        for part, unit in (('organ', 'hz'), ('stabs', 'hz')): self.filters.setdefault(part, (unit, [(1.0, 1200.0)]))
+        used = {'glock' if p.startswith('glock') else p for p in list(self.layout) + [o['who'] for o in self.ending] if p != 'harmony'}
+        for L in [L for v in self.drums.values() for L in v]: used |= {{'ch': 'hat', 'oh': 'open', 'far': 'knock', 'crash': 'cymbal', 'swell': 'cymbal'}.get(v, v) for v, _ in L['voices']}
+        if self.once: used.add('cymbal')
+        missing = sorted(used - set(self.levels))
+        if missing: raise SongError('%s: [levels] has no level for %s' % (self.path, ', '.join(missing)))
+    # ---------- what plays in bar b (from 1); None = the part rests ----------
+    def at(self, table, b):
+        for a, z, what, start in table:
+            if a <= b <= z: return what, b - a + start - 1
+        return None, 0
+    def line(self, part, b):
+        what, i = self.at(self.layout.get(part, ()), b)
+        if what is None: return None
+        bar = self.tunes[what][i % len(self.tunes[what])]; up = self.transpose.get(part, 0); return None if bar is None else [(None if p is None else p + up, d) for p, d in bar]
+    def chord(self, part, b):
+        what, i = self.at(self.layout.get(part, ()), b)
+        if what is None: return None
+        prog = self.progressions[what.split('/')[0]]; return self.chords[prog[i % len(prog)]]
+    def chord_name(self, b):
+        for part in ('harmony', 'organ', 'stabs'):
+            what, i = self.at(self.layout.get(part, ()), b)
+            if what is not None: prog = self.progressions[what.split('/')[0]]; return prog[i % len(prog)]
+    def stabs(self, b):
+        """-> (chord, [(step, length)], strength) or None"""
+        what, i = self.at(self.layout.get('stabs', ()), b)
+        if what is None: return None
+        rhythm, scale = self.rhythms[what.split('/')[1]]; return self.chord('stabs', b), rhythm[i % len(rhythm)], scale
+    def drum_level(self, b): return self.at(self.drum_layout, b)[0]
+def load():
+    path = sys.argv[1] if len(sys.argv) > 1 else os.environ.get('SONG', '')
+    if not path.endswith('.song'): sys.exit('which song? Name a song file, such as songs/deep-house.song')
+    try: return Song(path)
+    except FileNotFoundError: sys.exit('there is no file %s' % path)
+    except SongError as e: sys.exit(str(e))
+SONG = load()
+BUILD = Path(__file__).resolve().parent.parent / 'build' / SONG.slug; BUILD.mkdir(parents=True, exist_ok=True)      # everything generated goes here
+if __name__ == '__main__':
+    bad = 0
+    for b in range(1, SONG.bars + 1):
+        c = SONG.chord_name(b)
+        if c is None: continue
+        pcs = {p % 12 for p in SONG.chords[c]}
+        for part in ('rhodes', 'glock1', 'glock2'):
+            for p, d in SONG.line(part, b) or ():
+                if p is not None and d > 1 and p % 12 not in pcs and (p - 1) % 12 in pcs: bad += 1; print('  bar %d: %s has %s, a half step above %s in %s' % (b, part, name(p), NAMES[(p - 1) % 12], c))
+    print('%s reads cleanly: %d bars at %g BPM. Longer notes a half step above a chord note, which can grate: %d' % (SONG.path, SONG.bars, SONG.tempo, bad))

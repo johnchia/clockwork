@@ -13,6 +13,8 @@ def parse(s):
     out = []
     for tok in s.replace('|', ' ').split():
         d = 1 + len(tok) - len(tok.rstrip('-')); t = tok.rstrip('-')
+        m = re.fullmatch(r'(.+)\*(\d+)', t)          # d2*14: fourteen sixteenths, the same as d2 and thirteen dashes
+        if m: t, d = m[1], int(m[2])
         out.append((None if t == 'r' else midi(t), d))
     return out
 def dur(ev): return sum(d for _, d in ev)

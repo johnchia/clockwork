@@ -1,11 +1,18 @@
 #!/bin/sh
-# Rebuilds the track from nothing into build/: sh build.sh
+# Builds one track, or every track, from nothing: sh build.sh songs/deep-house.song    or: sh build.sh
+# Working files go to build/<song file's name>/, the finished mp4, mp3 and m4a to build/out/.
 set -e
 cd "$(dirname "$0")"
-python3 -m clockwork.render        # notes -> one sound file per part (stems.npz)
-python3 -m clockwork.mix           # parts -> mix.wav, with the levels it measured
-python3 -m clockwork.checks        # reads mix.wav back: length, peak, loudness, the tune's pitches
-python3 -m clockwork.picture       # score.png
-python3 -m clockwork.export_midi   # score.mid: the same notes as a MIDI file
-TITLE=$(python3 -c 'import clockwork; print(clockwork.TITLE)')
-mkdir -p build/out && sh clockwork/encode.sh build/mix.wav build/score.png "$TITLE" build/out   # mp4, mp3, m4a
+[ $# -gt 0 ] || set -- songs/*.song
+for SONG in "$@"; do
+    echo "== $SONG"
+    NAME=$(basename "$SONG" .song)
+    TITLE=$(python3 -c 'from clockwork.song import SONG; print(SONG.title)' "$SONG")
+    python3 -m clockwork.song "$SONG"          # reads the song file and says what is wrong with it, if anything
+    python3 -m clockwork.render "$SONG"        # notes -> one sound file per part (stems.npz)
+    python3 -m clockwork.mix "$SONG"           # parts -> mix.wav, with the levels it measured
+    python3 -m clockwork.checks "$SONG"        # reads mix.wav back: length, peak, loudness, the tunes' pitches
+    python3 -m clockwork.picture "$SONG"       # score.png
+    python3 -m clockwork.export_midi "$SONG"   # score.mid: the same notes as a MIDI file
+    mkdir -p build/out && sh clockwork/encode.sh "build/$NAME/mix.wav" "build/$NAME/score.png" "$TITLE" build/out
+done

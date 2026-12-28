@@ -1,53 +1,62 @@
-# The score picture: the two written tunes on top, and when each part plays below.
+# The score picture: the bars that [picture] names, note by note, and below them when each part plays.
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-from . import BUILD, TITLE as title, piece as Z, render as Y
+from . import render as Y
+from .groove import drum_events
+from .song import BUILD, SONG
 out = BUILD / 'score.png'
 def _font(path, sz):                 # the fonts of the machine this was made on; anywhere else, Pillow's built-in font
     try: return ImageFont.truetype(path, sz)
     except OSError: return ImageFont.load_default(sz)
 F = lambda sz, w='Regular': _font('/usr/share/fonts/opentype/inter/Inter-%s.otf' % w, sz)
 W, M = 1800, 70; BG = '#fbf8f1'; RED, BLUE, GREY, GREEN, DARK, OCHRE = (200, 85, 61), (42, 111, 151), (176, 168, 150), (94, 140, 106), (70, 62, 52), (196, 142, 40)
-LO, HI, SEM = 26, 100, 4; PH = (HI - LO) * SEM; bw = (W - 2 * M) / 8
-im = Image.new('RGB', (W, 2600), BG); d = ImageDraw.Draw(im)
-d.text((M, 46), title, font=F(54, 'SemiBold'), fill='#222')
-d.text((M, 118), 'A hook and a slow song for Rhodes and glockenspiel over a deep house groove at %d BPM. The two top panels show the notes' % Y.BPM, font=F(25), fill='#444')
-d.text((M, 150), 'at the pitch they sound; the bottom panel shows when each part plays.', font=F(25), fill='#444')
+PANELS = SONG.pictures or [(SONG.fullest[1], 'Bars %d-%d' % (SONG.fullest[1], min(SONG.bars, SONG.fullest[1] + 7)))]; UP = Y.SOUNDS_UP
+def notes_in(b):
+    """-> (step, length, pitch as it sounds, colour) for every note of bar b but the drums"""
+    if b > SONG.bars: return
+    for p in SONG.chord('organ', b) or (): yield 0, 16, p, GREY
+    chord, rhythm, _ = SONG.stabs(b) or ((), (), 1.0)
+    for pos, du in rhythm:
+        for p in chord: yield pos, du, p, GREY
+    for part, col, up in (('pedal', DARK, 0), ('bass', GREEN, 0), ('rhodes', RED, 0), ('glock1', BLUE, UP), ('glock2', BLUE, UP)):
+        pos = 0
+        for p, du in SONG.line(part, b) or ():
+            if p is not None: yield pos, du, p + up, col
+            pos += du
+_all = [p for first, _ in PANELS for b in range(first, first + 8) for _, _, p, _ in notes_in(b)] or [60]
+LO, HI, SEM = min(_all) - 3, max(_all) + 9, 4; PH = (HI - LO) * SEM; bw = (W - 2 * M) / 8
+im = Image.new('RGB', (W, 900 + len(PANELS) * (PH + 80)), BG); d = ImageDraw.Draw(im)
+d.text((M, 46), SONG.title, font=F(54, 'SemiBold'), fill='#222')
+for i, line in enumerate((SONG.about + ['%g BPM. The panels show the notes at the pitch they sound; below them, when each part plays.' % SONG.tempo])[:3]): d.text((M, 118 + 32 * i), line, font=F(25), fill='#444')
 def written(y0, heading, first):
     """eight bars as they sound, from bar number first"""
-    d.text((M, y0 - 36), heading, font=F(22, 'Medium'), fill='#333')
-    def note(i, pos, du, p, col):
-        xa = M + (i + pos / 16) * bw + 1; xb = M + (i + (pos + du) / 16) * bw - 2; ya = y0 + (HI - p) * SEM - SEM; d.rounded_rectangle((xa, ya - 1, max(xb, xa + 6), ya + SEM), 2, fill=col)
+    d.text((M, y0 - 36), heading, font=F(22, 'Medium'), fill='#333'); shown = None
     for i in range(8):
         b = first + i; x0 = M + i * bw; d.rectangle((x0, y0, x0 + bw, y0 + PH), outline='#cfc8b8', fill='#fffdf8')
         for q in (1, 2, 3): d.line((x0 + q * bw / 4, y0, x0 + q * bw / 4, y0 + PH), fill='#ece6d8')
-        if i % 2 == 0: d.text((x0 + 6, y0 + 6), ('B minor 9', 'G major 9', 'E minor 9', 'F# minor 7')[Z.change(b)], font=F(18), fill='#8a8373')
-        for p in Z.chord_bar(b) or (): note(i, 0, 16, p, GREY)
-        chord, rhythm = Z.stab_bar(b) or ((), ())
-        for pos, du in rhythm:
-            for p in chord: note(i, pos, du, p, GREY)
-        for bar, col, up in ((Z.pedal_bar(b), DARK, 0), (Z.bass_bar(b), GREEN, 0), (Z.keys_bar(b), RED, 0), (Z.lead_bar(b), BLUE, Y.SOUNDS_UP), (Z.follow_bar(b), BLUE, Y.SOUNDS_UP)):
-            pos = 0
-            for p, du in bar or ():
-                if p is not None: note(i, pos, du, p + up, col)
-                pos += du
+        c = SONG.chord_name(b)
+        if c and c != shown: d.text((x0 + 6, y0 + 6), c, font=F(18), fill='#8a8373')
+        shown = c
+        for pos, du, p, col in notes_in(b):
+            xa = M + (i + pos / 16) * bw + 1; xb = M + (i + (pos + du) / 16) * bw - 2; ya = y0 + (HI - p) * SEM - SEM; d.rounded_rectangle((xa, ya - 1, max(xb, xa + 6), ya + SEM), 2, fill=col)
     return y0 + PH
-y = written(250, 'THE HOOK  Bars 41-48: Rhodes (red), glockenspiel answering in the gaps (blue), chord stabs (grey), bass (green)', 41)
-y = written(y + 80, 'BOTH TUNES  Bars 97-104, the climax: the hook on the Rhodes (red) with the song above it on the glockenspiel (blue)', 97)
-y1 = y + 150; LX = M + 230; cw = (W - M - LX) / Z.NBARS; rh = 40
+y = 170
+for first, heading in PANELS: y = written(y + 80, heading, first)
+y1 = y + 150; LX = M + 230; cw = (W - M - LX) / SONG.bars; rh = 40
 d.text((M, y1 - 104), 'PLAYED  When each part sounds (paler = the fader is down). One column is one bar.', font=F(22, 'Medium'), fill='#333')
-KIT = {'ticks': 0.3, 'start': 0.5, 'clap': 0.75, 'full': 1.0}
-def level(key, b): return float(np.clip(1 + Y.ramp(Y.FADER[key], b + 0.5) / 14, 0.25, 1))
-ROWS = [('Rhodes', RED, lambda b: Z.keys_bar(b) and level('keys', b)), ('glockenspiel, song', BLUE, lambda b: Z.lead_bar(b) and level('lead', b)), ('glockenspiel, answers', BLUE, lambda b: Z.follow_bar(b) and level('follow', b)),
-        ('chord stabs', OCHRE, lambda b: Z.stab_bar(b) and level('stabs', b)), ('organ', GREY, lambda b: Z.chord_bar(b) and level('chords', b)), ('bass', GREEN, lambda b: Z.bass_bar(b) and level('bass', b)), ('drums (paler = fewer)', DARK, lambda b: KIT.get(Z.drum_pattern(b)))]
+def level(part, b): return float(np.clip(1 + Y.fader(part, b + 0.5) / 14, 0.25, 1))
+hits = np.bincount([int(g // 16) + 1 for g, _, _ in drum_events() if g // 16 < SONG.bars], minlength=SONG.bars + 1)
+ROWS = [(lab, col, lambda b, part=part, get=get: get(part, b) and level(part, b)) for part, lab, col, get in (
+    ('rhodes', 'Rhodes', RED, SONG.line), ('glock1', 'glockenspiel 1', BLUE, SONG.line), ('glock2', 'glockenspiel 2', BLUE, SONG.line), ('glock-chords', 'struck chords', BLUE, SONG.chord),
+    ('stabs', 'chord stabs', OCHRE, lambda part, b: SONG.stabs(b)), ('organ', 'organ', GREY, SONG.chord), ('pedal', 'organ pedal', DARK, SONG.line), ('bass', 'bass', GREEN, SONG.line)) if part in SONG.layout]
+if hits.any(): ROWS.append(('drums (paler = fewer)', DARK, lambda b: hits[b] and 0.25 + 0.75 * hits[b] / hits.max()))
 for r, (lab, col, fn) in enumerate(ROWS):
     yy = y1 + r * (rh + 8); d.text((M, yy + 9), lab, font=F(20), fill='#333')
-    for b in range(1, Z.NBARS + 1):
+    for b in range(1, SONG.bars + 1):
         a = fn(b)
         if a: d.rectangle((LX + (b - 1) * cw, yy, LX + b * cw - 1, yy + rh), fill=tuple(int(255 - (255 - v) * a) for v in col))
 yb = y1 + len(ROWS) * (rh + 8)
-for i, (nm, a, b) in enumerate(Z.SECTIONS):
+for i, (nm, a, b) in enumerate(SONG.sections):
     x = LX + (a - 1) * cw; t = Y.tt(a, 0); d.line((x, y1 - 10, x, yb + 4), fill='#bdb5a3'); d.text((x + 2, yb + 8), '%d:%02d' % (t // 60, t % 60), font=F(17), fill='#666'); d.text((x + 2, yb + 30), 'bar %d' % a, font=F(15), fill='#999')
     d.text((x + 3, y1 - 62 + 22 * (i % 2)), nm, font=F(15), fill='#555')
-d.text((M, yb + 74), 'After bar 144 the Rhodes rolls a last B minor 9 and the glockenspiel rises out of it. No samples were used.', font=F(21), fill='#666')
-im = im.crop((0, 0, W, int(yb + 130))); im.save(out); print(out.name, im.size)
+im = im.crop((0, 0, W, int(yb + 80))); im.save(out); print(out.name, im.size)

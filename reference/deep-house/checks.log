@@ -1,6 +1,8 @@
 length 296.3 s (4:56); peak -1.50 dBFS; samples at full scale 0
 Summary: Integrated loudness: I: -15.6 LUFS Threshold: -25.7 LUFS Loudness range: LRA: 7.5 LU Threshold: -35.7 LUFS LRA low: -21.9 LUFS LRA high: -14.4 LUFS True peak: Peak: -1.5 dBFS
 largest sample-to-sample step 0.202 of full scale at 193.82 s; steps above 0.3: 0
-the song read back from the file, where the bells play it alone in the breakdown (tuned 3 cents sharp on purpose):
+glock1 read back from the file in bars 57-64 (note, and cents away from concert pitch):
    F#5 +3, A5 +4, C#6 +0, C#6 +0, B5 +4, A5 +4, F#5 +3, B5 +4, D6 +5, F#6 +3, F#6 +3, E6 -1, D6 +5, B5 +4, G5 +1, B5 +4, D6 +4, D6 +5, C#6 +0, B5 +4, A5 +4, B5 +4, C#6 +0, B5 +4, A5 +4, E5 -0, A5 +4, B5 +4, C#6 +0
-tempo 120.0 BPM; bar 1 at 0.30 s; last chord 288.30 s
+rhodes read back from the file in bars 137-144 (note, and cents away from concert pitch):
+   F#3 -6, A3 -2, B3 +2, A3 -2, B3 +2, D4 -2, B3 +2, A3 -2, F#3 -6, F#3 -6, A3 +0, B3 +2, A3 -2, B3 +0, D4 -4, E4 +1, D4 +0, B3 +0, F#3 -3, A3 +0, B3 +5, A3 -2, B3 +5, D4 +0, B3 +2, A3 -2, G3 -2, E3 -7, F#3 -12, A3 -2, F#3 -6, A3 -2, B3 -2, C#4 -2, B3 +2, A3 -2, F#3 -6, E3 -14
+tempo 120.0 BPM; bar 1 at 0.30 s; end of the last bar 288.30 s

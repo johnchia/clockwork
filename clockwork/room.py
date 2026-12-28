@@ -17,6 +17,7 @@ PLACES = dict(
     organL=  ((1.8, 9.8, 2.6),         -9.0,  -9.0),      # the organ: across the back wall, its two sides apart
     organR=  ((7.2, 9.8, 2.6),         -9.0,  -9.0),
     pedal=   ((4.5, 10.0, 1.5),       -18.0, -18.0),
+    far=     ((0.8, 10.5, 1.0),        -4.0,   0.0),      # the far-off knock: the far corner
     clap=    ((4.6, 6.0, 1.1),        -11.0, -11.0),
     openhat= ((4.2, 6.0, 1.0),        -16.0, -18.0),
     cymbal=  ((5.0, 6.2, 1.4),        -12.0, -10.0),
