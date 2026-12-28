@@ -3,19 +3,18 @@ import numpy as np
 from . import BUILD, piece as Z
 from .dsp import SR, db, fade_out
 from .groove import drum_events
-from .instruments import SOUNDS_UP, TUNING, bell_level, bell_take, hat, kick, knock, organ_note, pedal_note, rng, snare
-BPM = 98.0; S16 = 60.0 / BPM / 4; NB = Z.NBARS; LEAD_IN = 0.3      # LEAD_IN: seconds before bar 1
+from .instruments import SOUNDS_UP, TUNING, bass_note, bell_level, bell_take, clap, hat, kick, open_hat, organ_note, pedal_note, rng, snare
+BPM = 120.0; S16 = 60.0 / BPM / 4; NB = Z.NBARS; LEAD_IN = 0.3      # LEAD_IN: seconds before bar 1
 LAYER_DB = dict(lead=-3.0, follow=-7.2, chords=-13.0)              # the bell chords are only the attack on top of the organ
 BASS_TILT, TOP_TILT = 2.5, 1.0                                     # dB per octave softer below A4 and above A5
 
-# ---------- time: steady, until it slows down in the last bar ----------
-def build_time():
-    d = np.full((NB + 1) * 16 + 1, S16)
-    for i in range(16): d[(NB - 1) * 16 + i] = S16 * (1 + 1.5 * (i / 15) ** 1.8)
-    d[NB * 16:] = S16 * 2.6
-    return LEAD_IN + np.r_[0, np.cumsum(d)]
-T16 = build_time()
-def tg(g): i = int(g); return T16[i] + (g - i) * (T16[i + 1] - T16[i])       # g = sixteenths from the start of bar 1
+SWING = 0.57                                                       # where the second of each pair of sixteenths falls: 0.5 is straight, 0.67 a full shuffle
+
+# ---------- time: steady, with a light shuffle ----------
+T16 = LEAD_IN + np.arange((NB + 4) * 16 + 1) * S16
+def tg(g):
+    """seconds at g sixteenths from the start of bar 1, shuffled"""
+    i, u = divmod(g / 2, 1); return LEAD_IN + 2 * S16 * (i + (u * 2 * SWING if u < 0.5 else SWING + (u - 0.5) * 2 * (1 - SWING)))
 def tt(b, pos): return tg((b - 1) * 16 + pos)                                # b = bar number from 1
 
 def ramp(points, x):
@@ -40,12 +39,14 @@ def bell_events():
         if ch:
             for pos, g in ((0, 0.0), (10, -4.0)):
                 for k, p in enumerate(ch): ev.append((tt(b, pos) + 0.024 * k, 'chords', p + SOUNDS_UP, g + ramp(FADER['chords'], b + pos / 16), 0.35))
+    if not Z.ENDING: return sorted(ev)
     t0 = tt(NB + 1, 0)      # the last chord, rolled up the red bells
     for k, p in enumerate((62, 66, 69, 74, 78, 81, 86)): ev.append((t0 + 0.09 * k * (1 + 0.1 * k), 'lead', p + SOUNDS_UP, -1.0, 0.6))
     for k, p in enumerate((50, 57)): ev.append((t0 + 0.02 * k, 'chords', p + SOUNDS_UP, 6.0, 0.35))
     return sorted(ev)
 def render_bells(events, n):
     out = {l: np.zeros((n, 2)) for l in TUNING}
+    if not events: return out
     ref = np.median([bell_level('lead', p) for p in set(e[2] for e in events if e[1] == 'lead')])
     idx = {}
     for i, e in enumerate(events): idx.setdefault((e[1], e[2]), []).append(i)
@@ -87,21 +88,38 @@ def render_held(n):
 
 def render_drums(events, n):
     """events: (sixteenths, voice, strength)"""
-    V = {'kick': kick, 'snare': snare, 'ch': hat, 'far': knock}
-    PAN = {'kick': 0, 'snare': 0.05, 'ch': 0.2, 'far': -0.4}; STEM = {'kick': 'kick', 'snare': 'snare', 'ch': 'hats', 'far': 'far'}
+    V = {'kick': kick, 'snare': snare, 'clap': clap, 'ch': hat, 'oh': open_hat}
+    PAN = {'kick': 0, 'snare': 0.05, 'clap': -0.05, 'ch': 0.25, 'oh': -0.15}; STEM = {'kick': 'kick', 'snare': 'snare', 'clap': 'clap', 'ch': 'hats', 'oh': 'openhat'}
     out = {g: np.zeros((n, 2)) for g in STEM.values()}
     for i, (g, v, vel) in enumerate(events):
         a = int(tg(g) * SR); y = V[v](vel, np.random.default_rng([41, i]))[:n - a]; gl, gr = np.cos((PAN[v] + 1) * np.pi / 4), np.sin((PAN[v] + 1) * np.pi / 4)
         out[STEM[v]][a:a + len(y), 0] += gl * y; out[STEM[v]][a:a + len(y), 1] += gr * y
     return out
 
+# ---------- bass, and the pump that makes room for the kick ----------
+def pump(n, events, depth_db, back=0.20):
+    """a gain that dips by depth_db at each kick and has recovered after back seconds"""
+    g = np.zeros(n); k = int(back * SR); u = np.arange(k) / k; shape = -depth_db * (1 - u * u * (3 - 2 * u)); rise = int(0.004 * SR); shape[:rise] *= np.linspace(0, 1, rise)
+    for s, v, _ in events:
+        if v == 'kick': a = int(tg(s) * SR); m = min(k, n - a); g[a:a + m] = np.minimum(g[a:a + m], shape[:m])
+    return 10 ** (g / 20)
+def render_bass(n):
+    out = np.zeros(n)
+    for b in range(1, NB + 1):
+        pos = 0
+        for p, d in Z.bass_bar(b) or ():
+            if p is not None:
+                r = np.random.default_rng([43, b, pos]); a = int(tt(b, pos) * SR); y = bass_note(p, (tt(b, pos + d) - tt(b, pos)) * 0.88, 1.0 if d > 1 else 0.85, r)[:n - a]; out[a:a + len(y)] += y
+            pos += d
+    return np.stack([out, out], 1)
+
 if __name__ == '__main__':
-    ev = bell_events(); n = int((ev[-1][0] + 5.5) * SR); bells = render_bells(ev, n)
-    dev = drum_events(); dr = render_drums(dev, n)
-    organ, pedal = render_held(n)
-    stems = dict(organ=organ, pedal=pedal, **bells, **dr)
+    n = int((tt(NB + 1, 0) + 4.0) * SR); ev = bell_events(); bells = render_bells(ev, n)
+    dev = drum_events(); dr = render_drums(dev, n); organ, pedal = render_held(n)
+    bass = render_bass(n) * pump(n, dev, 7.0)[:, None]
+    stems = {k: v for k, v in dict(organ=organ, pedal=pedal, bass=bass, **bells, **dr).items() if v.any()}          # parts that never play are left out
     np.savez(BUILD / 'stems.npz', **{k: v.astype(np.float32) for k, v in stems.items()})
     L = list(TUNING); np.save(BUILD / 'bell_events.npy', np.array([(t, L.index(l), p, g) for t, l, p, g, _ in ev]))
     np.save(BUILD / 'bar_times.npy', np.array([tt(b, 0) for b in range(1, NB + 2)]))
-    print('rendered %.1f s; %d bell notes, %d drum hits; bar 1 at %.2f s, last chord at %.2f s' % (n / SR, len(ev), len(dev), tt(1, 0), tt(NB + 1, 0)))
-    for k, v in stems.items(): print('  %-6s peak %6.1f dB  rms %6.1f dB' % (k, db(np.abs(v).max()), db(np.sqrt((v ** 2).mean()))))
+    print('rendered %.1f s; %d bell notes, %d drum hits; bar 1 at %.2f s, end of last bar at %.2f s' % (n / SR, len(ev), len(dev), tt(1, 0), tt(NB + 1, 0)))
+    for k, v in stems.items(): print('  %-7s peak %6.1f dB  rms %6.1f dB' % (k, db(np.abs(v).max()), db(np.sqrt((v ** 2).mean()))))

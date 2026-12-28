@@ -17,7 +17,9 @@ PLACES = dict(
     organL=  ((1.8, 9.8, 2.6),         -9.0,  -9.0),      # the organ: across the back wall, its two sides apart
     organR=  ((7.2, 9.8, 2.6),         -9.0,  -9.0),
     pedal=   ((4.5, 10.0, 1.5),       -18.0, -18.0),
-    far=     ((0.8, 10.5, 1.0),        -4.0,   0.0))      # the far-off knock: the far corner
+    clap=    ((4.6, 6.0, 1.1),        -11.0, -11.0),
+    openhat= ((4.2, 6.0, 1.0),        -16.0, -18.0),
+    bass=    ((4.5, 6.0, 0.6),        -30.0, -40.0))      # next to nothing: low notes stay clean
 def early(place, bounces=3):
     """-> stereo impulse response of the reflections only, timed from the direct sound's arrival, at unit energy"""
     n = int(0.09 * SR); by_order = np.zeros((bounces + 1, n, 2)); ears = np.array(EARS); direct = np.linalg.norm(np.array(place) - ears)

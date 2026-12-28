@@ -1,48 +1,32 @@
-# The drum patterns. A light, busy kit: syncopated kick, a snare never on a steady backbeat, ghost runs, a different pattern every bar.
+# The drum patterns: a steady kick, a clap on two and four, an open hat between the beats, and light ticks and ghost notes that keep changing.
 import numpy as np
 from . import piece
-# Three wheels, one per voice, each a ring of one-bar cells (sixteenth-note steps; .5 is a thirty-second).
-# The kick wheel has 6 cells, the snare wheel 5, the hat wheel 4, and each turns one cell per bar,
-# so the three line up the same way only every 60 bars: the beat never settles into a loop.
-KICK_WHEEL = ((0, 3, 10), (0, 6, 7, 13), (0, 5, 8, 11), (2, 3, 9, 14), (0, 7, 10, 11, 14), (0, 1, 6, 12, 15))
-SNARE_WHEEL = ((6, 13), (3, 11), (5, 14), (4, 9, 15), (7, 10))
-HAT_WHEEL = (((0, 2, 4, 6, 7, 8, 10, 12, 14, 15), (2, 10)), ((0, 2, 3, 4, 6, 8, 10, 11, 12, 14), (6, 14)),
-             ((0, 1, 2, 4, 6, 8, 9, 10, 12, 13, 14), (4, 13)), ((0, 2, 4, 5, 6, 8, 10, 12, 13, 14, 15), (0, 8)))
-#  how much of each wheel plays at each level of the layout (piece.drum_pattern)
-LEVEL = {'ticks':  dict(hat=0.5, thin=True),
-         'ticks+': dict(hat=0.55, thin=True, taps=0.3),
-         1: dict(hat=0.55, kick=3, taps=0.32),
-         2: dict(hat=0.6, kick=9, snare=0.85, runs=1),
-         3: dict(hat=0.62, kick=9, snare=0.9, runs=1, doubles=True),
-         4: dict(hat=0.6, kick=2, taps=0.4, runs=1),
-         5: dict(hat=0.65, kick=9, snare=0.95, runs=2, doubles=True)}
-HOP_AT = (16, 32, 48, 64, 72, 88)      # bars that end with the snare tapping out the tune's hop
-FAR_AT = (40, 68, 96)                  # one far-off knock
+# Two wheels of one-bar cells (sixteenth-note steps), of different lengths, so the small notes take a while to repeat over the steady beat.
+TICK_WHEEL = ((0, 3, 4, 7, 8, 11, 12, 15), (0, 1, 4, 7, 8, 9, 12, 15), (0, 3, 4, 5, 8, 11, 12, 13))
+GHOST_WHEEL = ((7, 10), (3, 15), (7, 9), (6, 11), (15,))
+#  what plays at each level of the layout (piece.drum_pattern), and how strongly
+LEVEL = {'start': dict(kick=0.95, tick=0.38),
+         'clap': dict(kick=0.95, tick=0.42, clap=0.8, open=0.42),
+         'full': dict(kick=0.95, tick=0.45, clap=0.85, open=0.5, ghost=0.2)}
+FILL_EVERY = 8                         # the last bar of every eight ends with the snare tapping out the tune's hop, and the kick steps aside for it
 def drum_events():
     """-> sorted (sixteenths from the start of bar 1, voice, strength)"""
     ev = []; r = np.random.default_rng(21)
-    def put(b, pos, v, vel): ev.append(((b - 1) * 16 + pos, v, float(np.clip(vel * (1 + r.normal(0, 0.08)), 0.05, 1.0))))
+    def put(b, pos, v, vel): ev.append(((b - 1) * 16 + pos, v, float(np.clip(vel * (1 + r.normal(0, 0.06)), 0.03, 1.0))))
     for b in range(1, piece.NBARS + 1):
         pid = piece.drum_pattern(b)
         if pid == 0: continue
-        L = LEVEL[pid]; hop = b in HOP_AT; lim = 8 if hop else 16
-        kc = KICK_WHEEL[b % 6]; sc = SNARE_WHEEL[b % 5]; hc, acc = HAT_WHEEL[b % 4]
-        sn = [s for s in sc if s < lim]
-        for s in hc:
-            if s >= lim or (L.get('thin') and s % 2 and s not in acc): continue
-            put(b, s, 'ch', L['hat'] * (1.0 if s in acc else 0.55 if s % 2 == 0 else 0.4))
-            if L.get('doubles') and s in acc: put(b, s + 0.5, 'ch', L['hat'] * 0.35)                 # a flick after each accent
-        for i, s in enumerate(kc[:L.get('kick', 0)]):
-            if s < lim and s not in sn: put(b, s, 'kick', 0.9 if i == 0 else 0.6)
-        if 'snare' in L:
-            for i, s in enumerate(sn): put(b, s, 'snare', L['snare'] * (1.0 if i == 0 else 0.7))
-        if 'taps' in L:
-            for s in sn: put(b, s, 'snare', L['taps'])
-        for i in range(L.get('runs', 0)):                                                            # ghost runs: three quick, quiet taps climbing into a snare note
-            if i < len(sn) and (b + i) % 2 == 0 and sn[i] >= 2:
-                for k, v in enumerate((0.16, 0.2, 0.26)): put(b, sn[i] - 1.5 + 0.5 * k, 'snare', v)
-        if hop:
-            for s, a in ((8, 0.55), (10, 0.35), (11, 0.45), (12, 0.6), (14, 0.8)): put(b, s, 'snare', a)
-            put(b, 8, 'kick', 0.7); put(b, 12, 'ch', 0.4); put(b, 14, 'ch', 0.5)
-        if b in FAR_AT: put(b, 12, 'far', 1.0)
+        L = LEVEL[pid]; fill = b % FILL_EVERY == 0
+        for s in (0, 4, 8, 12):
+            if 'kick' in L and not (fill and s == 12): put(b, s, 'kick', L['kick'])
+        for s in TICK_WHEEL[b % 3]: put(b, s, 'ch', L['tick'] * (1.0 if s % 4 == 3 else 0.6 if s % 4 == 0 else 0.75))
+        for s in (2, 6, 10, 14):
+            if 'open' in L: put(b, s, 'oh', L['open'] * (1.0 if s in (2, 10) else 0.9))
+            else: put(b, s, 'ch', L['tick'] * 1.3)
+        for s in (4, 12):
+            if 'clap' in L: put(b, s, 'clap', L['clap']); put(b, s, 'snare', L['clap'] * 0.4)
+        for s in GHOST_WHEEL[b % 5]:
+            if 'ghost' in L and not (fill and s > 7): put(b, s, 'snare', L['ghost'])
+        if fill:
+            for s, a in ((8, 0.3), (10, 0.22), (11, 0.28), (14, 0.45)): put(b, s, 'snare', a)
     return sorted(ev)

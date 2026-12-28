@@ -38,30 +38,26 @@ CHORDS_B = [[midi(n) for n in CH[c].split()] for c in ('Bm', 'G', 'D', 'A')]
 PEDAL_A = [midi(n) for n in ('d2', 'b2', 'g2', 'a2')]          # the root of each chord, held under it
 PEDAL_B = [midi(n) for n in ('b2', 'g2', 'd2', 'a2')]
 
+# The bass, under B minor 9, G major 7, E minor 9, F sharp minor 7: it leaves the beats to the kick and answers in between.
+BASS = [parse(b) for b in ('r- b1- | r b1 r f#1 | r- b1- | r a1 b1-', 'r- g1- | r g1 r d2 | r- g1- | r f#1 g1-',
+                           'r- e1- | r e1 r b1 | r- e1- | r d2 e2-', 'r- f#1- | r f#1 r c#2 | r- f#1- | r- a1 a#1',
+                           'r- b1- | r b1 r f#1 | r- b1- | r a1 b1-', 'r- g1- | r g1 r d2 | r- g1- | r f#1 g1-',
+                           'r- e1- | r e1 r b1 | r- e1- | r d2 e2-', 'r- f#1- | r f#1 r c#2 | e2- c#2- | a1- a#1-')]      # the eighth bar walks up into the next round
+
 # ---------- who plays when. b = bar number from 1; None = the part rests ----------
-NBARS = 112
-def middle(b): return 49 <= b <= 72                                         # the second tune and its chords
-def alone(b): return 81 <= b <= 88                                          # nothing under the bells
-def blue_solo(b): return 17 <= b <= 24 or 65 <= b <= 72                     # the red bells rest and the blue ones have the tune
-def lead_bar(b):
-    """red bells: the lower octave"""
-    if blue_solo(b): return None
-    tune = TUNE_V if 25 <= b <= 40 else TUNE_B if middle(b) else TUNE_A
-    return chrom(tune[(b - 1) % 8], -12)
-def follow_bar(b):
-    """blue bells: the upper octave, and only in its solos. In the second it is four bars behind, as if still chasing the red bells."""
-    if not blue_solo(b): return None
-    return TUNE_A[(b - 1) % 8] if b <= 24 else TUNE_B[(b - 5) % 8]
-def chord_bar(b): return (CHORDS_B if middle(b) else CHORDS_A)[(b - 1) % 4] if 9 <= b <= 104 and not alone(b) else None
-def pedal_bar(b):
-    """the root held for the bar; in each A bar it steps to C sharp for the last eighth, leading into the next bar"""
-    if not (9 <= b <= 104) or alone(b): return None
-    p = (PEDAL_B if middle(b) else PEDAL_A)[(b - 1) % 4]; nxt = (PEDAL_B if middle(b + 1) else PEDAL_A)[b % 4]
-    return [(p, 14), (midi('c#2') if nxt == midi('d2') else midi('c#3'), 2)] if (b - 1) % 4 == 3 else [(p, 16)]
+# DEEP HOUSE, STEP 1: a 16-bar loop of the groove. The full layout follows once the loops are approved.
+NBARS = 16
+ENDING = False                                                              # whether the last chord is rolled after the final bar
+def lead_bar(b): return None
+def follow_bar(b): return None
+def chord_bar(b): return None
+def pedal_bar(b): return None
+def bass_bar(b): return BASS[(b - 1) % 8] if b >= 9 else None
 def drum_pattern(b):
     """which level of the kit plays (a key into groove.LEVEL; 0 = none)"""
-    for last, pat in ((4, 0), (8, 'ticks'), (20, 1), (34, 2), (48, 3), (54, 4), (64, 5), (72, 'ticks+'), (80, 5), (84, 0), (88, 'ticks'), (96, 5), (104, 1), (108, 'ticks'), (112, 0)):
-        if b <= last: return pat
+    return 'start' if b <= 4 else 'clap' if b <= 8 else 'full'
+SECTIONS = (('kick and hats', 1, 4), ('clap', 5, 8), ('bass', 9, 16))      # name, first bar, last bar; the last-named fullest one is where levels are read
+FULLEST = 'bass'
 
 if __name__ == '__main__':
     import io, contextlib

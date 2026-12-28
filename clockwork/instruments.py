@@ -83,14 +83,27 @@ def pedal_note(p, dur, cents, seed):
     r = np.random.default_rng([19, p, seed]); lo = pipe(p, cents, dur, (1, 0, 0.22, 0, 0.07), 0.07, 0.09, r, chiff=0.10, breath=0.009, drift=1.2)
     hi = pipe(p + 12, cents, dur, (0.32, 0.096), 0.06, 0.09, r, chiff=0.02, breath=0.003, drift=1.2); return lo + hi
 
+# ---------- the bass ----------
+def bass_note(p, dur, vel, r):
+    """a warm, round bass: a plain low tone, plus a few overtones that open and close at the start of each note, so it can be followed on small speakers"""
+    f = 440.0 * 2 ** ((p - 69) / 12); n = int((dur + 0.12) * SR); t = np.arange(n) / SR; ph = 2 * np.pi * f * t; x = np.sin(ph)
+    bright = 420 + 800 * vel * r.uniform(0.9, 1.1) * np.exp(-t / 0.09)
+    for k in range(2, 9): x += np.sin(k * ph) / k * 0.9 / np.sqrt(1 + (f * k / bright) ** 4)
+    x = np.tanh(0.9 * x) * np.minimum(1, t / 0.006) * (0.8 + 0.2 * np.exp(-t / 0.15)) * np.where(t < dur, 1.0, np.exp(-(t - dur).clip(0) / 0.025)); return vel * fade_out(x, 10)
+
 # ---------- the kit: three small, dry voices, and a far-off knock ----------
 _nz = np.random.default_rng(99).normal(0, 1, SR)
 # Each hit gets its own generator r (render.py seeds one per hit), so no two are quite alike and none disturbs another.
-def kick(vel, r):                                    # soft and short: a thump, not a boom. Hardly varies, to keep the low end steady
-    n = int(0.22 * SR); t = np.arange(n) / SR
-    f = (62 + 130 * r.uniform(0.94, 1.06) * np.exp(-t / 0.012)) * r.uniform(0.993, 1.007)      # starts high enough to be heard on small speakers, settles low
-    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / (0.07 * r.uniform(0.96, 1.04)))
-    return fade_out(lp(np.tanh(1.4 * vel * x) / np.tanh(1.4), 4000 * r.uniform(0.85, 1.15)), 25)
+def kick(vel, r):                                    # round and deep: a short knock on top of a low thump
+    n = int(0.42 * SR); t = np.arange(n) / SR
+    f = (49 + 95 * r.uniform(0.97, 1.03) * np.exp(-t / 0.022) + 220 * np.exp(-t / 0.004)) * r.uniform(0.997, 1.003)
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.10) * np.minimum(1, (0.42 - t) / 0.12)
+    return vel * fade_out(lp(np.tanh(1.5 * x) / np.tanh(1.5), 3800 * r.uniform(0.9, 1.1)), 25)
+def clap(vel, r):                                    # several hands, not quite together, then a short wash
+    n = int(0.28 * SR); t = np.arange(n) / SR; a = int(r.integers(SR - n)); e = np.zeros(n)
+    for d in (0.0, 0.010 + r.uniform(-0.0015, 0.0015), 0.021 + r.uniform(-0.002, 0.002)): e += (t >= d) * np.exp(-(t - d).clip(0) / 0.0045)
+    e += 0.75 * (t >= 0.028) * np.exp(-(t - 0.028).clip(0) / 0.055)
+    x = lp(hp(bp(_nz[a:a + n], 1250 * r.uniform(0.94, 1.06), 0.9), 500), 7000) * e; return vel * fade_out(fade_in(x / np.abs(x).max(), 0.3), 20)
 def snare(vel, r):                                   # small and tight; soft hits are shorter and duller, like a stick barely touching
     n = int(0.16 * SR); t = np.arange(n) / SR; edge = r.uniform(-1, 1); a = int(r.integers(SR - n))      # edge: where the stick lands, from the centre (-1: more drum) outwards (1: thinner, more ring)
     f = (235 + 60 * np.exp(-t / 0.006)) * r.uniform(0.985, 1.015); ph = 2 * np.pi * np.cumsum(f) / SR
@@ -110,6 +123,9 @@ def hat(vel, r):                                     # a tick; its colour and le
     x = lp(lp(metal(SR)[a:a + n], c), c) * np.exp(-t / e)
     x *= HAT_LEVEL / np.sqrt(np.sqrt((x ** 2).mean() * 0.02 / e) * np.abs(x).max()) * 10 ** (r.normal(0, 0.7) / 20); return fade_out(fade_in(x, 0.3) * vel, 10)
 HAT_LEVEL = 0.11                                     # each tick is levelled halfway between its loudness and its peak, so none sticks out
+def open_hat(vel, r):                                # the hiss between the beats
+    n = int(0.24 * SR); t = np.arange(n) / SR; a = int(r.integers(SR - n)); c = 9000 * 2 ** r.uniform(-0.15, 0.15)
+    x = lp(metal(SR)[a:a + n], c) * np.exp(-t / (0.085 * r.uniform(0.9, 1.1))); x /= np.sqrt((x ** 2).mean()); return vel * 0.12 * fade_out(fade_in(x, 1.0), 40)
 def knock(vel, r, f0=70):
     n = int(0.38 * SR); t = np.arange(n) / SR; f = f0 * (1 + 0.45 * np.exp(-t / 0.03)); x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.11)
     return fade_out(fade_in(x, 0.4) * vel, 20)
