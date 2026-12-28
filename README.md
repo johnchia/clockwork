@@ -6,10 +6,10 @@ Music written as text files. Each file in `songs/` is the whole source of one tr
 | --- | --- |
 | songs/clockwork-tag.song | Clockwork Tag: two glockenspiels, organ and a light drum kit, 98 BPM |
 | songs/deep-house.song | Clockwork Tag (deep house): Rhodes, glockenspiel, chord stabs, bass and drums, 120 BPM |
-| songs/load-bearing.song | Load-Bearing: post-rock for guitars, strings and a live kit, 72 BPM (in progress) |
+| songs/load-bearing.song | Load-Bearing: post-rock for guitars, strings and a live kit, 72 BPM |
 | songs/understory.song | Understory: organic house for kalimba, hand drums, Rhodes and flute, 116 BPM |
 
-`sh build.sh songs/deep-house.song` builds one track in about a minute; `sh build.sh` builds them all. The finished mp4, mp3 and m4a go to `build/out/`; the mix, score picture and MIDI file go to `build/<song file's name>/`.
+`sh build.sh songs/deep-house.song` builds one track in one to five minutes, depending on its length; `sh build.sh` builds them all. The finished mp4, mp3 and m4a go to `build/out/`; the mix, score picture and MIDI file go to `build/<song file's name>/`.
 
 To write a new one, see [SONGS.md](SONGS.md). It describes the format and has a small song to start from.
 
@@ -17,7 +17,7 @@ To write a new one, see [SONGS.md](SONGS.md). It describes the format and has a 
 
 - Python 3 with numpy and Pillow
 - ffmpeg on the PATH (used to read the loudness and to encode mp4, mp3 and m4a)
-- about 8 GB of free memory: the mix holds every part in memory at once
+- free memory: the mix holds every part at once, which takes about 8 GB for a five-minute track and 21 GB for Load-Bearing, the longest
 
 Only tried on Linux. The score picture uses the Inter font if it is installed and Pillow's built-in font otherwise.
 

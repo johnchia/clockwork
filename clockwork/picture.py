@@ -14,11 +14,11 @@ PANELS = SONG.pictures or [(SONG.fullest[1], 'Bars %d-%d' % (SONG.fullest[1], mi
 def notes_in(b):
     """-> (step, length, pitch as it sounds, colour) for every note of bar b but the drums"""
     if b > SONG.bars: return
-    for p in (SONG.chord('organ', b) or []) + (SONG.chord('pad', b) or []): yield 0, 16, p, GREY
-    chord, rhythm, _ = SONG.stabs(b) or ((), (), 1.0)
+    for p in (SONG.chord('organ', b) or []) + (SONG.chord('pad', b) or []) + (SONG.chord('strings', b) or []): yield 0, 16, p, GREY
+    chord, rhythm, _ = SONG.stabs(b, 'guitar-wall') or SONG.stabs(b) or ((), (), 1.0)
     for pos, du in rhythm:
         for p in chord: yield pos, du, p, GREY
-    for part, col, up in (('pedal', DARK, 0), ('bass', GREEN, 0), ('rhodes', RED, 0), ('glock1', BLUE, UP), ('glock2', BLUE, UP), ('kalimba', OCHRE, 0), ('flute', PLUM, 0)):
+    for part, col, up in (('pedal', DARK, 0), ('bass', GREEN, 0), ('rhodes', RED, 0), ('glock1', BLUE, UP), ('glock2', BLUE, UP), ('kalimba', OCHRE, 0), ('flute', PLUM, 0), ('guitar2', TEAL, 0), ('guitar1', RED, 0), ('guitar3', PLUM, 0)):
         pos = 0
         for p, du in SONG.line(part, b) or ():
             if p is not None: yield pos, du, p + up, col
@@ -48,6 +48,7 @@ def level(part, b): return float(np.clip(1 + Y.fader(part, b + 0.5) / 14, 0.25, 
 hits = np.bincount([int(g // 16) + 1 for g, _, _ in drum_events() if g // 16 < SONG.bars], minlength=SONG.bars + 1)
 ROWS = [(lab, col, lambda b, part=part, get=get: get(part, b) and level(part, b)) for part, lab, col, get in (
     ('rhodes', 'Rhodes', RED, SONG.line), ('glock1', 'glockenspiel 1', BLUE, SONG.line), ('glock2', 'glockenspiel 2', BLUE, SONG.line), ('glock-chords', 'struck chords', BLUE, SONG.chord),
+    ('guitar1', 'guitar 1', RED, SONG.line), ('guitar2', 'guitar 2', TEAL, SONG.line), ('guitar3', 'tremolo guitars', PLUM, SONG.line), ('guitar-wall', 'wall of guitars', OCHRE, lambda part, b: SONG.stabs(b, part)), ('feedback', 'feedback', PLUM, SONG.line), ('strings', 'strings', GREY, SONG.chord),
     ('flute', 'flute', PLUM, SONG.line), ('kalimba', 'kalimba', OCHRE, SONG.line), ('rhodes-chords', 'Rhodes chords', RED, lambda part, b: SONG.stabs(b, part)), ('pad', 'pad', GREY, SONG.chord),
     ('air', 'air', TEAL, lambda part, b: SONG.at(SONG.layout[part], b)[0]), ('stabs', 'chord stabs', OCHRE, lambda part, b: SONG.stabs(b)), ('organ', 'organ', GREY, SONG.chord), ('pedal', 'organ pedal', DARK, SONG.line), ('bass', 'bass', GREEN, SONG.line)) if part in SONG.layout]
 if hits.any(): ROWS.append(('drums (paler = fewer)', DARK, lambda b: hits[b] and 0.25 + 0.75 * hits[b] / hits.max()))

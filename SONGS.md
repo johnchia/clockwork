@@ -92,6 +92,7 @@ After the steps, a line can also say:
 | `glock1`, `glock2` | A tune, sounding an octave above what is written |
 | `rhodes`, `kalimba`, `flute`, `bass`, `pedal` | A tune |
 | `guitar1`, `guitar2`, `guitar3` | A tune on electric guitar: left, right, and one played twice for both sides |
+| `feedback` | A tune of long notes that swell out of nothing |
 | `organ` | A progression, held for a bar at a time |
 | `pad`, `strings` | A progression, held for as long as the chord stays the same, swelling in and out |
 | `air` | Distant wind: `air 1-16 on` |
@@ -110,7 +111,7 @@ After the steps, a line can also say:
 
 | Section | Example | Meaning |
 |---|---|---|
-| `[levels]` | `glock -15   bass -5` | The loudest moment of each part. Every part that plays needs one: `glock organ pedal bass rhodes stabs kalimba flute pad air`, and for the drums `kick snare clap hat open cymbal knock hands shaker`. `rhodes` covers its tune and its chords; `hands` covers the three hand drums. For a band, also `guitar1 guitar2 guitar3 guitar-wall strings toms ride` |
+| `[levels]` | `glock -15   bass -5` | The loudest moment of each part. Every part that plays needs one: `glock organ pedal bass rhodes stabs kalimba flute pad air`, and for the drums `kick snare clap hat open cymbal knock hands shaker`. `rhodes` covers its tune and its chords; `hands` covers the three hand drums. For a band, also `guitar1 guitar2 guitar3 guitar-wall feedback strings toms ride` |
 | `[moves]` | `organ 57 -8, 60 -2` | Fader moves: dB at each bar, with a straight line between. Works on every part but the drums |
 | `[filter]` | `organ hz 57 500, 72 2200` | How bright the organ, stabs, pad or strings are at each bar. `octaves` instead of `hz` counts octaves above 100 Hz |
 | `[amp]` | `guitar1 1 4, 89 4, 112 16` | How hard a guitar is driven at each bar, in dB: 0 is clean, 15 breaks up, 30 roars |
@@ -119,9 +120,10 @@ After the steps, a line can also say:
 | `[reverb]` | `seconds 5.5`, `pad -14` | A long, soft space, besides the small room every part stands in, and how much of each part goes to it. `echo` sends the echo there too |
 | `[parts]` | `rhodes transpose -12` | In semitones, for any part that plays a tune |
 | | `glock1 tuning 3` | In cents, for `glock1`, `glock2` and `organ` |
-| | `kick sound deep` | `deep`, `soft`, `round` (low, with no click) or `live` (a big kit). `snare sound live` and `crash sound live` go with it |
+| | `kick sound deep` | `deep`, `soft`, `round` (low, with no click) or `live` (a big kit). `snare sound live` and `crash sound live` go with it; `crash sound wash` is a large crash that swells after the hit, and `wash-small` a smaller, more metallic one |
 | | `bass sound warm` | `warm`, `sine` for a nearly pure tone, or `picked` for a bass guitar |
 | | `guitar-wall sound overdrive` | The amp, for any guitar: `lead` (smooth and singing), `overdrive` or `fuzz` |
+| | `air sound hum` | `wind`, or `hum` for amps left on |
 | | `guitar3 tremolo 2` | Fast picking, this many strokes to a sixteenth |
 | | `drums timing 5` | How far hits stray from the beat, in milliseconds |
 | | `hat pan .2` | -1 is left, 1 is right |

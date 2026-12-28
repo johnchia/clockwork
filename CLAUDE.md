@@ -24,7 +24,7 @@ python3 -m clockwork.export_midi songs/deep-house.song # score.mid
 ```
 
 - To judge an audio change, `render`, `mix` and `checks` are enough. After a change to `[levels]`, `[echo]`, `[mix]`, `mix.py` or `room.py` alone, skip `render`.
-- Never run `render` and `mix` of the same song at the same time: the mix reads what the render writes. Different songs can run side by side, but a full-length mix needs about 8 GB of memory.
+- Never run `render` and `mix` of the same song at the same time: the mix reads what the render writes. Different songs can run side by side, but a full-length mix needs about 8 GB of memory, and `load-bearing` 21 GB, so give that one the machine to itself. `render` runs the slow parts in separate processes (`side_by_side`); the bells stay in the main one because they share `instruments.rng`.
 - There is no test suite or linter. The regression check is comparing step output with `reference/<song name>/*.log`; update those logs when a change to the sound is intended. The build is deterministic, so for a pure refactor every song's `mix.wav`, `score.mid` and `score.png` should be byte-identical before and after.
 - An engine change affects every song, so check all of them. A new sound or behaviour that only one track wants should be a setting in the song file whose default leaves the others alone.
 - The result can't be auditioned from here, so report what was measured and leave judgements of sound to the user.

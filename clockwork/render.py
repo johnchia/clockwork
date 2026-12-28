@@ -1,9 +1,11 @@
 # Turns the notes and drum patterns of the song file into one sound file per part, using instruments.py.
+import multiprocessing, sys, tempfile
+from pathlib import Path
 import numpy as np
 from .song import BUILD, SONG
 from .dsp import SR, a_rms, db, fade_out
 from .groove import drum_events
-from .instruments import live_crash, live_kick, live_snare, picked_bass, ride, strings_note, tom_high, tom_low, tom_mid
+from .instruments import amp_hum, feedback_note, live_crash, live_kick, live_snare, picked_bass, ride, strings_note, tom_high, tom_low, tom_mid, wash_crash
 from .guitars import amp, grit, string
 from .instruments import SOUNDS_UP, TUNING, air_bed, bass_note, bell_level, bell_take, clap, crash, deep_kick, drum_high, drum_low, drum_slap, flute_note, hat, kalimba_note, keys_note, knock, open_hat, organ_note, pad_note, pedal_note, rng, round_kick, shaker, sine_bass, snare, soft_kick, stab_note
 BPM = SONG.tempo; S16 = 60.0 / BPM / 4; NB = SONG.bars; LEAD_IN = SONG.lead_in      # LEAD_IN: seconds before bar 1
@@ -95,7 +97,7 @@ def render_held(n):
 
 def render_drums(events, n):
     """events: (sixteenths, voice, strength)"""
-    cymbal = {'soft': crash, 'live': live_crash}[SONG.sound.get('crash', 'soft')]
+    cymbal = {'soft': crash, 'live': live_crash, 'wash': wash_crash, 'wash-small': lambda vel, r: wash_crash(vel, r, 'wash-small')}[SONG.sound.get('crash', 'soft')]
     V = {'kick': {'soft': soft_kick, 'deep': deep_kick, 'round': round_kick, 'live': live_kick}[SONG.sound.get('kick', 'deep')], 'snare': {'small': snare, 'live': live_snare}[SONG.sound.get('snare', 'small')], 'clap': clap, 'ch': hat, 'oh': open_hat, 'crash': cymbal, 'swell': cymbal, 'far': knock, 'drum-low': drum_low, 'drum-high': drum_high, 'drum-slap': drum_slap, 'shaker': shaker, 'tom-high': tom_high, 'tom-mid': tom_mid, 'tom-low': tom_low, 'ride': ride}
     PAN = {'kick': 0, 'snare': 0.05, 'clap': -0.05, 'ch': 0.25, 'oh': -0.15, 'crash': 0.1, 'swell': -0.1, 'far': -0.4, 'drum-low': -0.35, 'drum-high': -0.2, 'drum-slap': -0.28, 'shaker': 0.35, 'tom-high': -0.35, 'tom-mid': 0.0, 'tom-low': 0.4, 'ride': 0.45} | SONG.pan; STEM = {'kick': 'kick', 'snare': 'snare', 'clap': 'clap', 'ch': 'hats', 'oh': 'openhat', 'crash': 'cymbal', 'swell': 'cymbal', 'far': 'far', 'drum-low': 'hands', 'drum-high': 'hands', 'drum-slap': 'hands', 'shaker': 'shaker', 'tom-high': 'toms', 'tom-mid': 'toms', 'tom-low': 'toms', 'ride': 'ride'}
     out = {g: np.zeros((n, 2)) for g in STEM.values()}
@@ -229,14 +231,33 @@ def render_wall(n):
 def render_air(n):
     if 'air' not in SONG.layout: return np.zeros((n, 2))
     on = [1.0 if SONG.at(SONG.layout['air'], b)[0] else 0.0 for b in range(1, NB + 1)]; times = [tt(b, 0) for b in range(1, NB + 1)]; t = np.arange(n) / SR; g = np.interp(t, times, on)
-    bars = np.interp(t, times, range(1, NB + 1)); return air_bed(n) * (0.1 * g * 10 ** (np.interp(bars, *zip(*SONG.moves.get('air', [(1, 0)]))) / 20) * np.minimum(1, t / 3) * np.minimum(1, (n / SR - t) / 4))[:, None]
+    bars = np.interp(t, times, range(1, NB + 1)); return {'wind': air_bed, 'hum': amp_hum}[SONG.sound.get('air', 'wind')](n) * (0.1 * g * 10 ** (np.interp(bars, *zip(*SONG.moves.get('air', [(1, 0)]))) / 20) * np.minimum(1, t / 3) * np.minimum(1, (n / SR - t) / 4))[:, None]
+
+def side_by_side(jobs, n, workers=6):
+    """does the jobs in several processes and returns {name: result}. Only for parts that share no random numbers: the bells use instruments.rng and are done first"""
+    with tempfile.TemporaryDirectory(dir=BUILD) as d:
+        def run(names):
+            for k in names:
+                y = jobs[k](n); y = y if isinstance(y, dict) else {'': y}
+                np.savez(Path(d) / k, **{s or 'only': v if v.any() else np.zeros(0) for s, v in y.items()})      # a silent part is stored as nothing
+        slow = [k for k in ('wall', 'guitar3', 'guitar1', 'strings', 'guitar2') if k in jobs]; groups = [[k] for k in slow] + [[k for k in jobs if k not in slow]]
+        ps = [multiprocessing.get_context('fork').Process(target=run, args=(g,)) for g in groups[:workers]]
+        for q in ps: q.start()
+        for q in ps: q.join()
+        if any(q.exitcode for q in ps): sys.exit('a part failed to render')
+        out = {}
+        for k in jobs:
+            with np.load(Path(d) / (k + '.npz')) as z: y = {s: z[s] if len(z[s]) else np.zeros((n, 2)) for s in z.files}
+            out[k] = y['only'] if 'only' in y else y
+    return out
 
 if __name__ == '__main__':
     n = int((tt(NB + 1, 0) + SONG.tail) * SR); ev = bell_events(); bells = render_bells(ev, n)
-    dev = drum_events(); dr = render_drums(dev, n); organ, pedal = render_held(n)
-    parts = dict(organ=organ, pedal=pedal, bass=render_bass(n), stabs=render_stabs(n), keys=render_keys(n), **bells, **dr,
-                 kalimba=render_line('kalimba', n, lambda p, d, v, r: kalimba_note(p, v, r), 0.12, 0.006), flute=render_line('flute', n, flute_note, -0.12, 0.012), pad=render_pad(n), air=render_air(n),
-                 **{g: render_guitar(g, n) for g in ('guitar1', 'guitar2', 'guitar3')}, wall=render_wall(n), strings=render_pad(n, 'strings', strings_note))
+    dev = drum_events(); jobs = dict(bass=render_bass, stabs=render_stabs, keys=render_keys, kalimba=lambda n: render_line('kalimba', n, lambda p, d, v, r: kalimba_note(p, v, r), 0.12, 0.006), flute=lambda n: render_line('flute', n, flute_note, -0.12, 0.012),
+        pad=render_pad, air=render_air, feedback=lambda n: render_line('feedback', n, feedback_note, -0.1, 0.0), guitar1=lambda n: render_guitar('guitar1', n), guitar2=lambda n: render_guitar('guitar2', n), guitar3=lambda n: render_guitar('guitar3', n),
+        wall=render_wall, strings=lambda n: render_pad(n, 'strings', strings_note))
+    done = side_by_side(dict(jobs, held=lambda n: dict(zip(('organ', 'pedal'), render_held(n))), kit=lambda n: render_drums(dev, n)), n); held, dr = done.pop('held'), done.pop('kit')
+    parts = dict(held, **{k: done[k] for k in ('bass', 'stabs', 'keys')}, **bells, **dr, **{k: done[k] for k in jobs if k not in ('bass', 'stabs', 'keys')})
     for part, (depth, back) in SONG.pump.items(): parts[{'rhodes': 'keys'}.get(part, part)] *= pump(n, dev, depth, back)[:, None]
     stems = {k: v for k, v in parts.items() if v.any()}          # parts that never play are left out
     np.savez(BUILD / 'stems.npz', **{k: v.astype(np.float32) for k, v in stems.items()})

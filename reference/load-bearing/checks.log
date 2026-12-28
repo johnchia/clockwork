@@ -1,0 +1,6 @@
+length 549.6 s (9:09); peak -1.50 dBFS; samples at full scale 0
+Summary: Integrated loudness: I: -19.3 LUFS Threshold: -31.8 LUFS Loudness range: LRA: 24.5 LU Threshold: -41.8 LUFS LRA low: -38.2 LUFS LRA high: -13.7 LUFS True peak: Peak: -1.5 dBFS
+largest sample-to-sample step 0.258 of full scale at 437.85 s; steps above 0.3: 0
+glock1 read back from the file in bars 65-72 (note, and cents away from concert pitch):
+   G#4 +5, B4 +6, E5 +1, F#5 +4, E5 +2, G#4 +2, B4 +6, E5 +2, F#5 +3, E5 -1, G#4 -0, B4 +4, E5 +1, F#5 +3, G#5 +4, F#5 +2, E5 -1, B4 +4
+tempo 72.0 BPM; bar 1 at 0.30 s; end of the last bar 533.63 s

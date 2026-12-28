@@ -1,0 +1,32 @@
+master trim -9.3 dB; sample peak -1.50 dBFS; samples at full scale: 0
+Summary: Integrated loudness: I: -19.3 LUFS Threshold: -31.8 LUFS Loudness range: LRA: 24.5 LU Threshold: -41.8 LUFS LRA low: -38.2 LUFS LRA high: -13.7 LUFS True peak: Peak: -1.5 dBFS
+levels in bars 129-144: A-weighted (50 ms windows, 95th percentile of sounding windows), peak, rms
+  lead      -27.6  -15.4  -35.0
+  bass      -36.1  -15.3  -26.7
+  kick      -40.1  -14.3  -26.8
+  snare     -29.1  -14.5  -35.5
+  cymbal    -35.0  -18.3  -41.5
+  toms      -40.4  -15.3  -38.3
+  ride      -44.8  -26.3  -49.8
+  air       -71.6  -53.7  -67.3
+  guitar1   -25.2  -16.3  -26.6
+  guitar2   -36.4  -27.2  -43.7
+  guitar3   -29.4  -23.3  -31.4
+  wall      -25.9  -11.8  -24.7
+  strings   -26.2  -13.4  -26.8
+  kitbus    -30.9  -10.2  -25.9
+  echo      -36.9  -24.9  -38.4
+  reverb    -25.3  -10.6  -24.8
+by section: master rms and peak, dBFS
+    1-16  one guitar                -43.8  -25.1
+   17-40  second guitar, strings    -39.5  -22.1
+   41-64  bass, heartbeat           -34.4  -15.2
+   65-88  half-time                 -28.8  -11.7
+   89-112 guitars break up          -24.3   -9.3
+  113-128 climb                     -21.6   -4.9
+  129-144 crescendo                 -16.9   -1.5
+  145-152 collapse                  -30.0   -3.8
+  153-160 unfinished                -41.9  -23.8
+octave bands there:   31    63   125   250   500    1k    2k    4k    8k   16k
+                   -16.4  -1.5  -4.1  -5.8  -1.9   0.0  -2.1  -8.5 -18.4 -29.2
+left -24.5 dB, right -24.6 dB; mono playback loses 0.9 dB

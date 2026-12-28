@@ -10,6 +10,7 @@ TUNING = dict(lead=SONG.tuning.get('glock1', 3.0), follow=SONG.tuning.get('glock
 RING = dict(lead=2.4, follow=2.6, chords=2.0)             # seconds to -60 dB at C6
 SOUNDS_UP = 12                                            # semitones above the written note: like the real instrument, it sounds higher than it is written
 WOBBLE = {(l, p): rng.normal(0, 2.0) for l in TUNING for p in range(30, 100)}       # cents, fixed per bar
+WOBBLE.update({(l, p): np.random.default_rng([12, i, p]).normal(0, 2.0) for i, l in enumerate(TUNING) for p in range(100, 109)})      # the top bars, added later: their own generator, so nothing above shifts
 rng.normal(0, 2.0, 70)                                    # draws of a bass part that is gone; kept so the rest of the stream stays put
 def body_ir():
     """the shallow wooden case the bars sit in: a handful of short resonances"""
@@ -259,6 +260,38 @@ def live_crash(vel, r):
     """a big cymbal hit with the shoulder of the stick; harder hits are brighter"""
     dark, bright = _crash_bank(int(r.integers(3))); n = len(dark); t = np.arange(n) / SR; k = lp(hp(r.normal(0, 1, n), 2500), 9000) * np.exp(-t / 0.012)
     y = 0.8 * dark + (0.35 + 0.5 * vel) * bright + 1.0 * vel * k / np.abs(k).max(); return vel * fade_out(fade_in(y / np.abs(y).max(), 0.5), 500)
+def _resonators(x, delays, back, damp):
+    """x (complex) through a ring of short echoes that feed each other, all of unrelated lengths, so their
+    overtones never line up. Every trip round loses some highs (damp). -> stereo"""
+    D = np.array(delays); K = len(D); block = int(D.min()) - 2; n = len(x); pad = int(D.max()) + 2; buf = np.zeros((K, n + pad + block), complex); out = np.zeros((n, 2)); M = back * (np.eye(K) - 2.0 / K)
+    side = np.linspace(-0.9, 0.9, K)[np.argsort(np.argsort(np.sin(np.arange(K) * 2.4)))]; gl, gr = np.cos((side + 1) * np.pi / 4), np.sin((side + 1) * np.pi / 4)
+    for a in range(0, n, block):
+        m = min(block, n - a); got = np.empty((K, m), complex)
+        for k in range(K): i = pad + a - D[k]; s = buf[k, i - 1:i + m + 1]; got[k] = (1 - damp) * s[1:-1] + damp / 2 * (s[:-2] + s[2:])
+        buf[:, pad + a:pad + a + m] = x[a:a + m] + M @ got; out[a:a + m, 0] = (gl @ got).real; out[a:a + m, 1] = (gr @ got).real
+    return out
+_WASH = {}; WASH = dict(             # the crash of [parts] 'crash sound wash', and a smaller cymbal with more metal in it
+    wash=      dict(short=300, long=1900, floor=110, size=1.5, top=9000, bend=0.4, swell=0.5, stick=1.4, shine=4.0),
+    **{'wash-small': dict(short=120, long=700, floor=210, size=1.0, top=10500, bend=0.25, swell=0.0, stick=1.6, shine=5.0)})
+# short, long: the resonators' shortest and longest echo in samples (longer = a larger cymbal). floor, top: the lowest and highest Hz. size: how far down the low modes are moved.
+# bend: how hard they bend the tones. swell: how much of that arrives only after the hit. stick: extra level of the first instant. shine: dB of lift at 9.5 kHz
+def wash_crash(vel, r, kind='wash'):
+    """a crash grown out of a low thump: the low modes of the plate bend the phase of a few higher tones so far that they break into a churning wash. The bending follows
+    the low modes, so the sound is brightest while the plate swings widest and closes down as it settles. Then it rings through inharmonic resonators"""
+    W = WASH[kind]; key = (int(r.integers(3)), round(vel * 5), kind)
+    if key not in _WASH:
+        q = np.random.default_rng([103, key[0]]); m = np.random.default_rng(104); n = int(5.5 * SR); t = np.arange(n) / SR; hard = key[1] / 5; pair = []
+        for bus in (0, 1):
+            low = np.zeros(n)
+            for f in np.exp(m.uniform(np.log(95), np.log(780), 5)) / W['size']: low += m.uniform(0.4, 1) * np.sin(2 * np.pi * f * t + q.uniform(0, 6.28)) * np.exp(-t / (1.5 * (200 / f) ** 0.25 * m.uniform(0.7, 1.3)))
+            low = low / np.sqrt((low[:SR // 4] ** 2).mean()) * np.minimum(1, t / 0.004); bend = W['bend'] * (3.2 + 5.5 * hard) * low; x = np.zeros(n, complex)
+            bend *= 1 - W['swell'] * np.exp(-t / 0.07); bend *= np.exp(t / 1.5 * 0.9); edges = np.geomspace(2.2 * W['floor'], W['top'], 26 + 1)          # the second factor makes the bending outlast the thump. Without it the tones come out bare at the end, and whistle
+            for lo, hi in zip(edges[:-1], edges[1:]): f = m.uniform(lo, hi); x += min(1, f / 3000) ** 0.4 * m.uniform(0.6, 1) * np.exp(1j * (2 * np.pi * f * t + bend * (f / 3000) ** 0.5 + q.uniform(0, 6.28))) * np.exp(-t / (1.0 / (1 + f / 9000)))
+            x *= (5 / 26) ** 0.5
+            pair.append(x * np.minimum(1, t / 0.0015))
+        y = sum((1 - 0.8) * 0.5 * np.stack([x.real, x.imag], 1) + 0.8 * _resonators(x * 0.3, m.integers(W['short'], W['long'], 12), 0.92, 0.10 + 0.05 * bus) for bus, x in enumerate(pair))
+        y = np.stack([lp(pk(pk(hp(hp(y[:, c], W['floor']), 0.8 * W['floor']), 3000, 0.7, -5.0), 9500, 0.6, W['shine']), 15000) for c in (0, 1)], 1); y *= (1 + W['stick'] * np.exp(-t / 0.05))[:, None]; _WASH[key] = y / np.abs(y).max()
+    y = _WASH[key].mean(1); return vel * fade_out(y / np.abs(y).max(), 500)
 def live_snare(vel, r):
     """a deep wooden snare: the skin's modes, then the wires, which rattle longer the harder it is hit"""
     n = int(0.6 * SR); t = np.arange(n) / SR; x = np.zeros(n)
@@ -294,3 +327,14 @@ def strings_note(p, dur, bright, seed):
         out[:, 0] += np.cos((pan + 1) * np.pi / 4) * x; out[:, 1] += np.sin((pan + 1) * np.pi / 4) * x
     return fade_both(out, 40)
 def fade_both(x, ms): k = int(ms * SR / 1000); x[-k:] *= np.linspace(1, 0, k)[:, None]; return x
+
+# ---------- an amp left on: its hum, and the howl when a guitar is held up to it ----------
+def amp_hum(n):
+    out = np.zeros((n, 2)); t = np.arange(n) / SR; hum = sum(a * np.sin(2 * np.pi * 60 * k * t + k) for k, a in ((1, 0.5), (2, 1.0), (3, 0.35), (4, 0.4), (6, 0.2), (8, 0.1)))
+    for c in (0, 1): r = np.random.default_rng([101, c]); out[:, c] = 0.5 * hum + 0.8 * lp(hp(r.normal(0, 1, n), 700), 5200)
+    return out / np.sqrt((out ** 2).mean())
+def feedback_note(p, dur, vel, r):
+    """a string kept ringing by its own amp: it swells from nothing, and the octave above slowly takes over from the note"""
+    f = 440.0 * 2 ** ((p - 69) / 12); n = int((dur + 3.0) * SR); t = np.arange(n) / SR; cents = 7 * np.sin(2 * np.pi * 4.3 * t + r.uniform(0, 6.28)) * np.clip((t - 1) / 2, 0, 1) + 5 * wander(r, n, 0.8); ph = 2 * np.pi * np.cumsum(f * 2 ** (cents / 1200)) / SR
+    turn = np.clip(t / (dur + 1.5), 0, 1); x = np.sin(ph) * (1 - 0.6 * turn) + 0.7 * turn * np.sin(2 * ph + 1) + 0.18 * np.sin(3 * ph); x = np.tanh(1.5 * x * (1 + 0.2 * wander(r, n, 1.5)))
+    return vel * lp(x, 4200) * np.sin(np.pi / 2 * np.minimum(1, t / 1.8)) ** 2 * np.where(t < dur, 1.0, np.cos(np.pi / 2 * ((t - dur) / 3.0).clip(0, 1)) ** 2)
