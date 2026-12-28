@@ -1,0 +1,7 @@
+length 284.8 s (4:44); peak -1.52 dBFS; samples at full scale 0
+Summary: Integrated loudness: I: -18.2 LUFS Threshold: -28.3 LUFS Loudness range: LRA: 6.4 LU Threshold: -38.3 LUFS LRA low: -22.9 LUFS LRA high: -16.5 LUFS True peak: Peak: -1.5 dBFS
+largest sample-to-sample step 0.241 of full scale at 143.51 s; steps above 0.3: 0
+the tune read back from the file (first time through, lead comb alone; it is tuned about 7 cents sharp on purpose):
+   D4 +4, D4 +4, E4 +9, F#4 +7, A4 +6, A4 +6, F#4 +7, B3 +7, B3 +10, C#4 +7, D4 +14, F#4 +7, F#4 +7, D4 +4, G4 +7, G4 +7, A4 +6, B4 +6, D5 +6, D5 +6, B4 +6, C#5 +5, A4 +6, E4 +9, A4 +6, A4 +6, E4 +9, F#4 +7, D4 +4, F#4 +7, A4 +6, G4 +7, F#4 +8, D4 +4, E4 +9, F#4 +7, D4 +4, B3 +7, D4 +4, F#4 +7, E4 +9, D4 +4, B3 +7, C#4 +5, D4 +18, B4 +6, G4 +9, B4 +6, D5 +6
+tempo 98.0 BPM; bar 1 at 3.30 s; last bar starts 275.14 s and takes 3.80 s (a steady bar takes 2.45); last chord 278.93 s
+combs: lead +7, follower -6, chords -10, bass -2 cents (each tine a further 2 cents either way)

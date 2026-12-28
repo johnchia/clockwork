@@ -1,0 +1,27 @@
+master trim -4.5 dB; sample peak -1.52 dBFS; samples at full scale: 0
+Summary: Integrated loudness: I: -18.2 LUFS Threshold: -28.3 LUFS Loudness range: LRA: 6.4 LU Threshold: -38.3 LUFS LRA low: -22.9 LUFS LRA high: -16.5 LUFS True peak: Peak: -1.5 dBFS
+short-term loudness (A-weighted, 50 ms windows; 95th percentile of sounding windows) in bars 89-96, everything playing:
+  lead     -26.8
+  chords   -37.1
+  pad      -31.1   peak  -14.8  rms  -25.4
+  bass     -39.2   peak  -20.3  rms  -26.6
+  kick     -31.8   peak   -7.3  rms  -23.9
+  snare    -25.3   peak   -8.5  rms  -36.5
+  hats     -32.2   peak  -13.2  rms  -41.8
+  kitbus   -29.5   peak   -6.4  rms  -23.9
+by section: master rms and peak, dBFS
+  1-8 red alone             -24.7   -8.2
+  9-16 + kit                -19.2   -2.7
+  17-24 blue has the tune   -20.0   -4.0
+  25-40 tune turned over    -18.9   -1.5
+  41-48 first tune          -18.8   -3.2
+  49-64 second tune         -18.9   -3.1
+  65-72 red out             -21.5   -5.6
+  73-80 first tune, all     -18.9   -3.0
+  81-88 two boxes alone     -24.6   -5.1
+  89-96 all                 -18.9   -3.4
+  97-104 thinning           -19.9   -3.6
+  105-112 red alone         -25.1   -7.9
+octave bands, bars 89-96:   31    63   125   250   500    1k    2k    4k    8k   16k
+                         -29.2  -0.4  -0.4   0.0  -1.4 -12.2 -17.4 -16.6 -16.0 -31.2
+left -20.4 dB, right -19.9 dB
