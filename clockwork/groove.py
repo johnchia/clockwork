@@ -5,7 +5,8 @@ from . import piece
 TICK_WHEEL = ((0, 3, 4, 7, 8, 11, 12, 15), (0, 1, 4, 7, 8, 9, 12, 15), (0, 3, 4, 5, 8, 11, 12, 13))
 GHOST_WHEEL = ((7, 10), (3, 15), (7, 9), (6, 11), (15,))
 #  what plays at each level of the layout (piece.drum_pattern), and how strongly
-LEVEL = {'start': dict(kick=0.95, tick=0.38),
+LEVEL = {'ticks': dict(tick=0.4),
+         'start': dict(kick=0.95, tick=0.38),
          'clap': dict(kick=0.95, tick=0.42, clap=0.8, open=0.42),
          'full': dict(kick=0.95, tick=0.45, clap=0.85, open=0.5, ghost=0.2)}
 FILL_EVERY = 8                         # the last bar of every eight ends with the snare tapping out the tune's hop, and the kick steps aside for it
@@ -29,4 +30,6 @@ def drum_events():
             if 'ghost' in L and not (fill and s > 7): put(b, s, 'snare', L['ghost'])
         if fill:
             for s, a in ((8, 0.3), (10, 0.22), (11, 0.28), (14, 0.45)): put(b, s, 'snare', a)
+    for b in piece.CRASH_AT: put(b, 0, 'crash', 0.7)
+    for b in piece.SWELL_INTO: put(b, 0, 'swell', 0.8)
     return sorted(ev)

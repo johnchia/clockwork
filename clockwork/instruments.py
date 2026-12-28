@@ -4,7 +4,7 @@ from .dsp import SR, env, fade_in, fade_out, hp, lp, bp, conv, a_rms
 rng = np.random.default_rng(11)          # one shared stream, also used by render.py for timing and level: adding or removing a draw shifts everything after it
 
 # ---------- glockenspiel: steel bars struck with hard mallets, in a shallow wooden case ----------
-TUNING = dict(lead=+7.0, follow=-6.0, chords=-10.0)       # cents: no two sets of bars agree, and none sits on concert pitch
+TUNING = dict(lead=+3.0, follow=-3.0, chords=0.0)       # cents: the two sets of bars are a hair apart, around the Rhodes
 RING = dict(lead=2.4, follow=2.6, chords=2.0)             # seconds to -60 dB at C6
 SOUNDS_UP = 12                                            # semitones above the written note: like the real instrument, it sounds higher than it is written
 WOBBLE = {(l, p): rng.normal(0, 2.0) for l in TUNING for p in range(30, 100)}       # cents, fixed per bar
@@ -147,6 +147,9 @@ def hat(vel, r):                                     # a tick; its colour and le
     x = lp(lp(metal(SR)[a:a + n], c), c) * np.exp(-t / e)
     x *= HAT_LEVEL / np.sqrt(np.sqrt((x ** 2).mean() * 0.02 / e) * np.abs(x).max()) * 10 ** (r.normal(0, 0.7) / 20); return fade_out(fade_in(x, 0.3) * vel, 10)
 HAT_LEVEL = 0.11                                     # each tick is levelled halfway between its loudness and its peak, so none sticks out
+def crash(vel, r):                                   # a soft cymbal, washing away over two bars
+    n = int(3.2 * SR); t = np.arange(n) / SR; nz = np.random.default_rng([61, int(r.integers(1000))]).normal(0, 1, n)
+    x = 0.6 * hp(lp(nz, 9000), 2500) + 1.2 * np.tile(metal(SR), 4)[:n]; x = x * (0.7 * np.exp(-t / 0.75) + 0.3 * np.exp(-t / 0.08)); return vel * fade_out(fade_in(x / np.abs(x).max(), 3), 400)
 def open_hat(vel, r):                                # the hiss between the beats
     n = int(0.24 * SR); t = np.arange(n) / SR; a = int(r.integers(SR - n)); c = 9000 * 2 ** r.uniform(-0.15, 0.15)
     x = lp(metal(SR)[a:a + n], c) * np.exp(-t / (0.085 * r.uniform(0.9, 1.1))); x /= np.sqrt((x ** 2).mean()); return vel * 0.12 * fade_out(fade_in(x, 1.0), 40)

@@ -9,8 +9,8 @@ from .dsp import SR, a_weight, db, hp, lp, lufs, pk999
 def load(): return {k: v.astype(np.float64) for k, v in np.load(BUILD / 'stems.npz').items()}
 KIT_DRIVE = 0.566     # move this down by as many dB as the kit goes up (and the reverse), to keep the same amount of saturation
 WET = 0.0             # dB: the whole room up or down; where things stand and how much room each one gets is in room.py
-FADERS = dict(bells=-17.0, organ=-12.1, pedal=-17.0, bass=-5.0, keys=-10.0, stabs=-12.5, kick=-3.0, snare=-9.0, clap=-7.0, hats=-9.0, openhat=-8.5)     # target peak of each group, dBFS before the trim
-BELLS = ('lead', 'follow', 'chords'); KIT = ('kick', 'snare', 'clap', 'hats', 'openhat'); HELD = ('bells', 'organ', 'pedal', 'bass', 'keys', 'stabs')
+FADERS = dict(bells=-15.0, organ=-12.1, pedal=-17.0, bass=-5.0, keys=-8.5, stabs=-12.5, kick=-3.0, snare=-9.0, clap=-7.0, hats=-9.0, openhat=-8.5, cymbal=-12.0)     # target peak of each group, dBFS before the trim
+BELLS = ('lead', 'follow', 'chords'); KIT = ('kick', 'snare', 'clap', 'hats', 'openhat', 'cymbal'); HELD = ('bells', 'organ', 'pedal', 'bass', 'keys', 'stabs')
 ECHO = dict(lead=-7.0, follow=-7.0, stabs=-11.0, keys=-15.0); ECHO_BACK = 0.42      # dB of each part sent to the echo, and how much of each repeat comes round again
 def aw_st(x, w=0.05):
     N = 1 << int(np.ceil(np.log2(len(x)))); X = np.fft.rfft(x, N); f = np.fft.rfftfreq(N, 1 / SR); y = np.fft.irfft(X * a_weight(f), N)[:len(x)]
@@ -54,6 +54,7 @@ if __name__ == '__main__':
     a, b = next((a, b) for nm, a, b in SECTIONS if nm == FULLEST); sl = sec(a, b)
     print('levels in bars %d-%d: A-weighted (50 ms windows, 95th percentile of sounding windows), peak, rms' % (a, b))
     for k in [k for k in BELLS if k in s] + [k for k in groups if k != 'bells']:
+        if np.abs((s if k in BELLS else groups)[k][sl]).max() < 1e-4: continue          # silent here
         x = (s[k][sl] * g['bells'] if k in BELLS else groups[k][sl]) * trim; v = aw_st(x.mean(1)); print('  %-8s %6.1f %6.1f %6.1f' % (k, db(np.percentile(v[v > 1e-5], 95)), db(np.abs(x).max()), rms(x)))
     print('by section: master rms and peak, dBFS')
     for nm, a, b in SECTIONS: x = m[sec(a, b)]; print('  %3d-%-3d %-24s %6.1f %6.1f' % (a, b, nm, rms(x), db(np.abs(x).max())))

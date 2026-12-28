@@ -12,10 +12,9 @@ dx = np.abs(np.diff(x, axis=0)).max(1); print('largest sample-to-sample step %.3
 ev = np.load(BUILD / 'bell_events.npy'); mono = x.mean(1)
 def pitch_at(t, lo, hi):
     seg = mono[int(t * SR) + 300:int(t * SR) + 300 + 4096] * np.hanning(4096); X = np.abs(np.fft.rfft(seg, 1 << 17)); f = np.fft.rfftfreq(1 << 17, 1 / SR); m = (f > lo) & (f < hi); return f[m][X[m].argmax()]
-print('the tune read back from the file (first time through, red bells alone; it is tuned about 7 cents sharp on purpose):')
+print('the song read back from the file, where the bells play it alone in the breakdown (tuned 3 cents sharp on purpose):')
 row = []
-for t, l, p, g in [e for e in ev if e[1] == 0][:49]:
-    f0 = 440 * 2 ** ((p - 69) / 12); f = pitch_at(t, f0 * 0.93, f0 * 1.07); row.append('%s %+.0f' % (name(int(p)), 1200 * np.log2(f / f0)))
+for t, l, p, g in [e for e in ev if e[1] == 0][:29]:
+    f0 = 440 * 2 ** ((p - 69) / 12); f = pitch_at(t, f0 * 0.95, f0 * 1.05); row.append('%s %+.0f' % (name(int(p)), 1200 * np.log2(f / f0)))
 print('   ' + ', '.join(row))
-bt = np.load(BUILD / 'bar_times.npy'); print('tempo %.1f BPM; bar 1 at %.2f s; last bar starts %.2f s and takes %.2f s (a steady bar takes %.2f); last chord %.2f s' % (240 / (bt[1] - bt[0]), bt[0], bt[-2], bt[-1] - bt[-2], bt[1] - bt[0], bt[-1]))
-print('bells: lead +7, follower -6, chords -10 cents (each bar a further 2 cents either way)')
+bt = np.load(BUILD / 'bar_times.npy'); print('tempo %.1f BPM; bar 1 at %.2f s; last chord %.2f s' % (240 / (bt[1] - bt[0]), bt[0], bt[-1]))
