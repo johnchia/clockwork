@@ -1,9 +1,9 @@
 # Turns the notes (piece.py) and drum patterns (groove.py) into one sound file per part, using instruments.py.
 import numpy as np
 from . import BUILD, piece as Z
-from .dsp import SR, db, fade_out
+from .dsp import SR, a_rms, db, fade_out
 from .groove import drum_events
-from .instruments import SOUNDS_UP, TUNING, bass_note, bell_level, bell_take, clap, hat, kick, open_hat, organ_note, pedal_note, rng, snare
+from .instruments import SOUNDS_UP, TUNING, bass_note, bell_level, bell_take, clap, hat, keys_note, kick, open_hat, organ_note, pedal_note, rng, snare, stab_note
 BPM = 120.0; S16 = 60.0 / BPM / 4; NB = Z.NBARS; LEAD_IN = 0.3      # LEAD_IN: seconds before bar 1
 LAYER_DB = dict(lead=-3.0, follow=-7.2, chords=-13.0)              # the bell chords are only the attack on top of the organ
 BASS_TILT, TOP_TILT = 2.5, 1.0                                     # dB per octave softer below A4 and above A5
@@ -47,7 +47,7 @@ def bell_events():
 def render_bells(events, n):
     out = {l: np.zeros((n, 2)) for l in TUNING}
     if not events: return out
-    ref = np.median([bell_level('lead', p) for p in set(e[2] for e in events if e[1] == 'lead')])
+    ref = np.median([bell_level('lead', p) for p in set(e[2] for e in events if e[1] == 'lead') or set(e[2] for e in events)])
     idx = {}
     for i, e in enumerate(events): idx.setdefault((e[1], e[2]), []).append(i)
     for (layer, p), ii in idx.items():
@@ -113,11 +113,33 @@ def render_bass(n):
             pos += d
     return np.stack([out, out], 1)
 
+# ---------- Rhodes and stabs ----------
+def render_keys(n):
+    out = np.zeros(n); level = {}
+    for b in range(1, NB + 1):
+        pos = 0
+        for p, d in Z.keys_bar(b) or ():
+            if p is not None:
+                r = np.random.default_rng([47, b, pos]); vel = (0.75 if pos % 4 == 0 else 0.62 if pos % 2 == 0 else 0.5) * r.uniform(0.9, 1.1)
+                if p not in level: level[p] = a_rms(np.r_[keys_note(p, 0.25, 0.65, np.random.default_rng(0))[:int(0.25 * SR)], np.zeros(SR)])      # so the tune is even from note to note
+                y = keys_note(p, (tt(b, pos + d) - tt(b, pos)) * 0.97, vel, r) / level[p] * 0.1; a = int((tt(b, pos) + r.normal(0, 0.002)) * SR); y = y[:n - a]; out[a:a + len(y)] += y
+            pos += d
+    sway = 0.16 * np.sin(2 * np.pi / (4 * S16) * np.arange(n) / SR)      # the gentle left-right tremolo of a stage piano, in time: once a beat
+    return np.stack([out * np.sqrt((1 + sway) / 2), out * np.sqrt((1 - sway) / 2)], 1)
+def render_stabs(n):
+    out = np.zeros((n, 2))
+    for b in range(1, NB + 1):
+        chord, rhythm = Z.stab_bar(b) or ((), ())
+        for pos, d in rhythm:
+            for p in chord:
+                y = stab_note(p, (tt(b, pos + d) - tt(b, pos)) * 0.8, Z.stab_bright(b), np.random.default_rng([53, b, pos, p])); a = int(tt(b, pos) * SR); y = y[:n - a]; out[a:a + len(y)] += y * (1.0 if d > 1 else 0.75)
+    return out
+
 if __name__ == '__main__':
     n = int((tt(NB + 1, 0) + 4.0) * SR); ev = bell_events(); bells = render_bells(ev, n)
     dev = drum_events(); dr = render_drums(dev, n); organ, pedal = render_held(n)
-    bass = render_bass(n) * pump(n, dev, 7.0)[:, None]
-    stems = {k: v for k, v in dict(organ=organ, pedal=pedal, bass=bass, **bells, **dr).items() if v.any()}          # parts that never play are left out
+    bass = render_bass(n) * pump(n, dev, 7.0)[:, None]; stabs = render_stabs(n) * pump(n, dev, 4.0, 0.25)[:, None]; keys = render_keys(n)
+    stems = {k: v for k, v in dict(organ=organ, pedal=pedal, bass=bass, stabs=stabs, keys=keys, **bells, **dr).items() if v.any()}          # parts that never play are left out
     np.savez(BUILD / 'stems.npz', **{k: v.astype(np.float32) for k, v in stems.items()})
     L = list(TUNING); np.save(BUILD / 'bell_events.npy', np.array([(t, L.index(l), p, g) for t, l, p, g, _ in ev]))
     np.save(BUILD / 'bar_times.npy', np.array([tt(b, 0) for b in range(1, NB + 2)]))

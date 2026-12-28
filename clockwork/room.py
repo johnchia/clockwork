@@ -19,6 +19,9 @@ PLACES = dict(
     pedal=   ((4.5, 10.0, 1.5),       -18.0, -18.0),
     clap=    ((4.6, 6.0, 1.1),        -11.0, -11.0),
     openhat= ((4.2, 6.0, 1.0),        -16.0, -18.0),
+    keys=    ((3.9, 4.4, 0.9),        -17.0, -14.0),      # the Rhodes: close, just left of the middle
+    stabsL=  ((2.2, 8.5, 1.8),        -11.0, -10.0),      # the stabs: wide, behind the kit
+    stabsR=  ((6.8, 8.5, 1.8),        -11.0, -10.0),
     bass=    ((4.5, 6.0, 0.6),        -30.0, -40.0))      # next to nothing: low notes stay clean
 def early(place, bounces=3):
     """-> stereo impulse response of the reflections only, timed from the direct sound's arrival, at unit energy"""

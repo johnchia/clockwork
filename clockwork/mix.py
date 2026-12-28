@@ -4,15 +4,25 @@ import wave
 import numpy as np
 from . import BUILD, room
 from .piece import FULLEST, SECTIONS
-from .dsp import SR, a_weight, db, hp, lufs, pk999
+from .render import S16
+from .dsp import SR, a_weight, db, hp, lp, lufs, pk999
 def load(): return {k: v.astype(np.float64) for k, v in np.load(BUILD / 'stems.npz').items()}
 KIT_DRIVE = 0.566     # move this down by as many dB as the kit goes up (and the reverse), to keep the same amount of saturation
 WET = 0.0             # dB: the whole room up or down; where things stand and how much room each one gets is in room.py
-FADERS = dict(bells=-13.0, organ=-12.1, pedal=-17.0, bass=-5.0, kick=-3.0, snare=-9.0, clap=-7.0, hats=-9.0, openhat=-8.5)     # target peak of each group, dBFS before the trim
-BELLS = ('lead', 'follow', 'chords'); KIT = ('kick', 'snare', 'clap', 'hats', 'openhat'); HELD = ('bells', 'organ', 'pedal', 'bass')
+FADERS = dict(bells=-17.0, organ=-12.1, pedal=-17.0, bass=-5.0, keys=-10.0, stabs=-12.5, kick=-3.0, snare=-9.0, clap=-7.0, hats=-9.0, openhat=-8.5)     # target peak of each group, dBFS before the trim
+BELLS = ('lead', 'follow', 'chords'); KIT = ('kick', 'snare', 'clap', 'hats', 'openhat'); HELD = ('bells', 'organ', 'pedal', 'bass', 'keys', 'stabs')
+ECHO = dict(lead=-7.0, follow=-7.0, stabs=-11.0, keys=-15.0); ECHO_BACK = 0.42      # dB of each part sent to the echo, and how much of each repeat comes round again
 def aw_st(x, w=0.05):
     N = 1 << int(np.ceil(np.log2(len(x)))); X = np.fft.rfft(x, N); f = np.fft.rfftfreq(N, 1 / SR); y = np.fft.irfft(X * a_weight(f), N)[:len(x)]
     k = int(w * SR); y = y[:len(y) // k * k].reshape(-1, k); return np.sqrt((y ** 2).mean(1))
+def echo(x):
+    """repeats three sixteenths apart, crossing from side to side, each one duller than the last"""
+    step = int(round(3 * S16 * SR)); out = np.zeros((len(x), 2)); y = hp(lp(x, 3500), 350)
+    for i in range(1, 8):
+        a = i * step
+        if a >= len(x): break
+        c = i % 2; out[a:, c] += 0.92 * y[:len(x) - a]; out[a:, 1 - c] += 0.39 * y[:len(x) - a]; y = lp(y, 3500) * ECHO_BACK
+    return out
 def mix(out=BUILD / 'mix.wav', peak_db=-1.5):
     s = load(); g = {}
     groups = {k: x for k, x in s.items() if k not in BELLS}
@@ -23,7 +33,10 @@ def mix(out=BUILD / 'mix.wav', peak_db=-1.5):
     groups['kitbus'] = np.tanh(KIT_DRIVE * kit) / KIT_DRIVE                         # soft saturation: rounds the tallest hits by a dB or two, no hard clipping
     dry = sum(v for k, v in groups.items() if k not in KIT)
     parts = {k: (s[k] * g['bells']).mean(1) for k in BELLS if k in s} | {k: x.mean(1) for k, x in groups.items() if k not in ('bells', 'organ', 'kitbus')}
-    if 'organ' in groups: parts |= {'organL': groups['organ'][:, 0] * 0.707, 'organR': groups['organ'][:, 1] * 0.707}
+    for k in ('organ', 'stabs'):          # wide parts stand in two places
+        if k in groups: parts.pop(k, None); parts |= {k + 'L': groups[k][:, 0] * 0.707, k + 'R': groups[k][:, 1] * 0.707}
+    sent = sum(((s[k] * g['bells'] if k in BELLS else groups[k]).mean(1) * 10 ** (v / 20) for k, v in ECHO.items() if k in s), np.zeros(len(dry)))
+    groups['echo'] = echo(sent); dry = dry + groups['echo']
     late = room.tail(); wet = np.zeros_like(dry)
     for k, x in parts.items(): room.add_room(wet, x, room.response(k, late, WET))
     m = dry + wet; m = np.stack([hp(m[:, c], 28) for c in (0, 1)], 1)

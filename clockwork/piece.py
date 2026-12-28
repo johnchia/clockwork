@@ -38,26 +38,37 @@ CHORDS_B = [[midi(n) for n in CH[c].split()] for c in ('Bm', 'G', 'D', 'A')]
 PEDAL_A = [midi(n) for n in ('d2', 'b2', 'g2', 'a2')]          # the root of each chord, held under it
 PEDAL_B = [midi(n) for n in ('b2', 'g2', 'd2', 'a2')]
 
+# The new chords: each a third below the old one, which makes the old chord its upper part. Voiced close together so they barely move.
+STABS_A = [[midi(n) for n in c.split()] for c in ('a3 c#4 d4 f#4', 'a3 b3 d4 f#4', 'g3 b3 d4 f#4', 'a3 c#4 e4 f#4')]      # B minor 9, G major 9, E minor 9, F sharp minor 7
+STAB_A9 = [midi(n) for n in ('g3', 'b3', 'c#4', 'e4')]              # A9, in place of F sharp minor 7 where the tune has a G
+STAB_RHYTHM = (((2, 2), (9, 1), (14, 2)), ((2, 2), (7, 1), (10, 2)))
 # The bass, under B minor 9, G major 7, E minor 9, F sharp minor 7: it leaves the beats to the kick and answers in between.
 BASS = [parse(b) for b in ('r- b1- | r b1 r f#1 | r- b1- | r a1 b1-', 'r- g1- | r g1 r d2 | r- g1- | r f#1 g1-',
                            'r- e1- | r e1 r b1 | r- e1- | r d2 e2-', 'r- f#1- | r f#1 r c#2 | r- f#1- | r- a1 a#1',
                            'r- b1- | r b1 r f#1 | r- b1- | r a1 b1-', 'r- g1- | r g1 r d2 | r- g1- | r f#1 g1-',
-                           'r- e1- | r e1 r b1 | r- e1- | r d2 e2-', 'r- f#1- | r f#1 r c#2 | e2- c#2- | a1- a#1-')]      # the eighth bar walks up into the next round
+                           'r- e1- | r e1 r b1 | r- e1- | r d2 e2-', 'r- a1- | r a1 r e2 | g2- e2- | a1- a#1-')]      # the eighth bar walks up into the next round
+BASS_A9 = parse('r- a1- | r a1 r e2 | r- a1- | r- a1 a#1')
 
 # ---------- who plays when. b = bar number from 1; None = the part rests ----------
-# DEEP HOUSE, STEP 1: a 16-bar loop of the groove. The full layout follows once the loops are approved.
+# DEEP HOUSE, STEP 2: a 16-bar loop with the Rhodes, stabs and glockenspiel. The full layout follows once this is approved.
 NBARS = 16
 ENDING = False                                                              # whether the last chord is rolled after the final bar
-def lead_bar(b): return None
-def follow_bar(b): return None
+def keys_bar(b): return chrom(TUNE_A[(b - 1) % 8], -12)                     # Rhodes: the red tune
+def lead_bar(b): return None                                                # glockenspiel, lower part
+def follow_bar(b): return TUNE_A[(b - 5) % 8] if b >= 9 else None           # glockenspiel, upper part: the tune four bars behind the Rhodes
 def chord_bar(b): return None
 def pedal_bar(b): return None
-def bass_bar(b): return BASS[(b - 1) % 8] if b >= 9 else None
+def on_a9(b): return b % 8 == 0 or (b % 4 == 0 and follow_bar(b) is not None)      # the bars where the tune, or the tune four bars behind, has its G
+def stab_bar(b):
+    """-> (chord, its rhythm: (sixteenth, length) pairs)"""
+    return STAB_A9 if on_a9(b) else STABS_A[(b - 1) % 4], STAB_RHYTHM[(b - 1) % 2]
+def stab_bright(b): return 500.0 * (1500.0 / 500.0) ** min(1, (b - 1) / 12)  # Hz: the filter opens over the first twelve bars
+def bass_bar(b): return BASS_A9 if on_a9(b) and b % 8 else BASS[(b - 1) % 8]
 def drum_pattern(b):
     """which level of the kit plays (a key into groove.LEVEL; 0 = none)"""
-    return 'start' if b <= 4 else 'clap' if b <= 8 else 'full'
-SECTIONS = (('kick and hats', 1, 4), ('clap', 5, 8), ('bass', 9, 16))      # name, first bar, last bar; the last-named fullest one is where levels are read
-FULLEST = 'bass'
+    return 'clap' if b <= 2 else 'full'
+SECTIONS = (('Rhodes', 1, 8), ('+ glockenspiel', 9, 16))                    # name, first bar, last bar
+FULLEST = '+ glockenspiel'                                                  # the section where levels are read
 
 if __name__ == '__main__':
     import io, contextlib
