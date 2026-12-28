@@ -1,6 +1,6 @@
-length 282.3 s (4:42); peak -1.51 dBFS; samples at full scale 0
-Summary: Integrated loudness: I: -17.6 LUFS Threshold: -27.7 LUFS Loudness range: LRA: 8.4 LU Threshold: -37.7 LUFS LRA low: -24.2 LUFS LRA high: -15.8 LUFS True peak: Peak: -1.5 dBFS
-largest sample-to-sample step 0.304 of full scale at 189.49 s; steps above 0.3: 1
+length 282.3 s (4:42); peak -1.50 dBFS; samples at full scale 0
+Summary: Integrated loudness: I: -17.4 LUFS Threshold: -27.5 LUFS Loudness range: LRA: 8.1 LU Threshold: -37.5 LUFS LRA low: -23.7 LUFS LRA high: -15.6 LUFS True peak: Peak: -1.5 dBFS
+largest sample-to-sample step 0.319 of full scale at 189.49 s; steps above 0.3: 2
 the tune read back from the file (first time through, red bells alone; it is tuned about 7 cents sharp on purpose):
    D5 +6, D5 +6, E5 +2, F#5 +9, A5 +9, A5 +8, F#5 +9, B4 +6, B4 +7, C#5 +5, D5 +6, F#5 +9, F#5 +8, D5 +6, G5 +6, G5 +7, A5 +9, B5 +9, D6 +9, D6 +8, B5 +9, C#6 +5, A5 +9, E5 +2, A5 +9, A5 +9, E5 +2, F#5 +9, D5 +6, F#5 +9, A5 +9, G5 +6, F#5 +9, D5 +6, E5 +2, F#5 +9, D5 +6, B4 +6, D5 +6, F#5 +9, E5 +2, D5 +6, B4 +6, C#5 +5, D5 +6, B5 +9, G5 +6, B5 +9, D6 +9
 tempo 98.0 BPM; bar 1 at 0.30 s; last bar starts 272.14 s and takes 3.80 s (a steady bar takes 2.45); last chord 275.93 s

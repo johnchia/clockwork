@@ -3,7 +3,7 @@ import numpy as np
 from . import BUILD, piece as Z
 from .dsp import SR, db, fade_out
 from .groove import drum_events
-from .instruments import SOUNDS_UP, TUNING, bell_level, bell_take, hat, kick, knock, pad_note, pedal_note, rng, snare
+from .instruments import SOUNDS_UP, TUNING, bell_level, bell_take, hat, kick, knock, organ_note, pedal_note, rng, snare
 BPM = 98.0; S16 = 60.0 / BPM / 4; NB = Z.NBARS; LEAD_IN = 0.3      # LEAD_IN: seconds before bar 1
 LAYER_DB = dict(lead=-3.0, follow=-7.2, chords=-13.0)              # the bell chords are only the attack on top of the organ
 BASS_TILT, TOP_TILT = 2.5, 1.0                                     # dB per octave softer below A4 and above A5
@@ -63,26 +63,27 @@ def render_bells(events, n):
     return out
 
 # ---------- held sounds ----------
-def pad_fc(b): return 1400.0 if (57 <= b <= 64 or 89 <= b <= 96) else 1000.0      # the pad's filter opens a little where everything plays
+def organ_bright(b): return 1400.0 if (57 <= b <= 64 or 89 <= b <= 96) else 1000.0      # the organ opens a little where everything plays
+EARLY = 0.025      # seconds: pipes take a moment to speak, so the organ is played this much ahead to sound on the beat
 def render_held(n):
-    pad = np.zeros((n, 2)); pedal = np.zeros((n, 2))
+    organ = np.zeros((n, 2)); pedal = np.zeros((n, 2))
     for b in range(1, NB + 1):
         ch = Z.chord_bar(b)
         if ch:
-            g = 10 ** (ramp(FADER['chords'], b + 0.5) / 20); a = int(tt(b, 0) * SR); dur = tt(b + 1, 0) - tt(b, 0) - 0.05
+            g = 10 ** (ramp(FADER['chords'], b + 0.5) / 20); a = int((tt(b, 0) - EARLY) * SR); dur = tt(b + 1, 0) - tt(b, 0) - 0.05
             pd = Z.pedal_bar(b)
             for p in ch + ([pd[0][0] + 12] if pd else []):          # with the pedal, the chord also gets its root an octave above the pedal note
-                y = pad_note(440.0 * 2 ** ((p - 69 + TUNING['chords'] / 100) / 12), dur, pad_fc(b)) * g * (0.6 if p not in ch else 1.0); y = y[:n - a]; pad[a:a + len(y)] += y
+                y = organ_note(p, dur, TUNING['chords'], organ_bright(b), b) * g * (0.6 if p not in ch else 1.0); y = y[:n - a]; organ[a:a + len(y)] += y
         bb = Z.pedal_bar(b)
         if bb:
             pos = 0
             for p, d in bb:
                 if p is not None:
-                    a = int(tt(b, pos) * SR); dur = tt(b, pos + d) - tt(b, pos) - 0.03
-                    y = pedal_note(440.0 * 2 ** ((p - 69 + TUNING['chords'] / 100) / 12), dur + 0.03) * 10 ** (ramp(FADER['pedal'], b + pos / 16) / 20); y = y[:n - a]
+                    a = int((tt(b, pos) - EARLY) * SR); dur = tt(b, pos + d) - tt(b, pos) - 0.03
+                    y = pedal_note(p, dur + 0.03, TUNING['chords'], 16 * b + pos) * 10 ** (ramp(FADER['pedal'], b + pos / 16) / 20); y = y[:n - a]
                     pedal[a:a + len(y), 0] += y; pedal[a:a + len(y), 1] += y
                 pos += d
-    return pad, pedal
+    return organ, pedal
 
 def render_drums(events, n):
     """events: (sixteenths, voice, strength)"""
@@ -99,8 +100,8 @@ def render_drums(events, n):
 if __name__ == '__main__':
     ev = bell_events(); n = int((ev[-1][0] + 5.5) * SR); bells = render_bells(ev, n)
     dev = drum_events(); dr = render_drums(dev, n)
-    pad, pedal = render_held(n)
-    stems = dict(pad=pad, pedal=pedal, **bells, **dr)
+    organ, pedal = render_held(n)
+    stems = dict(organ=organ, pedal=pedal, **bells, **dr)
     np.savez(BUILD / 'stems.npz', **{k: v.astype(np.float32) for k, v in stems.items()})
     L = list(TUNING); np.save(BUILD / 'bell_events.npy', np.array([(t, L.index(l), p, g) for t, l, p, g, _ in ev]))
     np.save(BUILD / 'bar_times.npy', np.array([tt(b, 0) for b in range(1, NB + 2)]))

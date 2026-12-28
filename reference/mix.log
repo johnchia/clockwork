@@ -1,27 +1,27 @@
-master trim -3.0 dB; sample peak -1.51 dBFS; samples at full scale: 0
-Summary: Integrated loudness: I: -17.6 LUFS Threshold: -27.7 LUFS Loudness range: LRA: 8.4 LU Threshold: -37.7 LUFS LRA low: -24.2 LUFS LRA high: -15.8 LUFS True peak: Peak: -1.5 dBFS
+master trim -2.5 dB; sample peak -1.50 dBFS; samples at full scale: 0
+Summary: Integrated loudness: I: -17.4 LUFS Threshold: -27.5 LUFS Loudness range: LRA: 8.1 LU Threshold: -37.5 LUFS LRA low: -23.7 LUFS LRA high: -15.6 LUFS True peak: Peak: -1.5 dBFS
 short-term loudness (A-weighted, 50 ms windows; 95th percentile of sounding windows) in bars 89-96, everything playing:
-  lead     -25.3
-  chords   -36.1
-  pad      -29.6   peak  -13.3  rms  -23.9
-  pedal    -37.7   peak  -18.8  rms  -25.1
-  kick     -30.3   peak   -5.9  rms  -22.5
-  snare    -23.8   peak   -7.0  rms  -35.1
-  hats     -30.8   peak  -11.7  rms  -40.3
-  kitbus   -28.0   peak   -4.9  rms  -22.4
+  lead     -24.8
+  chords   -35.6
+  organ    -29.1   peak  -12.5  rms  -24.4
+  pedal    -38.0   peak  -18.0  rms  -25.5
+  kick     -29.8   peak   -5.3  rms  -21.9
+  snare    -23.3   peak   -6.5  rms  -34.5
+  hats     -30.3   peak  -11.2  rms  -39.8
+  kitbus   -27.5   peak   -4.4  rms  -21.9
 by section: master rms and peak, dBFS
-  1-8 red alone             -27.2  -10.5
-  9-16 + kit                -18.5   -2.6
-  17-24 blue has the tune   -18.9   -3.0
-  25-40 tune turned over    -18.1   -1.5
-  41-48 first tune          -18.1   -2.8
-  49-64 second tune         -18.3   -2.6
-  65-72 red out             -20.6   -4.8
-  73-80 first tune, all     -18.2   -1.8
-  81-88 red alone           -26.7   -4.7
-  89-96 all                 -18.3   -2.5
-  97-104 thinning           -19.4   -3.0
-  105-112 red alone         -27.4   -9.2
+  1-8 red alone             -26.7  -10.0
+  9-16 + kit                -18.3   -1.5
+  17-24 blue has the tune   -18.8   -2.0
+  25-40 tune turned over    -18.0   -2.1
+  41-48 first tune          -17.8   -2.1
+  49-64 second tune         -18.1   -1.9
+  65-72 red out             -20.6   -3.5
+  73-80 first tune, all     -17.9   -2.0
+  81-88 red alone           -26.2   -4.2
+  89-96 all                 -18.1   -1.9
+  97-104 thinning           -19.1   -2.1
+  105-112 red alone         -26.9   -8.7
 octave bands, bars 89-96:   31    63   125   250   500    1k    2k    4k    8k   16k
-                         -28.7  -0.0   0.0  -3.5  -4.6  -4.9 -12.0 -15.0 -15.6 -30.8
-left -19.7 dB, right -19.5 dB
+                         -28.6   0.0  -0.4  -3.9  -4.7  -4.8 -11.9 -14.9 -15.5 -30.6
+left -19.5 dB, right -19.2 dB
