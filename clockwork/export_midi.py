@@ -1,10 +1,10 @@
 # The piece as a Standard MIDI File (format 1), written by hand: no MIDI library.
-# The piece was never MIDI: this is an export of the same notes that render.py turns into sound.
+# The piece was never MIDI: this is an export of the same notes that render.py turns into sound, shuffle included.
 import struct
 import numpy as np
 from . import BUILD, TITLE, piece as Z, render as Y
 from .groove import drum_events
-PPQ = 480; T = PPQ // 4; BAR = 16 * T; NB = Y.NB            # T = ticks per sixteenth
+PPQ = 480; T = PPQ // 4                                     # T = ticks per sixteenth
 def vlq(n):
     out = [n & 0x7F]; n >>= 7
     while n: out.append((n & 0x7F) | 0x80); n >>= 7
@@ -13,59 +13,35 @@ def track(name, events):                                    # events: (tick, ord
     events = sorted(events, key=lambda e: (e[0], e[1])); data = b'\x00\xff\x03' + vlq(len(name)) + name.encode(); last = 0
     for tick, _, msg in events: data += vlq(tick - last) + msg; last = tick
     data += b'\x00\xff\x2f\x00'; return b'MTrk' + struct.pack('>I', len(data)) + data
-def note(ev, ch, tick, dur, pitch, vel):
-    vel = int(np.clip(round(vel), 1, 127)); ev.append((tick, 1, bytes([0x90 | ch, pitch, vel]))); ev.append((tick + max(dur, 1), 0, bytes([0x80 | ch, pitch, 0])))
-def prog(ev, ch, p): ev.append((0, -1, bytes([0xC0 | ch, p])))
-def tick(b, pos): return int(round(((b - 1) * 16 + pos) * T))
-# tempo map: one tempo per sixteenth, taken from the same clock the audio used (steady 98 BPM, then slowing down in the last bar)
-tempo = [(0, -2, b'\xff\x58\x04\x04\x02\x18\x08')]; last = None
-for i in range(NB * 16):
-    us = int(round((Y.T16[i + 1] - Y.T16[i]) * 4e6))
-    if last is None or abs(us - last) > 50: tempo.append((i * T, -1, b'\xff\x51\x03' + struct.pack('>I', us)[1:])); last = us
-tempo.append((NB * BAR, -1, b'\xff\x51\x03' + struct.pack('>I', int(round(60e6 / Y.BPM)))[1:]))      # back to 98 for the last chord's ring
-counts = {}
-def bells(layer, ch, name, get):
-    ev = []; prog(ev, ch, 9); n = 0                          # GM 10, glockenspiel
-    for b in range(1, NB + 1):
-        bar = get(b)
-        if bar is None: continue
-        pos = 0
-        for p, d in bar:
-            if p is not None:
-                acc = 0.7 if pos % 4 == 0 else (0.0 if pos % 2 == 0 else -0.8)
-                note(ev, ch, tick(b, pos), d * T, p + Y.SOUNDS_UP, 96 + 4 * (acc + Y.ramp(Y.FADER[layer], b + pos / 16))); n += 1
-            pos += d
-    return name, ev, n
-tracks = []
-name, ev, n = bells('lead', 0, 'Red glockenspiel (lead)', Z.lead_bar)
-for k, p in enumerate((62, 66, 69, 74, 78, 81, 86)): note(ev, 0, NB * BAR + 45 * k, 2 * BAR + BAR // 2 - 45 * k, p + Y.SOUNDS_UP, 92); n += 1      # the last chord, rolled
-tracks.append((name, ev)); counts[name] = n
-name, ev, n = bells('follow', 1, 'Blue glockenspiel (solos)', Z.follow_bar); tracks.append((name, ev)); counts[name] = n
-ev = []; prog(ev, 2, 9); n = 0
-for b in range(1, NB + 1):
-    ch = Z.chord_bar(b)
-    if ch:
-        for pos, g in ((0, 0.0), (10, -4.0)):
-            for k, p in enumerate(ch): note(ev, 2, tick(b, pos) + 12 * k, (16 - pos) * T - 12 * k, p + Y.SOUNDS_UP, 80 + 4 * (g + Y.ramp(Y.FADER['chords'], b + pos / 16))); n += 1
-for k, p in enumerate((50, 57)): note(ev, 2, NB * BAR + 10 * k, 2 * BAR + BAR // 2 - 10 * k, p + Y.SOUNDS_UP, 100); n += 1
-tracks.append(('Struck chords (glockenspiel)', ev)); counts['Struck chords (glockenspiel)'] = n
-ev = []; prog(ev, 3, 19); n = 0; ev2 = []; prog(ev2, 4, 19); n2 = 0     # GM 20, church organ
-for b in range(1, NB + 1):
-    ch = Z.chord_bar(b); pd = Z.pedal_bar(b)
-    if ch:
-        for p in ch + ([pd[0][0] + 12] if pd else []): note(ev, 3, tick(b, 0), BAR - 10, p, (84 if p in ch else 64) + 3 * Y.ramp(Y.FADER['chords'], b + 0.5)); n += 1
-    if pd:
-        pos = 0
-        for p, d in pd:
-            if p is not None: note(ev2, 4, tick(b, pos), d * T - 6, p, 90 + 3 * Y.ramp(Y.FADER['pedal'], b + pos / 16)); n2 += 1
-            pos += d
-tracks.append(('Organ chords', ev)); counts['Organ chords'] = n; tracks.append(('Organ pedal', ev2)); counts['Organ pedal'] = n2
-# drums: the same events, with the same small changes of strength, placed on the grid
-GMD = {'kick': 36, 'snare': 38, 'ch': 42, 'far': 41}; ev = []; n = 0
-for g, v, vel in drum_events(): note(ev, 9, int(round(g * T)), 30, GMD[v], 20 + 107 * vel); n += 1
-tracks.append(('Drums (kick 36, snare 38, closed hat 42, far knock 41)', ev)); counts['Drums'] = n
-out = BUILD / 'score.mid'
-with open(out, 'wb') as f:
-    f.write(b'MThd' + struct.pack('>IHHH', 6, 1, len(tracks) + 1, PPQ) + track(TITLE, tempo))
-    for name, ev in tracks: f.write(track(name, ev))
-print(counts, '; tempo events', len(tempo) - 1)
+def at(b, pos): return int(round((Y.tt(b, pos) - Y.LEAD_IN) / Y.S16 * T))      # the shuffled position, in ticks
+class Part:
+    def __init__(self, name, ch, program=None): self.name, self.ch, self.n = name, ch, 0; self.ev = [] if program is None else [(0, -1, bytes([0xC0 | ch, program]))]
+    def note(self, start, end, pitch, vel):
+        v = int(np.clip(round(vel), 1, 127)); self.n += 1; self.ev += [(start, 1, bytes([0x90 | self.ch, pitch, v])), (max(end, start + 1), 0, bytes([0x80 | self.ch, pitch, 0]))]
+    def line(self, bar_of, vel, fader=None, up=0):
+        for b in range(1, Y.NB + 1):
+            pos = 0
+            for p, d in bar_of(b) or ():
+                if p is not None: self.note(at(b, pos), at(b, pos + d), p + up, vel + (4 if pos % 4 == 0 else 0) + (3 * Y.ramp(Y.FADER[fader], b) if fader else 0))
+                pos += d
+END = Y.NB + 1; keys = Part('Rhodes', 0, 4); song = Part('Glockenspiel (song)', 1, 9); answers = Part('Glockenspiel (answers)', 2, 9); organ = Part('Organ', 3, 16)
+pedal = Part('Organ pedal', 4, 16); stabs = Part('Chord stabs', 5, 16); bass = Part('Bass', 6, 38); drums = Part('Drums (kick 36, snare 38, clap 39, hats 42 and 46, cymbal 49)', 9)
+keys.line(Z.keys_bar, 84); song.line(Z.lead_bar, 88, 'lead', Y.SOUNDS_UP); answers.line(Z.follow_bar, 72, 'follow', Y.SOUNDS_UP); pedal.line(Z.pedal_bar, 80, 'pedal'); bass.line(Z.bass_bar, 92, 'bass')
+for b in range(1, END):
+    for p in Z.chord_bar(b) or (): organ.note(at(b, 0), at(b, 16) - 10, p, 78 + 3 * Y.ramp(Y.FADER['chords'], b + 0.5))
+    chord, rhythm = Z.stab_bar(b) or ((), ())
+    for pos, d in rhythm:
+        for p in chord: stabs.note(at(b, pos), at(b, pos + d) - 20, p, 72 + 3 * Y.ramp(Y.FADER['stabs'], b + 0.5) - (10 if Z.keys_bar(b) else 0))
+if Z.ENDING:                                                # the last chord, as in render.py
+    for i, p in enumerate(Y.LAST_KEYS): keys.note(at(END, 0) + 17 * i, at(END + 3, 0), p, 78)
+    for k, p in enumerate(Y.LAST_BELLS): song.note(at(END, 0) + 288 + 125 * k, at(END + 3, 0), p + Y.SOUNDS_UP, 74)
+    bass.note(at(END, 0), at(END + 2, 0), Y.LAST_BASS, 80)
+GMD = {'kick': 36, 'snare': 38, 'clap': 39, 'ch': 42, 'oh': 46, 'crash': 49}      # a swell is a cymbal backwards, which MIDI has no note for
+for g, v, vel in drum_events():
+    if v in GMD: a = int(round((Y.tg(g) - Y.LEAD_IN) / Y.S16 * T)); drums.note(a, a + 30, GMD[v], 20 + 107 * vel)
+parts = (keys, song, answers, organ, pedal, stabs, bass, drums)
+head = [(0, -2, b'\xff\x58\x04\x04\x02\x18\x08'), (0, -1, b'\xff\x51\x03' + struct.pack('>I', int(round(60e6 / Y.BPM)))[1:])]
+with open(BUILD / 'score.mid', 'wb') as f:
+    f.write(b'MThd' + struct.pack('>IHHH', 6, 1, len(parts) + 1, PPQ) + track(TITLE, head))
+    for p in parts: f.write(track(p.name, p.ev))
+print('score.mid:', ', '.join('%s %d' % (p.name.split(' (kick')[0], p.n) for p in parts))

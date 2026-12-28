@@ -1,61 +1,53 @@
-# The score picture: the three written tunes on top, and when each part plays below.
+# The score picture: the two written tunes on top, and when each part plays below.
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-from . import BUILD, TITLE as title, groove, piece as Z, render as Y
+from . import BUILD, TITLE as title, piece as Z, render as Y
 out = BUILD / 'score.png'
 def _font(path, sz):                 # the fonts of the machine this was made on; anywhere else, Pillow's built-in font
     try: return ImageFont.truetype(path, sz)
     except OSError: return ImageFont.load_default(sz)
 F = lambda sz, w='Regular': _font('/usr/share/fonts/opentype/inter/Inter-%s.otf' % w, sz)
-DJ = lambda sz: _font('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', sz)
-W, M = 1800, 70; BG = '#fbf8f1'; RED, BLUE, GREY, DARK = (200, 85, 61), (42, 111, 151), (176, 168, 150), (70, 62, 52)
-LO, HI, SEM = 36, 88, 5; PH = (HI - LO) * SEM; bw = (W - 2 * M) / 8
-im = Image.new('RGB', (W, 2400), BG); d = ImageDraw.Draw(im)
+W, M = 1800, 70; BG = '#fbf8f1'; RED, BLUE, GREY, GREEN, DARK, OCHRE = (200, 85, 61), (42, 111, 151), (176, 168, 150), (94, 140, 106), (70, 62, 52), (196, 142, 40)
+LO, HI, SEM = 26, 100, 4; PH = (HI - LO) * SEM; bw = (W - 2 * M) / 8
+im = Image.new('RGB', (W, 2600), BG); d = ImageDraw.Draw(im)
 d.text((M, 46), title, font=F(54, 'SemiBold'), fill='#222')
-d.text((M, 118), 'A round for two glockenspiels over organ-like chords and an analogue-style drum kit. The three top panels hold every note', font=F(25), fill='#444')
-d.text((M, 150), 'that was written; the piece is those bars going round while parts are brought in and taken out (bottom panel).', font=F(25), fill='#444')
-def written(y0, heading, TUNE, CHORDS, BASS, names):
+d.text((M, 118), 'A hook and a slow song for Rhodes and glockenspiel over a deep house groove at %d BPM. The two top panels show the notes' % Y.BPM, font=F(25), fill='#444')
+d.text((M, 150), 'at the pitch they sound; the bottom panel shows when each part plays.', font=F(25), fill='#444')
+def written(y0, heading, first):
+    """eight bars as they sound, from bar number first"""
     d.text((M, y0 - 36), heading, font=F(22, 'Medium'), fill='#333')
-    def note(b, pos, du, p, col):
-        xa = M + (b + pos / 16) * bw + 1; xb = M + (b + (pos + du) / 16) * bw - 2; ya = y0 + (HI - p) * SEM - SEM; d.rounded_rectangle((xa, ya, max(xb, xa + 6), ya + SEM), 3, fill=col)
-    for b in range(8):
-        x0 = M + b * bw; d.rectangle((x0, y0, x0 + bw, y0 + PH), outline='#cfc8b8', fill='#fffdf8')
+    def note(i, pos, du, p, col):
+        xa = M + (i + pos / 16) * bw + 1; xb = M + (i + (pos + du) / 16) * bw - 2; ya = y0 + (HI - p) * SEM - SEM; d.rounded_rectangle((xa, ya - 1, max(xb, xa + 6), ya + SEM), 2, fill=col)
+    for i in range(8):
+        b = first + i; x0 = M + i * bw; d.rectangle((x0, y0, x0 + bw, y0 + PH), outline='#cfc8b8', fill='#fffdf8')
         for q in (1, 2, 3): d.line((x0 + q * bw / 4, y0, x0 + q * bw / 4, y0 + PH), fill='#ece6d8')
-        d.text((x0 + 6, y0 + PH - 24), names[b % 4], font=F(19), fill='#8a8373')
-        for p in CHORDS[b % 4]: note(b, 0, 16, p, GREY)
-        for bar, col in ((BASS[b % 4], DARK), (TUNE[(b + 4) % 8], BLUE), (Z.chrom(TUNE[b], -12), RED)):
+        if i % 2 == 0: d.text((x0 + 6, y0 + 6), ('B minor 9', 'G major 9', 'E minor 9', 'F# minor 7')[Z.change(b)], font=F(18), fill='#8a8373')
+        for p in Z.chord_bar(b) or (): note(i, 0, 16, p, GREY)
+        chord, rhythm = Z.stab_bar(b) or ((), ())
+        for pos, du in rhythm:
+            for p in chord: note(i, pos, du, p, GREY)
+        for bar, col, up in ((Z.pedal_bar(b), DARK, 0), (Z.bass_bar(b), GREEN, 0), (Z.keys_bar(b), RED, 0), (Z.lead_bar(b), BLUE, Y.SOUNDS_UP), (Z.follow_bar(b), BLUE, Y.SOUNDS_UP)):
             pos = 0
-            for p, du in bar:
-                if p is not None: note(b, pos, du, p, col)
+            for p, du in bar or ():
+                if p is not None: note(i, pos, du, p + up, col)
                 pos += du
     return y0 + PH
-y = written(250, 'WRITTEN  First tune (red, the lower bells), the same tune four bars later and an octave higher (blue), held chords (grey) down to their pedal note (dark)', Z.TUNE_A, Z.CHORDS_A, [Z.pedal_bar(b) for b in (25, 26, 27, 28)], ('D', 'B minor', 'G', 'A'))
-y = written(y + 70, 'WRITTEN  The first tune turned upside down: each bar mirrored, so the hop falls where it climbed', Z.TUNE_V, Z.CHORDS_A, [Z.pedal_bar(b) for b in (25, 26, 27, 28)], ('D', 'B minor', 'G', 'A'))
-y = written(y + 70, 'WRITTEN  Second tune, for the middle: it starts on B minor', Z.TUNE_B, Z.CHORDS_B, [Z.pedal_bar(b) for b in (53, 54, 55, 56)], ('B minor', 'G', 'D', 'A'))
-y1 = y + 110; LX = M + 190; cw = (W - M - LX) / Z.NBARS; rh = 46
-d.text((M, y1 - 62), 'PLAYED  When each part sounds (paler = the fader is down). One column is one bar; a new time through a tune every 8.', font=F(22, 'Medium'), fill='#333')
-ROWS = [('red bells', 'lead', RED, Z.lead_bar), ('blue bells, 4 bars late', 'follow', BLUE, Z.follow_bar), ('chords', 'chords', GREY, Z.chord_bar), ('pedal notes', 'pedal', DARK, Z.pedal_bar)]
-for r, (lab, key, col, fn) in enumerate(ROWS):
-    yy = y1 + r * (rh + 10); d.text((M, yy + 10), lab, font=F(20), fill='#333')
+y = written(250, 'THE HOOK  Bars 41-48: Rhodes (red), glockenspiel answering in the gaps (blue), chord stabs (grey), bass (green)', 41)
+y = written(y + 80, 'BOTH TUNES  Bars 97-104, the climax: the hook on the Rhodes (red) with the song above it on the glockenspiel (blue)', 97)
+y1 = y + 150; LX = M + 230; cw = (W - M - LX) / Z.NBARS; rh = 40
+d.text((M, y1 - 104), 'PLAYED  When each part sounds (paler = the fader is down). One column is one bar.', font=F(22, 'Medium'), fill='#333')
+KIT = {'ticks': 0.3, 'start': 0.5, 'clap': 0.75, 'full': 1.0}
+def level(key, b): return float(np.clip(1 + Y.ramp(Y.FADER[key], b + 0.5) / 14, 0.25, 1))
+ROWS = [('Rhodes', RED, lambda b: Z.keys_bar(b) and level('keys', b)), ('glockenspiel, song', BLUE, lambda b: Z.lead_bar(b) and level('lead', b)), ('glockenspiel, answers', BLUE, lambda b: Z.follow_bar(b) and level('follow', b)),
+        ('chord stabs', OCHRE, lambda b: Z.stab_bar(b) and level('stabs', b)), ('organ', GREY, lambda b: Z.chord_bar(b) and level('chords', b)), ('bass', GREEN, lambda b: Z.bass_bar(b) and level('bass', b)), ('drums (paler = fewer)', DARK, lambda b: KIT.get(Z.drum_pattern(b)))]
+for r, (lab, col, fn) in enumerate(ROWS):
+    yy = y1 + r * (rh + 8); d.text((M, yy + 9), lab, font=F(20), fill='#333')
     for b in range(1, Z.NBARS + 1):
-        if fn(b) is None: continue
-        g = Y.ramp(Y.FADER[key], b + 0.5); a = float(np.clip(1 + g / 14, 0.25, 1)); c = tuple(int(255 - (255 - v) * a) for v in col)
-        d.rectangle((LX + (b - 1) * cw, yy, LX + b * cw - 1, yy + rh), fill=c)
-for a, row, txt in ((1, 0, 'first tune'), (25, 0, 'turned upside down'), (41, 0, 'first tune'), (49, 0, 'second tune'), (73, 0, 'first tune again'), (17, 1, 'the tune')):
-    x = LX + (a - 1) * cw; d.text((x + 6, y1 + row * (rh + 10) + 12), txt, font=F(18, 'Medium'), fill='#fff')
-d.text((LX + 80 * cw + 4, y1 + 2 * (rh + 10) + 4), 'red bells', font=F(16), fill='#555'); d.text((LX + 80 * cw + 4, y1 + 2 * (rh + 10) + 24), 'alone', font=F(16), fill='#555')
-yy = y1 + 4 * (rh + 10); d.text((M, yy + 10), 'kit pattern', font=F(20), fill='#333')
-PC = {'ticks': '#e3dccb', 'ticks+': '#d5cbb2', 1: '#cfe0c3', 2: '#9ec1a3', 3: '#70a9a1', 4: '#e9c46a', 5: '#40798c'}; prev = None
-for b in range(1, Z.NBARS + 1):
-    pid = Z.drum_pattern(b)
-    if pid != 0: d.rectangle((LX + (b - 1) * cw, yy, LX + b * cw - 1, yy + rh), fill=PC[pid])
-    if pid != prev and pid in (1, 2, 3, 4, 5): d.text((LX + (b - 1) * cw + 4, yy + 12), str(pid), font=F(17), fill='#222')
-    prev = pid
-    if b in groove.HOP_AT: d.polygon([(LX + b * cw - 12, yy + rh + 16), (LX + b * cw - 6, yy + rh + 4), (LX + b * cw, yy + rh + 16)], fill='#d08a1d')
-    if b in groove.FAR_AT: d.ellipse((LX + b * cw - 11, yy + rh + 5, LX + b * cw - 1, yy + rh + 15), outline='#555', width=2)
-yy2 = yy + rh + 30
-for b in range(1, Z.NBARS + 2, 8):
-    x = LX + (b - 1) * cw; t = Y.tt(b, 0); d.line((x, y1 - 8, x, yy + rh), fill='#bdb5a3'); d.text((x + 2, yy2), '%d:%02d' % (t // 60, t % 60), font=F(17), fill='#666'); d.text((x + 2, yy2 + 22), 'bar %d' % b, font=F(15), fill='#999')
-d.text((M, yy2 + 60), "▲ the kit knocks out the first tune's opening rhythm on the snare     ○ one far-off knock", font=DJ(19), fill='#444')
-d.text((M, yy2 + 96), 'In the last bar the tempo runs down. The two sets and the chords are tuned a few cents apart; no samples were used.', font=F(21), fill='#666')
-im = im.crop((0, 0, W, int(yy2 + 150))); im.save(out); print(out.name, im.size)
+        a = fn(b)
+        if a: d.rectangle((LX + (b - 1) * cw, yy, LX + b * cw - 1, yy + rh), fill=tuple(int(255 - (255 - v) * a) for v in col))
+yb = y1 + len(ROWS) * (rh + 8)
+for i, (nm, a, b) in enumerate(Z.SECTIONS):
+    x = LX + (a - 1) * cw; t = Y.tt(a, 0); d.line((x, y1 - 10, x, yb + 4), fill='#bdb5a3'); d.text((x + 2, yb + 8), '%d:%02d' % (t // 60, t % 60), font=F(17), fill='#666'); d.text((x + 2, yb + 30), 'bar %d' % a, font=F(15), fill='#999')
+    d.text((x + 3, y1 - 62 + 22 * (i % 2)), nm, font=F(15), fill='#555')
+d.text((M, yb + 74), 'After bar 144 the Rhodes rolls a last B minor 9 and the glockenspiel rises out of it. No samples were used.', font=F(21), fill='#666')
+im = im.crop((0, 0, W, int(yb + 130))); im.save(out); print(out.name, im.size)

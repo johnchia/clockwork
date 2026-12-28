@@ -1,27 +1,32 @@
-master trim -5.3 dB; sample peak -1.57 dBFS; samples at full scale: 0
-Summary: Integrated loudness: I: -18.0 LUFS Threshold: -28.2 LUFS Loudness range: LRA: 10.1 LU Threshold: -38.2 LUFS LRA low: -26.2 LUFS LRA high: -16.1 LUFS True peak: Peak: -1.5 dBFS
-short-term loudness (A-weighted, 50 ms windows; 95th percentile of sounding windows) in bars 89-96, everything playing:
-  lead     -27.6
-  chords   -38.5
-  organ    -32.0   peak  -15.3  rms  -27.2
-  pedal    -40.9   peak  -20.9  rms  -28.3
-  kick     -29.7   peak   -5.3  rms  -22.0
-  snare    -23.1   peak   -7.0  rms  -34.2
-  hats     -30.6   peak   -9.0  rms  -40.1
-  kitbus   -27.2   peak   -3.9  rms  -21.9
+master trim -5.3 dB; sample peak -1.50 dBFS; samples at full scale: 0
+Summary: Integrated loudness: I: -15.6 LUFS Threshold: -25.7 LUFS Loudness range: LRA: 7.5 LU Threshold: -35.7 LUFS LRA low: -21.9 LUFS LRA high: -14.4 LUFS True peak: Peak: -1.5 dBFS
+levels in bars 97-112: A-weighted (50 ms windows, 95th percentile of sounding windows), peak, rms
+  lead      -27.1  -13.6  -32.2
+  bass      -30.3   -8.9  -18.3
+  stabs     -33.1  -17.3  -41.6
+  keys      -25.3   -9.3  -26.1
+  kick      -27.1   -8.3  -19.3
+  snare     -34.2  -15.2  -40.9
+  clap      -25.5  -12.6  -38.1
+  hats      -38.2  -14.6  -45.6
+  openhat   -31.2  -14.4  -39.6
+  cymbal    -35.7  -19.8  -52.4
+  kitbus    -26.2   -4.9  -19.3
+  echo      -37.8  -22.2  -40.4
 by section: master rms and peak, dBFS
-  1-8 red alone             -29.0   -9.8
-  9-16 + kit                -18.8   -1.9
-  17-24 blue has the tune   -19.2   -2.8
-  25-40 tune turned over    -18.4   -2.2
-  41-48 first tune          -18.2   -1.6
-  49-64 second tune         -18.7   -1.6
-  65-72 red out             -22.0   -3.6
-  73-80 first tune, all     -18.4   -1.9
-  81-88 red alone           -28.0   -4.0
-  89-96 all                 -18.6   -2.0
-  97-104 thinning           -19.4   -2.1
-  105-112 red alone         -29.2  -10.8
-octave bands, bars 89-96:   31    63   125   250   500    1k    2k    4k    8k   16k
-                         -29.3   0.0  -2.1  -4.4  -7.0  -8.5 -14.6 -15.8 -16.4 -30.8
-left -20.0 dB, right -19.8 dB
+    1-8   kick, hats, clap          -18.5   -5.0
+    9-16  bass                      -15.5   -4.5
+   17-24  stabs, filter opening     -15.2   -3.5
+   25-40  hook                      -14.9   -2.2
+   41-56  hook, bells answer        -15.0   -2.0
+   57-64  breakdown: bells sing     -24.8  -10.2
+   65-72  breakdown: Rhodes sings   -21.0   -7.0
+   73-88  hook is back              -15.0   -2.3
+   89-96  stripped down             -15.2   -2.6
+   97-112 both tunes together       -14.9   -1.5
+  113-120 hook, bells answer        -14.9   -3.0
+  121-136 thinning out              -15.5   -2.3
+  137-144 Rhodes to the end         -25.6  -10.4
+octave bands there:   31    63   125   250   500    1k    2k    4k    8k   16k
+                   -10.8   0.0  -7.1  -8.6 -11.1 -13.7 -20.9 -23.6 -22.7 -42.5
+left -16.0 dB, right -16.0 dB; mono playback loses 0.1 dB

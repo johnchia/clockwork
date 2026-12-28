@@ -27,6 +27,7 @@ FADER = dict(   # mixer moves, in dB against bar position: parts are brought in 
     stabs=[(17, -5), (24, 0), (121, 0), (133, -9)],
     bass=[(9, 0), (129, 0), (137, -6)],
     keys=[(25, 0), (121, 0), (145, 0)])
+LAST_KEYS, LAST_BELLS, LAST_BASS = (47, 54, 57, 61, 62, 66), (66, 69, 73, 78, 81), 35      # the chord after the final bar: B minor 9
 def bell_events():
     ev = []     # (time, layer, sounding pitch, gain_db, hardness of the stroke)
     for b in range(1, NB + 1):
@@ -39,7 +40,7 @@ def bell_events():
                     ev.append((tt(b, pos), layer, p + SOUNDS_UP, acc + ramp(FADER[layer], b + pos / 16), 0.9 if pos % 4 == 0 else 0.6 if pos % 2 == 0 else 0.35))
                 pos += d
     if not Z.ENDING: return sorted(ev)
-    for k, p in enumerate((66, 69, 73, 78, 81)): ev.append((tt(NB + 1, 0) + 0.30 + 0.13 * k, 'lead', p + SOUNDS_UP, -4.0, 0.4))      # rising out of the Rhodes' last chord
+    for k, p in enumerate(LAST_BELLS): ev.append((tt(NB + 1, 0) + 0.30 + 0.13 * k, 'lead', p + SOUNDS_UP, -4.0, 0.4))      # rising out of the Rhodes' last chord
     return sorted(ev)
 def render_bells(events, n):
     out = {l: np.zeros((n, 2)) for l in TUNING}
@@ -110,7 +111,7 @@ def render_bass(n):
             if p is not None:
                 r = np.random.default_rng([43, b, pos]); a = int(tt(b, pos) * SR); y = bass_note(p, (tt(b, pos + d) - tt(b, pos)) * 0.88, 1.0 if d > 1 else 0.85, r)[:n - a]; out[a:a + len(y)] += y * 10 ** (ramp(FADER['bass'], b) / 20)
             pos += d
-    if Z.ENDING: y = bass_note(35, 3.5, 0.7, np.random.default_rng(44)) ; y *= np.exp(-np.arange(len(y)) / SR / 1.6); a = int(tt(NB + 1, 0) * SR); out[a:a + len(y)] += y[:n - a]
+    if Z.ENDING: y = bass_note(LAST_BASS, 3.5, 0.7, np.random.default_rng(44)) ; y *= np.exp(-np.arange(len(y)) / SR / 1.6); a = int(tt(NB + 1, 0) * SR); out[a:a + len(y)] += y[:n - a]
     return np.stack([out, out], 1)
 
 # ---------- Rhodes and stabs ----------
@@ -125,7 +126,7 @@ def render_keys(n):
                 y = keys_note(p, (tt(b, pos + d) - tt(b, pos)) * 0.97, vel, r) / level[p] * 0.1; a = int((tt(b, pos) + r.normal(0, 0.002)) * SR); y = y[:n - a]; out[a:a + len(y)] += y
             pos += d
     if Z.ENDING:
-        for i, p in enumerate((47, 54, 57, 61, 62, 66)): y = keys_note(p, 5.5, 0.6, np.random.default_rng([48, p])) * 0.55; a = int((tt(NB + 1, 0) + 0.035 * i) * SR); y = y[:n - a]; out[a:a + len(y)] += y      # B minor 9, rolled
+        for i, p in enumerate(LAST_KEYS): y = keys_note(p, 5.5, 0.6, np.random.default_rng([48, p])) * 0.55; a = int((tt(NB + 1, 0) + 0.035 * i) * SR); y = y[:n - a]; out[a:a + len(y)] += y      # B minor 9, rolled
     sway = 0.16 * np.sin(2 * np.pi / (4 * S16) * np.arange(n) / SR)      # the gentle left-right tremolo of a stage piano, in time: once a beat
     return np.stack([out * np.sqrt((1 + sway) / 2), out * np.sqrt((1 - sway) / 2)], 1)
 def stab_bright(b): return 100 * 2 ** ramp([(17, 2.1), (25, 2.8), (41, 3.7), (56, 3.9), (73, 3.9), (88, 3.9), (89, 2.3), (97, 4.1), (120, 4.1), (133, 2.0)], b)      # Hz: the filter opens, closes for the stripped-down bars, and closes again at the end
