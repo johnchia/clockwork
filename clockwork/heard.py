@@ -5,9 +5,9 @@
 import json, multiprocessing, wave
 import numpy as np
 from .song import BUILD, MELODIC, SONG
-from .dsp import SR, a_weight
+from .dsp import SR, a_weight, hp, loudness
 from .groove import drum_events
-from .mix import NAME, moved
+from .mix import NAME, WORN, on_desk, tape
 LOST, FAINT = 3.0, 6.0
 N, HOP = 4096, 2048
 F = np.fft.rfftfreq(N, 1 / SR); BAND = 21.4 * np.log10(1 + 0.00437 * F); E = np.arange(1, 40)      # 39 bands, each about as wide as the ear can tell apart
@@ -34,19 +34,22 @@ def written(name, a, b):
     if name in HITS: return any(a <= b1 <= b for b1 in HITS[name])
     if not any(p in SONG.layout for p in own): return b == SONG.bars          # it only plays in the ending
     return any(x <= b and a <= y and any(SONG.line(p, k) for k in range(max(a, x), min(b, y) + 1)) if p in MELODIC else x <= b and a <= y for p in own for x, y, *_ in SONG.layout.get(p, ()))
+def small(x): return np.stack([hp(hp(x[:, c], 200), 200) for c in (0, 1)], 1)          # roughly what a phone or a laptop plays
 def one(k):
     with np.load(BUILD / 'stems.npz') as z: x = z[k]
-    x = x * np.float32(GAINS[k]) * moved(k, len(x)); w = wave.open(str(BUILD / 'mix.wav')); bt = np.load(BUILD / 'bar_times.npy'); row = []
+    x = on_desk(k, x * np.float32(GAINS[k])); x = x if k in WORN else tape(x); w = wave.open(str(BUILD / 'mix.wav')); bt = np.load(BUILD / 'bar_times.npy'); row = []
     for _, a, b in SONG.sections:
         i, j = int(bt[a - 1] * SR), int(bt[b] * SR); w.setpos(i); row.append(None if not written(NAME.get(k, k), a, b) else left(x[i:j].astype(np.float64), np.frombuffer(w.readframes(j - i), '<i2').reshape(-1, 2) / 32768))
-    return NAME.get(k, k), row
+    lost = loudness(x) - loudness(small(x)); return NAME.get(k, k), row, lost, loudness(small(x))
 if __name__ == '__main__':
     GAINS = json.loads((BUILD / 'gains.json').read_text())
     with multiprocessing.get_context('fork').Pool(4) as pool: rows = pool.map(one, GAINS, chunksize=1)
     print('what can be heard: per cent of each part\'s loudness left by the others. Below %g it is probably lost, from %g to %g faint (fine for a background)' % (LOST, LOST, FAINT))
     print(' ' * 14 + ''.join('%9s' % ('%d-%d' % (a, b)) for _, a, b in SONG.sections))
-    for name, row in rows: print('  %-12s' % name + ''.join('        .' if v is None else '%8.1f%s' % (v, '!' if v < LOST else '?' if v < FAINT else ' ') for v in row))
+    for name, row, *_ in rows: print('  %-12s' % name + ''.join('        .' if v is None else '%8.1f%s' % (v, '!' if v < LOST else '?' if v < FAINT else ' ') for v in row))
     for word, low, high in (('probably lost', -1, LOST), ('faint', LOST, FAINT)):
-        for name, row in rows:
+        for name, row, *_ in rows:
             at = ['%d-%d %s' % (a, b, nm) for (nm, a, b), v in zip(SONG.sections, row) if v is not None and low < v < high]
             if at: print('%s: %s in %s' % (word, name, ', '.join(at)))
+    top = max(v for *_, v in rows); gone = ['%s (loses %.0f dB)' % (name, lost) for name, _, lost, v in rows if lost > 8 and top - v > 18]
+    print('on a phone or laptop, which play little below 200 Hz: ' + ('nearly gone: ' + ', '.join(gone) if gone else 'every part still has a place'))

@@ -22,14 +22,15 @@ class Part:
     def line(self, part, vel, up=0):
         for b in range(1, Y.NB + 1):
             pos = 0
-            for p, d in SONG.line(part, b) or ():
-                if p is not None: self.note(at(b, pos), at(b, pos + d), p + up, vel + (4 if pos % 4 == 0 else 0) + 3 * Y.fader(part, b))
+            for (p, d), w in zip(SONG.line(part, b) or (), SONG.strengths(part, b) if SONG.line(part, b) else ()):
+                if p is not None: self.note(at(b, pos), at(b, pos + d), p + up, (vel + (4 if pos % 4 == 0 else 0)) * w ** 0.7 + 3 * Y.fader(part, b))
                 pos += d
 END = Y.NB + 1; AFTER = SONG.slow_down[1] if SONG.slow_down else 1.0      # how much slower it goes after the last bar
 keys = Part('Rhodes', 0, 4); song = Part('Glockenspiel 1', 1, 9); answers = Part('Glockenspiel 2', 2, 9); struck = Part('Struck chords (glockenspiel)', 7, 9); organ = Part('Organ', 3, 16)
 pedal = Part('Organ pedal', 4, 16); stabs = Part('Chord stabs', 5, 16); bass = Part('Bass', 6, 38); drums = Part('Drums (kick 36, snare 38, clap 39, hats 42 and 46, cymbal 49, far knock 41)', 9)
 kalimba = Part('Kalimba', 8, 108); flute = Part('Flute', 10, 73); pad = Part('Pad', 11, 89); chords = Part('Rhodes chords', 12, 4); kalimba.line('kalimba', 80); flute.line('flute', 80)
-guitars = [Part('Guitar 1', 13, 27), Part('Guitar 2', 14, 27), Part('Guitar 3 (tremolo)', 15, 29)]; wall = Part('Wall of guitars', 5, 29); strings = Part('Strings', 3, 48)      # the last two share channels with the stabs and the organ
+guitars = [Part('Guitar 1', 13, 27), Part('Guitar 2', 14, 27), Part('Guitar 3 (tremolo)', 15, 29)]; wall = Part('Wall of guitars', 5, 29); strings = Part('Strings', 3, 48); howl = Part('Feedback', next((ch for ch, part in ((4, 'pedal'), (2, 'glock2'), (7, 'glock-chords'), (14, 'guitar2'), (15, 'guitar3'), (8, 'kalimba')) if part not in SONG.layout), 4), 82)      # the wall and the strings share channels with the stabs and the organ; the feedback takes one that is free
+howl.line('feedback', 78)
 for i, g in enumerate(guitars): g.line('guitar%d' % (i + 1), 84)
 keys.line('rhodes', 84); song.line('glock1', 88, Y.SOUNDS_UP); answers.line('glock2', 72, Y.SOUNDS_UP); pedal.line('pedal', 80); bass.line('bass', 92)
 for b in range(1, END):
@@ -52,7 +53,7 @@ for part, names, up, vel in ((keys, 'rhodes', 0, 78), (song, 'glock1', Y.SOUNDS_
 GMD = {'kick': 36, 'snare': 38, 'clap': 39, 'ch': 42, 'oh': 46, 'crash': 49, 'far': 41, 'drum-low': 64, 'drum-high': 63, 'drum-slap': 62, 'shaker': 70, 'tom-high': 48, 'tom-mid': 45, 'tom-low': 41, 'ride': 51}      # a swell is a cymbal backwards, which MIDI has no note for
 for g, v, vel in drum_events():
     if v in GMD: a = int(round(Y.shuffle(g) * T)); drums.note(a, a + 30, GMD[v], 20 + 107 * vel)
-parts = [p for p in (keys, song, answers, struck, organ, pedal, stabs, bass, drums, kalimba, flute, pad, chords, *guitars, wall, strings) if p.n]
+parts = [p for p in (keys, song, answers, struck, organ, pedal, stabs, bass, drums, kalimba, flute, pad, chords, *guitars, wall, strings, howl) if p.n]
 head = [(0, -2, b'\xff\x58\x04\x04\x02\x18\x08')]; last = None; steps = np.full(Y.NB * 16 + 1, Y.S16) if Y.T16 is None else np.diff(Y.T16)[:Y.NB * 16 + 1]
 for i, s in enumerate(steps):                               # a new tempo wherever the song's clock changes speed
     us = int(round(s * 4e6))

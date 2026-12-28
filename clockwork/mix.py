@@ -12,7 +12,9 @@ WET = SONG.room             # dB: the whole room up or down; where things stand 
 STEM = {'glock': 'bells', 'glock1': 'lead', 'glock2': 'follow', 'glock-chords': 'chords', 'rhodes': 'keys', 'hat': 'hats', 'open': 'openhat', 'knock': 'far', 'guitar-wall': 'wall', 'rhodes-chords': 'keychords'}      # the song file's names, where they differ from the stems'
 FADERS = {STEM.get(k, k): v for k, v in SONG.levels.items()}     # target peak of each group, dBFS before the trim
 NAME = {v: k for k, v in STEM.items()}
-BELLS = () if SONG.by_loudness else ('lead', 'follow', 'chords'); KIT = ('kick', 'snare', 'clap', 'hats', 'openhat', 'cymbal', 'hands', 'shaker', 'toms', 'ride'); HELD = ('bells', 'organ', 'pedal', 'bass', 'keys', 'stabs', 'kalimba', 'flute', 'pad', 'air', 'guitar1', 'guitar2', 'guitar3', 'wall', 'strings', 'feedback')
+BELLS = () if SONG.by_loudness else ('lead', 'follow', 'chords'); KIT = ('kick', 'snare', 'clap', 'hats', 'openhat', 'cymbal', 'hands', 'shaker', 'toms', 'ride'); HELD = ('bells', 'organ', 'pedal', 'bass', 'keys', 'stabs', 'kalimba', 'flute', 'pad', 'air', 'guitar1', 'guitar2', 'guitar3', 'wall', 'strings', 'feedback', 'hiss')
+WORN = ('crackle', 'hiss')          # they lie over the finished sound: no room, no wobble, no filter on the mix
+BUILT_IN = ('organ', 'stabs', 'pad', 'strings')          # their [filter] is part of how render.py plays them
 ECHO = {STEM.get(k, k): v for k, v in SONG.echo.items()}; ECHO_BACK = 0.42      # dB of each part sent to the echo, and how much of each repeat comes round again
 def aw_st(x, w=0.05):
     N = 1 << int(np.ceil(np.log2(len(x)))); X = np.fft.rfft(x, N); f = np.fft.rfftfreq(N, 1 / SR); y = np.fft.irfft(X * a_weight(f), N)[:len(x)]
@@ -29,22 +31,44 @@ def moved(k, n):
     """what the faders of [moves] do to this stem on the desk, as a gain; 1 when the renderer has already moved them"""
     lines = [SONG.moves[m] for m in (NAME.get(k, k), 'drums' if k in KIT else None) if m in SONG.moves] if SONG.by_loudness else []
     return 10 ** (sum(by_bar(v, n) for v in lines) / 20)[:, None].astype(np.float32) if lines else 1.0
+def closing(x, points):
+    """a low-pass whose cutoff follows a line of (bar, Hz): between two of a row of fixed filters a third of an octave apart, whichever two are nearest"""
+    hz = np.clip(by_bar(points, len(x)), 60, 20000); step = np.log2(hz) * 3; out = np.zeros(x.shape)
+    for k in range(int(np.floor(step.min())), int(np.ceil(step.max())) + 1):
+        near = np.clip(1 - np.abs(step - k), 0, 1)
+        if near.any(): out += np.stack([lp(x[:, c], 2 ** (k / 3)) for c in (0, 1)], 1) * near[:, None]
+    return out
+def cutoffs(name): unit, pts = SONG.filters[name]; return [(b, 100 * 2 ** v if unit == 'octaves' else v) for b, v in pts]
+def on_desk(k, x):
+    """a stem at its level -> after its fader and its filter. The filter comes last, so closing it makes a part quieter, as it would on a desk"""
+    x = x * moved(k, len(x))
+    for name in (NAME.get(k, k), 'drums' if k in KIT else None):
+        if name in SONG.filters and name not in BUILT_IN: x = closing(x, cutoffs(name))
+    return x
+def tape(x):
+    """what happens to the whole mix: its filter, and the unsteady speed of an old machine"""
+    if 'mix' in SONG.filters: x = closing(x, cutoffs('mix'))
+    if SONG.wobble:
+        t = np.arange(len(x)) / SR; r = np.random.default_rng(113); depth = SONG.wobble * np.log(2) / 1200; late = np.zeros(len(x))
+        for hz, share in ((0.43, 0.45), (0.97, 0.3), (1.7, 0.13), (6.3, 0.12)): late += depth * share / (2 * np.pi * hz) * (1 - np.cos(2 * np.pi * hz * t + r.uniform(0, 6.28)))
+        at = np.clip(np.arange(len(x)) - late * SR, 1, len(x) - 3); i = at.astype(int); u = (at - i)[:, None]; a, b, c, d = (x[i + j] for j in (-1, 0, 1, 2)); x = b + 0.5 * u * (c - a + u * (2 * a - 5 * b + 4 * c - d + u * (3 * (b - c) + d - a)))
+    return x
 def by_ear(groups, g):
     """[levels loudness]: each part is measured as it was played, set to its level, and only then moved by its fader. So a fader move changes nothing but the bars it covers"""
     for k, x in groups.items():
-        g[k] = 10 ** ((FADERS[k] - loudness(x)) / 20); groups[k] = x * g[k] * moved(k, len(x))
+        g[k] = 10 ** ((FADERS[k] - loudness(x)) / 20); groups[k] = on_desk(k, x * g[k])
 def mix(out=BUILD / 'mix.wav', peak_db=-1.5):
     s = load(); g = {}
     groups = {k: x for k, x in s.items() if k not in BELLS}
     if any(k in s for k in BELLS): groups['bells'] = sum(s[k] for k in BELLS if k in s)
     if SONG.by_loudness: by_ear(groups, g)
     for k, x in groups.items() if not SONG.by_loudness else ():
-        ref = pk999(x) if k in HELD else np.abs(x).max(); g[k] = 10 ** (FADERS[k] / 20) / ref if ref > 0 else 0.0; groups[k] = x * g[k]
+        ref = pk999(x) if k in HELD else np.abs(x).max(); g[k] = 10 ** (FADERS[k] / 20) / ref if ref > 0 else 0.0; groups[k] = on_desk(k, x * g[k])
     kit = sum(groups[k] for k in KIT if k in groups)
     drive = KIT_DRIVE / max(1e-9, np.abs(kit).max()) if SONG.by_loudness and any(k in groups for k in KIT) else KIT_DRIVE          # by loudness the levels can be anywhere, so the saturation follows the loudest hit
     if any(k in groups for k in KIT): groups['kitbus'] = np.tanh(drive * kit) / drive                         # soft saturation: rounds the tallest hits by a dB or two, no hard clipping
-    dry = sum(v for k, v in groups.items() if k not in KIT)
-    parts = {k: (s[k] * g['bells']).mean(1) for k in BELLS if k in s} | {k: x.mean(1) for k, x in groups.items() if k not in ('bells', 'organ', 'kitbus')}
+    dry = sum(v for k, v in groups.items() if k not in KIT + WORN)
+    parts = {k: (s[k] * g['bells']).mean(1) for k in BELLS if k in s} | {k: x.mean(1) for k, x in groups.items() if k not in ('bells', 'organ', 'kitbus') + WORN}
     for k in ('organ', 'stabs', 'pad', 'air', 'guitar3', 'wall', 'strings'):          # wide parts stand in two places
         if k in groups: parts.pop(k, None); parts |= {k + 'L': groups[k][:, 0] * 0.707, k + 'R': groups[k][:, 1] * 0.707}
     double = lambda sends: {**sends, **({'keychords': sends['keys']} if SONG.by_loudness and 'keys' in sends else {})}          # what the Rhodes sends, its chords send too
@@ -56,6 +80,7 @@ def mix(out=BUILD / 'mix.wav', peak_db=-1.5):
     late = room.tail(); wet = np.zeros_like(dry)
     for k, x in parts.items(): room.add_room(wet, x, room.response({'keychords': 'keys'}.get(k, k), late, WET))
     m = dry + wet; m = np.stack([hp(m[:, c], 28) for c in (0, 1)], 1)
+    m = tape(m) + sum(groups[k] for k in WORN if k in groups)
     def tp(x):
         N = 1 << int(np.ceil(np.log2(len(x)))); X = np.fft.rfft(x, N); Y = np.zeros(2 * N + 1, complex); Y[:len(X)] = X; return np.abs(np.fft.irfft(Y, 4 * N) * 4).max()
     trim = 10 ** (peak_db / 20) / max(tp(m[:, 0]), tp(m[:, 1])); m *= trim

@@ -64,7 +64,7 @@ Each section starts with its name in square brackets. Their order is free, excep
 
 ## Notes
 
-- **`[tune name]`**: one bar per line, and every bar must fill 16 sixteenths. A note is a letter, an optional `#` or `b`, and an octave: `f#4`. That is a sixteenth, and each `-` adds one more: `f#4-` is an eighth, `f#4---` a quarter. `f#4*14` is fourteen sixteenths. `r` is a rest. `|` is only for the eye: a run of dashes after it carries the note on, so `e5--- | -- d5-` holds the e for six sixteenths. A note cannot be held into the next line. A line saying `silent` leaves the bar out. A tune is one note at a time, and its notes have no strength of their own: those on the beat are played a little harder than those between.
+- **`[tune name]`**: one bar per line, and every bar must fill 16 sixteenths. A note is a letter, an optional `#` or `b`, and an octave: `f#4`. That is a sixteenth, and each `-` adds one more: `f#4-` is an eighth, `f#4---` a quarter. `f#4*14` is fourteen sixteenths. `r` is a rest. `|` is only for the eye: a run of dashes after it carries the note on, so `e5--- | -- d5-` holds the e for six sixteenths. A note cannot be held into the next line. A line saying `silent` leaves the bar out. A tune is one note at a time. Notes on the beat are played a little harder than those between; `c5---:.6` plays that note at 0.6 of its usual strength and `c5---:1.3` leans into it (above 0, at most 2; most instruments have little left above 1.3). `@.8` at the end of the line does it for the whole bar. Strength changes the tone as well as the level, which it moves only a little: 0.6 is about 4 dB softer. Shape a long crescendo with `[moves]`.
 - **`[chords]`**: `name = notes`.
 - **`[progression name]`**: chord names, one bar each. `Am7*2` lasts two bars. A chord cannot last less than a bar; for quicker changes, write broken chords as a tune.
 - **`[rhythm name]`**: when the chord stabs play, as `step:length` (steps are sixteenths, from 0). `/` starts the next bar. `@ .7` at the very end plays the whole rhythm softer; single hits have no strength of their own.
@@ -89,7 +89,7 @@ After the steps, a line can also say:
 
 ## Who plays when
 
-**`[layout]`** gives each part its bars: `rhodes 25-56 hook, 65-72 song`. A tune, progression or rhythm starts at its beginning in the first of those bars, and goes round until they run out. `from 5` starts it at its fifth bar instead. So `pad 1-16 round` and `stabs 5-16 round/busy` with an eight-bar progression are out of step: the stabs need `from 5`. Only drum patterns count from bar 1 of the song. A part can have several lines.
+**`[layout]`** gives each part its bars: `rhodes 25-56 hook, 65-72 song`. A tune, progression or rhythm starts at its beginning in the first of those bars, and goes round until they run out. `from 5` starts it at its fifth bar instead. So `pad 1-16 round` and `stabs 5-16 round/busy` with an eight-bar progression are out of step: the stabs need `from 5`. Only drum patterns count from bar 1 of the song. A part can have several lines, but it plays one tune at a time, so there is no duet of two flutes.
 
 | Part | Plays |
 |---|---|
@@ -99,7 +99,7 @@ After the steps, a line can also say:
 | `feedback` | A tune of long notes that swell out of nothing |
 | `organ` | A progression, held for a bar at a time |
 | `pad`, `strings` | A progression, held for as long as the chord stays the same, swelling in and out |
-| `air` | Distant wind: `air 1-16 on` |
+| `air`, `crackle`, `hiss` | Distant wind, a worn record, and tape hiss: `air 1-16 on` |
 | `glock-chords` | A progression, struck twice a bar on the glockenspiel |
 | `stabs`, `rhodes-chords`, `guitar-wall` | A progression and a rhythm: `17-24 round/busy` |
 | `drums` | A drum level |
@@ -117,8 +117,8 @@ After the steps, a line can also say:
 |---|---|---|
 | `[levels loudness]` | `glock1 -28   bass -20` | How loud each part is while it plays. **Use this in a new song**; see [Levels](#levels) |
 | `[levels]` | `glock -15   bass -5` | The older kind: the loudest moment of each part. Every part that plays needs one: `glock organ pedal bass rhodes stabs kalimba flute pad air`, and for the drums `kick snare clap hat open cymbal knock hands shaker`. `rhodes` covers its tune and its chords; `hands` covers the three hand drums. For a band, also `guitar1 guitar2 guitar3 guitar-wall feedback strings toms ride` |
-| `[moves]` | `organ 57 -8, 60 -2` | Fader moves: dB at each bar, with a straight line between. With `[levels loudness]` it also works on the drums, by the names in `[levels]`, or `drums` for the whole kit |
-| `[filter]` | `organ hz 57 500, 72 2200` | How bright the organ, stabs, pad or strings are at each bar. `octaves` instead of `hz` counts octaves above 100 Hz |
+| `[moves]` | `organ 57 -8, 60 -2` | Fader moves: dB at each bar, with a straight line between. Bars can be fractions: `27.5` is the middle of bar 27, so a swell can peak on any beat. With `[levels loudness]` it also works on the drums, by the names in `[levels]`, or `drums` for the whole kit |
+| `[filter]` | `organ hz 57 500, 72 2200` | How bright a part is at each bar: everything above that many Hz fades away. For any part, any drum by its name in `[levels]`, `drums`, or `mix` for the whole track (it leaves `crackle` and `hiss` alone). About 800 is muffled, 2500 mellow, 8000 only a little dull. `octaves` instead of `hz` counts octaves above 100 Hz. Closing a filter also makes the part quieter |
 | `[amp]` | `guitar1 1 4, 89 4, 112 16` | How hard a guitar is driven at each bar, in dB: 0 is clean, 15 breaks up, 30 roars |
 | `[pump]` | `bass 7 .2` | Dips by 7 dB on each kick and is back after 0.2 seconds. For `bass stabs organ rhodes pad kalimba flute` |
 | `[echo]` | `glock1 -7` | How much goes to the echo, which repeats every three sixteenths |
@@ -134,7 +134,7 @@ After the steps, a line can also say:
 | | `hat pan .2` | -1 is left, 1 is right |
 | | `drums loose .06` | How much the strength of the hits varies |
 | | `drums quietest .03` | The softest a hit may get |
-| `[mix]` | `drive .566  room 0` | Saturation on the drums (0.566 if left out; more rounds the hits off harder), and dB more or less of room for everything |
+| `[mix]` | `drive .566  room 0  wobble 6` | Saturation on the drums (0.566 if left out; more rounds the hits off harder), and dB more or less of room for everything. `wobble` is an old tape machine's unsteady speed, in cents: 4 is felt more than heard, 8 is clearly worn, 15 is seasick |
 | `[picture]` | `41 THE HOOK` | Draw eight bars from bar 41, with this heading |
 
 The finished mix is turned up or down so its highest peak is at -1.5 dB, so one very tall drum hit makes everything else quieter.
@@ -157,6 +157,7 @@ Places to start, read from finished tracks. Two parts at the same level need not
 | `knock`, `hands` | -32 | | `pad`, `organ`, `pedal` | -26 |
 | `toms` | -23 | | `stabs` | -32 |
 | `ride` | -36 | | `air` | -38 |
+| `crackle` | -44 | | `hiss` | -54 |
 
 For a band, against the same kick: `guitar1 -19`, `guitar2 -30`, `guitar3 -19`, `guitar-wall -15`, `strings -19`, `feedback -27`.
 
@@ -189,7 +190,11 @@ A bass note below about `d2` is hard to hear on small speakers.
 | `organ`, `pedal` | Soft pipes, steady; the pedal is its low register |
 | `pad` | Slow, wide and warm; `strings` is bowed and more present |
 | `stabs` | Short, filtered chords, as in house music |
-| `feedback` | A pure, swelling tone, close to a flute |
+| `guitar1`, `guitar2` | Plucked electric guitar; clean at `[amp]` 4, it fades by about 16 dB a second, and it sings longer the harder it is driven |
+| `guitar3` | The same played twice, wide; meant for fast `tremolo` picking |
+| `guitar-wall` | Strummed, distorted chords on both sides |
+| `bass` | Round and soft; `picked` is a bass guitar with a plectrum |
+| `feedback` | A pure, swelling tone, close to a flute. It takes about 1.5 seconds to open, so short notes hardly sound. Also good lower down, from about `a3` |
 | `kick` | All kinds sit at 50 to 160 Hz; `deep` keeps the most on a small speaker |
 | `snare`, `clap` | Small and tight; `live` is a big rock snare. The clap is several hands |
 | `hat`, `open`, `shaker` | A tick, a hiss and seeds, all above 4000 Hz |
@@ -197,14 +202,18 @@ A bass note below about `d2` is hard to hear on small speakers.
 | `drum-low`, `drum-high`, `drum-slap` | Hand drums at about 150 and 220 Hz, and a slap |
 | `tom-high`, `tom-mid`, `tom-low` | Toms at about 160, 115 and 80 Hz |
 
-There is no tape wobble, crackle or tone control for the whole mix, and `[filter]` works only on the parts listed for it.
+For a worn, lo-fi sound, combine a little `wobble`, `crackle`, and filters on the drums and keys.
 
 ## Reading the reports
 
 - **`clockwork.song`** lists longer notes of the tunes a half step above a chord note. They can be meant. A chord called `Fmaj9` counts F as its own even if you leave it out. Lines starting with `check:` say where a chord part and `harmony` disagree: "a different place in it" is almost always a mistake, "notes that are not in it" may be a richer voicing.
 - **`clockwork.mix`** gives the loudness of the whole track, then for the starred section each part's level, peak and average, then the level of each section, and how the sound is spread from low to high.
-- **`clockwork.heard`** says how much of each part can still be heard under the others, section by section. Below 3 it is probably lost; 3 to 6 is faint, which is fine for a background but not for a tune; a part that carries a section is usually above 10. If a tune is low, moving it to an octave that is less crowded, or lowering what covers it, often helps more than turning it up. The limits come from one listener, so an ear overrules them. It assumes a full-range speaker: `kick`, `knock`, `tom-low` and low bass notes can score well and still vanish on a small one.
-- **`clockwork.checks`** reads up to eight bars of each tune back from the finished file, from the first bar where no other tune or stab covers it. It stops early where one does.
+- **`clockwork.heard`** says how much of each part can still be heard under the others, section by section. Below 3 it is probably lost; 3 to 6 is faint, which is fine for a background but not for a tune; a part that carries a section is usually above 10. If a tune is low, moving it to an octave that is less crowded, or lowering what covers it, often helps more than turning it up. The limits come from one listener, so an ear overrules them. Those numbers assume a full-range speaker; the last line names parts that nearly vanish on a phone or a laptop.
+- **`clockwork.checks`** reads up to eight bars of each tune back from the finished file, from the first bar where no other tune or stab covers it. It stops early where one does, and says so if a tune is never alone. It also gives the loudest moment and the level of every bar, to see the shape of the whole.
+
+The first report compares tunes with chords, not with each other, so check two independent lines yourself for clashes and parallel octaves.
+
+After a change to `[levels]` or `[echo]`, `[reverb]` and `[mix]` alone, `clockwork.render` can be skipped; with `[levels loudness]` also after `[moves]`, and after `[filter]` on anything but `organ stabs pad strings`.
 
 Nothing here can tell whether the music is good. Say what you measured, and have somebody listen.
 

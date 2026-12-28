@@ -8,16 +8,20 @@ def midi(tok):
     if not m: raise ValueError(tok)
     return PC[m.group(1)] + {'#': 1, 'b': -1, 'n': 0, '': 0}[m.group(2)] + 12 * (int(m.group(3)) + 1)
 def name(p): return 'r' if p is None else NAMES[p % 12] + str(p // 12 - 1)
-def parse(s):
-    """-> list of (pitch or None, dur16)"""
-    out = []
+def parse(s): return parse_strong(s)[0]
+def parse_strong(s):
+    """-> list of (pitch or None, dur16), and the strength of each: c5---:.6 is a quarter note at 0.6 of the usual"""
+    out, strong = [], []
     for tok in s.replace('|', ' ').split():
         if not tok.strip('-') and out: out[-1] = (out[-1][0], out[-1][1] + len(tok)); continue          # dashes on their own carry the last note on, across a | too
-        d = 1 + len(tok) - len(tok.rstrip('-')); t = tok.rstrip('-')
+        tok, _, w = tok.partition(':')
+        if w.endswith('-'): raise ValueError(tok + ':' + w + ' (the strength comes after the dashes: c5---:.6)')
+        if w and not re.fullmatch(r'\d*\.?\d+', w): raise ValueError(tok + ':' + w)
+        strong.append(float(w) if w else 1.0); d = 1 + len(tok) - len(tok.rstrip('-')); t = tok.rstrip('-')
         m = re.fullmatch(r'(.+)\*(\d+)', t)          # d2*14: fourteen sixteenths, the same as d2 and thirteen dashes
         if m: t, d = m[1], int(m[2])
         out.append((None if t == 'r' else midi(t), d))
-    return out
+    return out, strong
 def dur(ev): return sum(d for _, d in ev)
 def tr(ev, steps, scale):
     """diatonic transposition by scale steps; scale = list of 7 pitch classes (tonic first). Notes outside the scale raise."""

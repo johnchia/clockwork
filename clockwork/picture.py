@@ -50,7 +50,7 @@ ROWS = [(lab, col, lambda b, part=part, get=get: get(part, b) and level(part, b)
     ('rhodes', 'Rhodes', RED, SONG.line), ('glock1', 'glockenspiel 1', BLUE, SONG.line), ('glock2', 'glockenspiel 2', BLUE, SONG.line), ('glock-chords', 'struck chords', BLUE, SONG.chord),
     ('guitar1', 'guitar 1', RED, SONG.line), ('guitar2', 'guitar 2', TEAL, SONG.line), ('guitar3', 'tremolo guitars', PLUM, SONG.line), ('guitar-wall', 'wall of guitars', OCHRE, lambda part, b: SONG.stabs(b, part)), ('feedback', 'feedback', PLUM, SONG.line), ('strings', 'strings', GREY, SONG.chord),
     ('flute', 'flute', PLUM, SONG.line), ('kalimba', 'kalimba', OCHRE, SONG.line), ('rhodes-chords', 'Rhodes chords', RED, lambda part, b: SONG.stabs(b, part)), ('pad', 'pad', GREY, SONG.chord),
-    ('air', 'air', TEAL, lambda part, b: SONG.at(SONG.layout[part], b)[0]), ('stabs', 'chord stabs', OCHRE, lambda part, b: SONG.stabs(b)), ('organ', 'organ', GREY, SONG.chord), ('pedal', 'organ pedal', DARK, SONG.line), ('bass', 'bass', GREEN, SONG.line)) if part in SONG.layout]
+    *((bed, bed, TEAL, lambda part, b: SONG.at(SONG.layout[part], b)[0]) for bed in ('air', 'crackle', 'hiss')), ('stabs', 'chord stabs', OCHRE, lambda part, b: SONG.stabs(b)), ('organ', 'organ', GREY, SONG.chord), ('pedal', 'organ pedal', DARK, SONG.line), ('bass', 'bass', GREEN, SONG.line)) if part in SONG.layout]
 if hits.any(): ROWS.append(('drums (paler = fewer)', DARK, lambda b: hits[b] and 0.25 + 0.75 * hits[b] / hits.max()))
 for r, (lab, col, fn) in enumerate(ROWS):
     yy = y1 + r * (rh + 8); d.text((M, yy + 9), lab, font=F(20), fill='#333')

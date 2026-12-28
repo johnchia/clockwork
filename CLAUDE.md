@@ -48,6 +48,8 @@ python3 -m clockwork.export_midi songs/deep-house.song # score.mid
 
 With `[levels loudness]`, meant for new songs, none of that sharing applies: `render.py` ignores `[moves]`, and `mix.py` measures each part's loudness, sets its level and then moves the fader (`by_ear`, `moved`), so a move affects only its own bars. The four finished tracks use the older kind.
 
+**The desk** (`mix.py`): `on_desk` applies a part's fader and filter, `tape` the filter and wobble of the whole mix. `heard.py` subtracts each part from the finished mix, so anything new that changes the sound after the stems has to go through one of these two, or the report goes wrong. `organ`, `stabs`, `pad` and `strings` have their filter in `render.py` instead.
+
 **What can be heard** (`heard.py`) is a masking estimate whose limits were set from the user's verdicts on Load-Bearing. When the user says a part is lost or too loud, compare that with the report and record the verdict in the comment at the top of the file.
 
 **The room** (`room.py`) adds reflections computed from each instrument's position in `PLACES`, plus one shared tail; the direct sound is untouched, so moving an instrument changes its depth but not its fader level. Strong early reflections make some pitches of the bells louder than others, so check the level of the tune note by note after changing them. `room.long_tail` is a separate, optional reverb that only the parts in a song's `[reverb]` go to.

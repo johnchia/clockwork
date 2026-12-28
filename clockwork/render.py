@@ -5,12 +5,13 @@ import numpy as np
 from .song import BUILD, SONG
 from .dsp import SR, a_rms, db, fade_out
 from .groove import drum_events
-from .instruments import amp_hum, feedback_note, live_crash, live_kick, live_snare, picked_bass, ride, strings_note, tom_high, tom_low, tom_mid, wash_crash
+from .instruments import amp_hum, crackle, feedback_note, hiss, live_crash, live_kick, live_snare, picked_bass, ride, strings_note, tom_high, tom_low, tom_mid, wash_crash
 from .guitars import amp, grit, string
 from .instruments import SOUNDS_UP, TUNING, air_bed, bass_note, bell_level, bell_take, clap, crash, deep_kick, drum_high, drum_low, drum_slap, flute_note, hat, kalimba_note, keys_note, knock, open_hat, organ_note, pad_note, pedal_note, rng, round_kick, shaker, sine_bass, snare, soft_kick, stab_note
 BPM = SONG.tempo; S16 = 60.0 / BPM / 4; NB = SONG.bars; LEAD_IN = SONG.lead_in      # LEAD_IN: seconds before bar 1
 PART = dict(lead='glock1', follow='glock2', chords='glock-chords')      # the bells' names in here, and in the song file
 LAYER_DB = dict(lead=-3.0, follow=-7.2, chords=-13.0)              # the bell chords are only the attack on top of the organ
+def lean(vel, w): return vel if w == 1 else min(vel * w, max(vel, 1.0))      # a note's own strength from the song file; no harder than the instrument goes
 BASS_TILT, TOP_TILT = 2.5, 1.0                                     # dB per octave softer below A4 and above A5
 
 # ---------- time: steady, shuffled if the song says so, and slowing down in the last bar if it says so ----------
@@ -47,10 +48,10 @@ def bell_events():
         for layer, bar in (('lead', SONG.line('glock1', b)), ('follow', SONG.line('glock2', b))):
             if bar is None: continue
             pos = 0
-            for p, d in bar:
+            for (p, d), w in zip(bar, SONG.strengths(PART[layer], b)):
                 if p is not None:
                     acc = 0.7 if pos % 4 == 0 else (0.0 if pos % 2 == 0 else -0.8)
-                    ev.append((tt(b, pos), layer, p + SOUNDS_UP, acc + played(PART[layer], b + pos / 16), 0.9 if pos % 4 == 0 else 0.6 if pos % 2 == 0 else 0.35))
+                    ev.append((tt(b, pos), layer, p + SOUNDS_UP, acc + (17 * np.log10(w) if w != 1 else 0) + played(PART[layer], b + pos / 16), lean(0.9 if pos % 4 == 0 else 0.6 if pos % 2 == 0 else 0.35, w)))
                 pos += d
         for pos, g in ((0, 0.0), (10, -4.0)):          # the chord struck twice a bar, its notes one after another
             for k, p in enumerate(SONG.chord('glock-chords', b) or ()): ev.append((tt(b, pos) + 0.024 * k, 'chords', p + SOUNDS_UP, g + played('glock-chords', b + pos / 16), 0.35))
@@ -89,10 +90,10 @@ def render_held(n):
         bb = SONG.line('pedal', b)
         if bb:
             pos = 0
-            for p, d in bb:
+            for (p, d), w in zip(bb, SONG.strengths('pedal', b)):
                 if p is not None:
                     a = int((tt(b, pos) - EARLY) * SR); dur = tt(b, pos + d) - tt(b, pos) - 0.03
-                    y = pedal_note(p, dur + 0.03, TUNING['chords'], 16 * b + pos) * 10 ** (played('pedal', b + pos / 16) / 20); y = y[:n - a]
+                    y = pedal_note(p, dur + 0.03, TUNING['chords'], 16 * b + pos) * w * 10 ** (played('pedal', b + pos / 16) / 20); y = y[:n - a]
                     pedal[a:a + len(y), 0] += y; pedal[a:a + len(y), 1] += y
                 pos += d
     return organ, pedal
@@ -121,9 +122,9 @@ def render_bass(n):
     out = np.zeros(n); play = {'warm': bass_note, 'sine': sine_bass, 'picked': picked_bass}[SONG.sound.get('bass', 'warm')]
     for b in range(1, NB + 1):
         pos = 0
-        for p, d in SONG.line('bass', b) or ():
+        for (p, d), w in zip(SONG.line('bass', b) or (), SONG.strengths('bass', b) if SONG.line('bass', b) else ()):
             if p is not None:
-                r = np.random.default_rng([43, b, pos]); a = int(tt(b, pos) * SR); y = play(p, (tt(b, pos + d) - tt(b, pos)) * 0.88, 1.0 if d > 1 else 0.85, r)[:n - a]; out[a:a + len(y)] += y * 10 ** (played('bass', b) / 20)
+                r = np.random.default_rng([43, b, pos]); a = int(tt(b, pos) * SR); y = play(p, (tt(b, pos + d) - tt(b, pos)) * 0.88, (1.0 if d > 1 else 0.85) * min(w, 1.25), r)[:n - a]; out[a:a + len(y)] += y * 10 ** (played('bass', b) / 20)
             pos += d
     for t, p, o in ending('bass'): y = play(p, o['length'], o['hard'], np.random.default_rng(44)) * o['gain']; y *= np.exp(-np.arange(len(y)) / SR / 1.6); a = int(t * SR); y = y[:n - a]; out[a:a + len(y)] += y
     return np.stack([out, out], 1)
@@ -133,9 +134,9 @@ def render_keys(n):
     out = np.zeros(n); struck = np.zeros(n) if SONG.by_loudness else out; level = {}          # struck: the chords, kept apart from the tune if each has a level of its own
     for b in range(1, NB + 1):
         pos = 0
-        for p, d in SONG.line('rhodes', b) or ():
+        for (p, d), w in zip(SONG.line('rhodes', b) or (), SONG.strengths('rhodes', b) if SONG.line('rhodes', b) else ()):
             if p is not None:
-                r = np.random.default_rng([47, b, pos]); vel = (0.75 if pos % 4 == 0 else 0.62 if pos % 2 == 0 else 0.5) * r.uniform(0.9, 1.1)
+                r = np.random.default_rng([47, b, pos]); vel = (0.75 if pos % 4 == 0 else 0.62 if pos % 2 == 0 else 0.5) * r.uniform(0.9, 1.1); vel = lean(vel, w)
                 if p not in level: level[p] = a_rms(np.r_[keys_note(p, 0.25, 0.65, np.random.default_rng(0))[:int(0.25 * SR)], np.zeros(SR)])      # so the tune is even from note to note
                 y = keys_note(p, (tt(b, pos + d) - tt(b, pos)) * 0.97, vel, r) / level[p] * 0.1 * 10 ** (played('rhodes', b + pos / 16) / 20); a = int((tt(b, pos) + r.normal(0, 0.002)) * SR); y = y[:n - a]; out[a:a + len(y)] += y
             pos += d
@@ -163,9 +164,9 @@ def render_line(part, n, play, pan, jitter):
     out = np.zeros(n); level = {}
     for b in range(1, NB + 1):
         pos = 0
-        for p, d in SONG.line(part, b) or ():
+        for (p, d), w in zip(SONG.line(part, b) or (), SONG.strengths(part, b) if SONG.line(part, b) else ()):
             if p is not None:
-                r = np.random.default_rng([sum(map(ord, part)), b, pos]); vel = (0.75 if pos % 4 == 0 else 0.65 if pos % 2 == 0 else 0.55) * r.uniform(0.88, 1.12)
+                r = np.random.default_rng([sum(map(ord, part)), b, pos]); vel = (0.75 if pos % 4 == 0 else 0.65 if pos % 2 == 0 else 0.55) * r.uniform(0.88, 1.12); vel = lean(vel, w)
                 if p not in level: level[p] = a_rms(np.r_[play(p, 0.4, 0.65, np.random.default_rng(0))[:int(0.4 * SR)], np.zeros(SR)])
                 y = play(p, tt(b, pos + d) - tt(b, pos), vel, r) / level[p] * 0.1 * 10 ** (played(part, b + pos / 16) / 20); a = int((tt(b, pos) + r.uniform(0, jitter)) * SR); y = y[:n - a]; out[a:a + len(y)] += y
             pos += d
@@ -199,7 +200,7 @@ def render_guitar(part, n):
         di = np.zeros(n); seed = [79, ord(part[-1]), take]
         for b in range(1, NB + 1):
             pos = 0
-            for p, d in SONG.line(part, b) or ():
+            for (p, d), w in zip(SONG.line(part, b) or (), SONG.strengths(part, b) if SONG.line(part, b) else ()):
                 if p is not None:
                     r = np.random.default_rng(seed + [b, pos]); start, end = tt(b, pos), tt(b, pos + d)
                     if strokes:          # a hand going as fast as it comfortably can: near the written speed but never locked to it, and not the same on the two takes
@@ -212,7 +213,7 @@ def render_guitar(part, n):
                     for i in range(count):          # tremolo picking: down strokes a little stronger than up strokes
                         vel = (0.8 if pos % 4 == 0 else 0.65) * r.uniform(0.88, 1.1)
                         if strokes: vel = (0.95 if i == 0 else 0.62 + 0.18 * np.sin(np.pi * (i + 0.5) / count)) * r.uniform(0.82, 1.12) * (0.86 if i % 2 else 1.0)          # it leans into each new note, then swells
-                        long = starts[i + 1] - starts[i]; add_note(di, starts[i], string(p, long + (0.05 if strokes else 0.9), vel, r, tune=tune, life=0.3 if strokes else 0.0), starts[i + 1] + 0.022 if strokes else None, 20)
+                        long = starts[i + 1] - starts[i]; add_note(di, starts[i], string(p, long + (0.05 if strokes else 0.9), lean(vel, w), r, tune=tune, life=0.3 if strokes else 0.0), starts[i + 1] + 0.022 if strokes else None, 20)
                 pos += d
         out += through_amp(di, part, pan, (0.0, 0.10)[take])
     return out
@@ -230,10 +231,11 @@ def render_wall(n):
             for k, p in enumerate(chord if pos % 4 == 0 else chord[::-1]): add_note(di, times[i] + 0.007 * k * r.uniform(0.8, 1.3), string(p, end - times[i], vel, r, top=5500, life=0.45), None if nxt is None else nxt + 0.007 * k)
         out += through_amp(di, 'guitar-wall', pan, (-0.08, 0.08)[side])
     return out
-def render_air(n):
-    if 'air' not in SONG.layout: return np.zeros((n, 2))
-    on = [1.0 if SONG.at(SONG.layout['air'], b)[0] else 0.0 for b in range(1, NB + 1)]; times = [tt(b, 0) for b in range(1, NB + 1)]; t = np.arange(n) / SR; g = np.interp(t, times, on)
-    bars = np.interp(t, times, range(1, NB + 1)); return {'wind': air_bed, 'hum': amp_hum}[SONG.sound.get('air', 'wind')](n) * (0.1 * g * 10 ** (np.interp(bars, *zip(*WRITTEN.get('air', [(1, 0)]))) / 20) * np.minimum(1, t / 3) * np.minimum(1, (n / SR - t) / 4))[:, None]
+def render_air(n, part='air', sound=None):
+    if part not in SONG.layout: return np.zeros((n, 2))
+    sound = sound or {'wind': air_bed, 'hum': amp_hum}[SONG.sound.get('air', 'wind')]
+    on = [1.0 if SONG.at(SONG.layout[part], b)[0] else 0.0 for b in range(1, NB + 1)]; times = [tt(b, 0) for b in range(1, NB + 1)]; t = np.arange(n) / SR; g = np.interp(t, times, on)
+    bars = np.interp(t, times, range(1, NB + 1)); return sound(n) * (0.1 * g * 10 ** (np.interp(bars, *zip(*WRITTEN.get(part, [(1, 0)]))) / 20) * np.minimum(1, t / 3) * np.minimum(1, (n / SR - t) / 4))[:, None]
 
 def side_by_side(jobs, n, workers=6):
     """does the jobs in several processes and returns {name: result}. Only for parts that share no random numbers: the bells use instruments.rng and are done first"""
@@ -256,7 +258,7 @@ def side_by_side(jobs, n, workers=6):
 if __name__ == '__main__':
     n = int((tt(NB + 1, 0) + SONG.tail) * SR); ev = bell_events(); bells = render_bells(ev, n)
     dev = drum_events(); jobs = dict(bass=render_bass, stabs=render_stabs, keys=render_keys, kalimba=lambda n: render_line('kalimba', n, lambda p, d, v, r: kalimba_note(p, v, r), 0.12, 0.006), flute=lambda n: render_line('flute', n, flute_note, -0.12, 0.012),
-        pad=render_pad, air=render_air, feedback=lambda n: render_line('feedback', n, feedback_note, -0.1, 0.0), guitar1=lambda n: render_guitar('guitar1', n), guitar2=lambda n: render_guitar('guitar2', n), guitar3=lambda n: render_guitar('guitar3', n),
+        pad=render_pad, air=render_air, crackle=lambda n: render_air(n, 'crackle', crackle), hiss=lambda n: render_air(n, 'hiss', hiss), feedback=lambda n: render_line('feedback', n, feedback_note, -0.1, 0.0), guitar1=lambda n: render_guitar('guitar1', n), guitar2=lambda n: render_guitar('guitar2', n), guitar3=lambda n: render_guitar('guitar3', n),
         wall=render_wall, strings=lambda n: render_pad(n, 'strings', strings_note))
     done = side_by_side(dict(jobs, held=lambda n: dict(zip(('organ', 'pedal'), render_held(n))), kit=lambda n: render_drums(dev, n)), n); held, dr = done.pop('held'), done.pop('kit')
     if SONG.by_loudness: apart = done['keys']; done['keys'] = apart['keys']; dr['keychords'] = apart['keychords']
