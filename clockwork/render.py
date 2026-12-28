@@ -19,11 +19,13 @@ def shuffle(g):
     """sixteenths from the start of bar 1, as written -> as played. swing is where the second of each pair falls: 0.5 is straight"""
     i, u = divmod(g / 2, 1); return 2 * (i + (u * 2 * SONG.swing if u < 0.5 else SONG.swing + (u - 0.5) * 2 * (1 - SONG.swing)))
 def build_time():
-    d = np.full((NB + 4) * 16 + 1, S16); last, after = SONG.slow_down
+    d = np.full((NB + 4) * 16 + 1, S16); last, after = SONG.slow_down or (1.0, 1.0)
     for i in range(16): d[(NB - 1) * 16 + i] = S16 * (1 + (last - 1) * (i / 15) ** 1.8)
     d[NB * 16:] = S16 * after
+    if SONG.tempos: d *= BPM / np.interp(1 + (np.arange(len(d)) + 0.5) / 16, *zip(*SONG.tempos))
+    for bar, seconds in SONG.pauses: d[max(0, int(round((bar - 1) * 16)) - 1)] += seconds          # the sixteenth before it waits, and whatever sounds is held
     return LEAD_IN + np.r_[0, np.cumsum(d)]
-T16 = build_time() if SONG.slow_down else None
+T16 = build_time() if SONG.slow_down or SONG.tempos or SONG.pauses else None
 def tg(g):
     """seconds at g sixteenths from the start of bar 1"""
     g = shuffle(g)
@@ -35,6 +37,7 @@ def ramp(points, x):
     xs, ys = zip(*points); return float(np.interp(x, xs, ys))
 def fader(part, x): return ramp(SONG.moves.get(part, [(1, 0)]), x)      # dB at bar position x: parts are brought in and taken out by hand, not switched
 WRITTEN = {} if SONG.by_loudness else SONG.moves      # with [levels loudness] the mixing desk moves the faders, after it has measured each part
+GRID = np.arange(1, NB + 1.01, 1 / 16 if SONG.tempos or SONG.pauses else 1)      # where the clock is read to turn seconds back into bars
 def played(part, x): return ramp(WRITTEN.get(part, [(1, 0)]), x)
 def bright(part, b): unit, pts = SONG.filters[part]; v = ramp(pts, b); return 100 * 2 ** v if unit == 'octaves' else v      # Hz
 def ending(part):
@@ -85,7 +88,8 @@ def render_held(n):
         if ch:
             g = 10 ** (played('organ', b + 0.5) / 20); a = int((tt(b, 0) - EARLY) * SR); dur = tt(b + 1, 0) - tt(b, 0) - 0.05
             pd = SONG.line('pedal', b)
-            for p in ch + ([pd[0][0] + 12] if pd and pd[0][0] is not None else []):          # with the pedal, the chord also gets its root an octave above the pedal note
+            low = pd[0][0] if pd and pd[0][0] is not None else SONG.held('pedal', b)
+            for p in ch + ([low + 12] if low is not None else []):          # with the pedal, the chord also gets its root an octave above the pedal note
                 y = organ_note(p, dur, TUNING['chords'], bright('organ', b), b) * g * (0.6 if p not in ch else 1.0); y = y[:n - a]; organ[a:a + len(y)] += y
         bb = SONG.line('pedal', b)
         if bb:
@@ -178,13 +182,13 @@ def render_pad(n, part='pad', play=pad_note):
         if ch:
             while z <= NB and SONG.chord(part, z) == ch: z += 1          # one long note for as long as the chord stays
             a = max(0, int((tt(b, 0) - 0.25) * SR)); dur = tt(z, 0) - tt(b, 0)
-            for p in ch: y = play(p, dur, (bright(part, b), bright(part, z)), b)[:n - a]; bars = np.interp((a + np.arange(len(y))) / SR, [tt(k, 0) for k in range(1, NB + 2)], range(1, NB + 2)); out[a:a + len(y)] += y * 10 ** (np.interp(bars, *zip(*WRITTEN.get(part, [(1, 0)]))) / 20)[:, None]
+            for p in ch: y = play(p, dur, (bright(part, b), bright(part, z)), b)[:n - a]; bars = np.interp((a + np.arange(len(y))) / SR, [tg((k - 1) * 16) for k in GRID], GRID); out[a:a + len(y)] += y * 10 ** (np.interp(bars, *zip(*WRITTEN.get(part, [(1, 0)]))) / 20)[:, None]
         b = z
     return out
 # ---------- guitars: the strings of one player are mixed, then go through one amp together ----------
 def by_bar(points, n):
     """a line of (bar, value) pairs as one value for each sample"""
-    return np.interp(np.interp(np.arange(n) / SR, [tt(k, 0) for k in range(1, NB + 2)], range(1, NB + 2)), *zip(*points))
+    return np.interp(np.interp(np.arange(n) / SR, [tg((k - 1) * 16) for k in GRID], GRID), *zip(*points))
 def through_amp(di, part, pan, tone):
     n = len(di); kind = SONG.sound.get(part, 'lead'); drive = by_bar(SONG.amp.get(part, [(1, 6.0)]), n); y = (amp(di, drive, tone) if kind == 'lead' else grit(di, drive, tone, kind == 'fuzz')) * 10 ** (by_bar(WRITTEN.get(part, [(1, 0)]), n) / 20)
     return np.stack([y * np.cos((pan + 1) * np.pi / 4), y * np.sin((pan + 1) * np.pi / 4)], 1)

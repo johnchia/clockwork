@@ -13,6 +13,7 @@ def parse_strong(s):
     """-> list of (pitch or None, dur16), and the strength of each: c5---:.6 is a quarter note at 0.6 of the usual"""
     out, strong = [], []
     for tok in s.replace('|', ' ').split():
+        if not tok.strip('-') and not out: out.append((None, len(tok))); strong.append(1.0); continue          # at the start of a bar they hold on the last note of the bar before: song.py lengthens it
         if not tok.strip('-') and out: out[-1] = (out[-1][0], out[-1][1] + len(tok)); continue          # dashes on their own carry the last note on, across a | too
         tok, _, w = tok.partition(':')
         if w.endswith('-'): raise ValueError(tok + ':' + w + ' (the strength comes after the dashes: c5---:.6)')

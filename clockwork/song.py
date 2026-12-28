@@ -56,7 +56,7 @@ class Song:
         self.layout, self.drum_layout, self.fills, self.once = {}, [], set(), []
         self.transpose, self.tuning, self.pan, self.sound = {}, {}, {}, {}; self.loose, self.quietest = 0.06, 0.03
         self.moves, self.filters, self.pump, self.levels, self.echo, self.ending = {}, {}, {}, {}, {}, []
-        self.amp, self.tremolo, self.drum_timing = {}, {}, 0.0; self.by_loudness = False; self.strong = {}; self.wobble = 0.0; self.reverb, self.reverb_seconds = {}, 5.0; self.drive, self.room, self.sections, self.fullest, self.pictures = 0.566, 0.0, [], None, []
+        self.amp, self.tremolo, self.drum_timing = {}, {}, 0.0; self.by_loudness = False; self.strong = {}; self.wobble = 0.0; self.tempos, self.pauses, self.carried, self.open = [], [], {}, {}; self.reverb, self.reverb_seconds = {}, 5.0; self.drive, self.room, self.sections, self.fullest, self.pictures = 0.566, 0.0, [], None, []
         kind, arg, where = 'song', '', 0; later = []
         for where, raw in enumerate(self.path.read_text().splitlines(), 1):
             line = re.sub(r'(^|\s)#.*', '', raw).strip()          # a comment starts with # after a space, so f#4 is safe
@@ -102,7 +102,14 @@ class Song:
         if n != 16: raise SongError('this bar lasts %d sixteenths; it should be 16' % n)
         weights = [w * scale for w in weights]
         if not all(0 < w <= 2 for w in weights): raise SongError('a strength is above 0 and at most 2; 1 is a usual note')
-        self.tunes[arg].append(bar); strong.append(weights)
+        # a bar that starts with dashes: lengthen the note it holds on, which may have begun several bars back
+        bars = self.tunes[arg]; bars.append(bar); strong.append(weights); held = self.carried.setdefault(arg, {}); sounding = self.open.get(arg)
+        if line.replace('|', ' ').split()[0].strip('-') == '':
+            if sounding is None or sounding[1] != len(bars) - 2: raise SongError('this bar starts by holding a note, but the bar before does not end with one')
+            i = sounding[0]; p, d = bars[i][-1]; bars[i][-1] = (p, d + bar[0][1]); held[len(bars) - 1] = p
+            self.open[arg] = (i, len(bars) - 1) if len(bar) == 1 else None
+        else: self.open[arg] = None
+        if self.open[arg] is None and bar[-1][0] is not None: self.open[arg] = (len(bars) - 1, len(bars) - 1)
     def read_chords(self, line, _):
         k, eq, v = line.partition('=')
         if not eq: raise SongError('expected "name = notes"')
@@ -180,6 +187,14 @@ class Song:
         elif what == 'pan' and who in VOICES: self.pan[self.voice(who)] = number(v)
         elif what == 'sound' and v in SOUNDS.get(who, ()): self.sound[who] = v
         else: raise SongError('%s has no setting "%s %s"' % (who, what, v))
+    def read_time(self, line, _):
+        w = line.split()
+        if w[0] == 'tempo': self.tempos += points(line[5:])
+        elif w[0] == 'pause' and len(w) == 3: self.pauses.append((number(w[1]), number(w[2])))
+        else: raise SongError('expected "tempo 1 72, 9 60" (bar and beats per minute) or "pause 17 .8" (bar and seconds)')
+        if any(b[0] <= a[0] for a, b in zip(self.tempos, self.tempos[1:])): raise SongError('the bars must go upwards')
+        if any(not 20 <= v <= 300 for _, v in self.tempos): raise SongError('a tempo is 20 to 300')
+        if any(not (1 < b <= self.need_bars() + 1 and 0 < s <= 3) for b, s in self.pauses): raise SongError('a pause goes before a bar from 1.06 to the end, and lasts up to 3 seconds')
     def read_moves(self, line, _): k, _, v = line.partition(' '); self.moves[self.known(k, PARTS + DRUMS + ('drums',))] = points(v)
     def read_amp(self, line, _): k, _, v = line.partition(' '); self.amp[self.known(k, GUITARS)] = points(v)
     def read_filter(self, line, _):
@@ -253,7 +268,15 @@ class Song:
     def line(self, part, b):
         what, i = self.at(self.layout.get(part, ()), b)
         if what is None: return None
-        bar = self.tunes[what][i % len(self.tunes[what])]; up = self.transpose.get(part, 0); return None if bar is None else [(None if p is None else p + up, d) for p, d in bar]
+        bar = self.tunes[what][i % len(self.tunes[what])]; up = self.transpose.get(part, 0)
+        if bar is None: return None
+        bar = [(None if p is None else p + up, d) for p, d in bar]; over = sum(d for _, d in bar) - 16 * (1 + next(z for a, z, *_ in self.layout[part] if a <= b <= z) - b)
+        return bar if over <= 0 else bar[:-1] + [(bar[-1][0], bar[-1][1] - over)]          # a note held on stops where the part's bars run out
+    def held(self, part, b):
+        """the note this part is still holding from the bar before, or None"""
+        what, i = self.at(self.layout.get(part, ()), b)
+        if what is None: return None
+        first = any(a == b for a, *_ in self.layout[part]); p = self.carried.get(what, {}).get(i % len(self.tunes[what])); return None if first or p is None else p + self.transpose.get(part, 0)
     def strengths(self, part, b):
         """how hard each note of line(part, b) is played, against the usual"""
         what, i = self.at(self.layout.get(part, ()), b); return self.strong[what][i % len(self.strong[what])]

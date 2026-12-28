@@ -38,7 +38,7 @@ python3 -m clockwork.export_midi songs/deep-house.song # score.mid
 
 **Names differ inside the engine.** In song files: `glock1`, `glock2`, `glock-chords`, `rhodes`, `hat`, `open`, `knock`. As stems (the mix and audibility reports use the song files' names, the render report the stems'): `lead`, `follow`, `chords`, `keys`, `hats`, `openhat`, `far`. `rhodes-chords` is mixed into `keys`, and the three hand drums into `hands`. The maps are `PART` in `render.py` and `STEM` in `mix.py`; drum voices are translated by `Song.voice`.
 
-**Time.** Positions are sixteenths; `render.tg` and `render.tt` turn them into seconds and apply the swing (`shuffle`) and the slow-down to everything. A tune with notes only on even sixteenths is not affected by the swing.
+**Time.** Positions are sixteenths; `render.tg` and `render.tt` turn them into seconds and apply the swing (`shuffle`) and the slow-down to everything. A tune with notes only on even sixteenths is not affected by the swing. `[time]` (tempo changes and pauses) goes into the same clock, `T16`. A note held over a barline is kept in the bar where it starts, longer than the bar; the bars it runs through begin with a rest, and `SONG.held` says what is still sounding there.
 
 **Levels are set in several places that interact:**
 - `[moves]` moves parts over time by bar; `LAYER_DB` (render) balances the glockenspiel layers.

@@ -60,14 +60,28 @@ Each section starts with its name in square brackets. Their order is free, excep
 | `swing` | Where the second of each pair of sixteenths falls: 50 is straight, 67 a full shuffle | 50 |
 | `lead-in` | Seconds of silence first | 0.3 |
 | `tail` | Seconds left to ring after the last bar | 6 |
-| `slow-down 2.5 2.6` | By the end of the last bar everything takes 2.5 times as long, and 2.6 times after it. The slowing starts at the beginning of the last bar | steady |
+| `slow-down 2.5 2.6` | By the end of the last bar everything takes 2.5 times as long, and 2.6 times after it. The slowing starts at the beginning of the last bar. For changes anywhere else, see [Time](#time) | steady |
 
 ## Notes
 
-- **`[tune name]`**: one bar per line, and every bar must fill 16 sixteenths. A note is a letter, an optional `#` or `b`, and an octave: `f#4`. That is a sixteenth, and each `-` adds one more: `f#4-` is an eighth, `f#4---` a quarter. `f#4*14` is fourteen sixteenths. `r` is a rest. `|` is only for the eye: a run of dashes after it carries the note on, so `e5--- | -- d5-` holds the e for six sixteenths. A note cannot be held into the next line. A line saying `silent` leaves the bar out. A tune is one note at a time. Notes on the beat are played a little harder than those between; `c5---:.6` plays that note at 0.6 of its usual strength and `c5---:1.3` leans into it (above 0, at most 2; most instruments have little left above 1.3). `@.8` at the end of the line does it for the whole bar. Strength changes the tone as well as the level, which it moves only a little: 0.6 is about 4 dB softer. Shape a long crescendo with `[moves]`.
+- **`[tune name]`**: one bar per line, and every bar must fill 16 sixteenths. A note is a letter, an optional `#` or `b`, and an octave: `f#4`. That is a sixteenth, and each `-` adds one more: `f#4-` is an eighth, `f#4---` a quarter. `f#4*14` is fourteen sixteenths. `r` is a rest. `|` is only for the eye: a run of dashes after it carries the note on, so `e5--- | -- d5-` holds the e for six sixteenths. A line that starts with dashes holds on the last note of the line above, across the barline: `c5*8 | d5*8` and then `---- | c5*12` holds the d for twelve sixteenths. It works within one tune, not from one tune into the next. A line saying `silent` leaves the bar out. A tune is one note at a time. Notes on the beat are played a little harder than those between; `c5---:.6` plays that note at 0.6 of its usual strength and `c5---:1.3` leans into it (above 0, at most 2; most instruments have little left above 1.3). `@.8` at the end of the line does it for the whole bar. Strength changes the tone as well as the level, which it moves only a little: 0.6 is about 4 dB softer. Shape a long crescendo with `[moves]`.
 - **`[chords]`**: `name = notes`.
 - **`[progression name]`**: chord names, one bar each. `Am7*2` lasts two bars. A chord cannot last less than a bar; for quicker changes, write broken chords as a tune.
 - **`[rhythm name]`**: when the chord stabs play, as `step:length` (steps are sixteenths, from 0). `/` starts the next bar. `@ .7` at the very end plays the whole rhythm softer; single hits have no strength of their own.
+
+## Time
+
+`[time]` bends the tempo for every part at once:
+
+```
+[time]
+tempo  1 58, 9.5 58, 10.99 48, 11 58
+pause  26 .5
+```
+
+- **`tempo`**: pairs of a bar and beats per minute, with a straight line between, so the tempo here eases down through the end of bar 10 and is back at once in bar 11. Bars can be fractions. It replaces the `tempo` at the top, which still sets the time between echoes.
+- **`pause`**: before this point everything waits for that many seconds, and whatever is sounding is held. `pause 26 .5` is a breath before bar 26.
+- An ease of 10 to 20 per cent into the end of a phrase is heard as breathing; much more is heard as stopping. Leave a groove with drums steady.
 
 ## Drums
 

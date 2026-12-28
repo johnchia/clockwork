@@ -38,7 +38,7 @@ def written(y0, heading, first):
         if c and c != shown: d.text((x0 + 6, y0 + 6), c, font=F(18), fill='#8a8373')
         shown = c
         for pos, du, p, col in notes_in(b):
-            xa = M + (i + pos / 16) * bw + 1; xb = M + (i + (pos + du) / 16) * bw - 2; ya = y0 + (HI - p) * SEM - SEM; d.rounded_rectangle((xa, ya - 1, max(xb, xa + 6), ya + SEM), 2, fill=col)
+            xa = M + (i + pos / 16) * bw + 1; xb = min(W - M, M + (i + (pos + du) / 16) * bw - 2); ya = y0 + (HI - p) * SEM - SEM; d.rounded_rectangle((xa, ya - 1, max(xb, xa + 6), ya + SEM), 2, fill=col)
     return y0 + PH
 y = 170
 for first, heading in PANELS: y = written(y + 80, heading, first)
