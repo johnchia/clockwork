@@ -50,40 +50,39 @@ BASS = [parse(b) for b in ('r- b1- | r b1 r f#1 | r- b1- | r a1 b1-', 'r- g1- | 
 BASS_A9 = parse('r- a1- | r a1 r e2 | r- a1- | r- a1 a#1')
 BASS_STAY = {3: parse('r- f#1- | r f#1 r c#2 | r- f#1- | r e1 f#1-'), 'A9': parse('r- a1- | r a1 r e2 | r- a1- | r g1 a1-')}      # for a chord that lasts another bar: no walk to the next
 
+# New tunes, written for this groove: eight bars each, two to a chord (B minor 9, G major 9, E minor 9, F sharp minor 7), at the Rhodes' pitch.
+# HOOK: one short climbing figure that starts off the beat, said three times with a different ending, then turned round. Every other bar is mostly space.
+HOOK = [parse(b) for b in ('r- f#4 a4 | b4-- r | r- a4 b4 | d5- b4-', 'r a4-- | f#4--- | r--- | r---',
+                           'r- f#4 a4 | b4-- r | r- a4 b4 | d5- e5-', 'r d5-- | b4--- | r--- | r---',
+                           'r- f#4 a4 | b4-- r | r- a4 b4 | d5- b4-', 'r a4-- | g4--- | r--- | r- e4 f#4',
+                           'a4--- | r- f#4- | a4- b4- | c#5---', 'r b4-- | a4-- f#4 | e4--- | r---')]
+HOOK_ANSWER = [parse(b) for b in ('r--- r--- r--- r---', 'r--- r--- | r- f#5- | b5- a5-', 'r--- r--- r--- r---', 'r--- r--- | r- a5- | d6- b5-',
+                                  'r--- r--- r--- r---', 'r--- r--- | r- b5- | g5- f#5-', 'r--- r--- r--- r---', 'r--- r--- | r- e5- | f#5- a5-')]      # the glockenspiel, only in the gaps
+# SONG: long, singing notes that lean on the rich notes of each chord (the ninth, the major seventh) and sigh down from them.
+SONG = [parse(b) for b in ('f#4----- a4- | c#5-------', 'c#5-- b4 | a4--- | f#4-------', 'r- b4- | d5--- | f#5-------', 'f#5-- e5 | d5--- | b4-------',
+                           'r- g4- | b4--- | d5-------', 'd5-- c#5 | b4--- | a4--- | b4---', 'c#5----- b4- | a4--- | e4---', 'a4- b4- | c#5-----------')]
+SONG_ANSWER = [parse(b) for b in ('r--- r--- r--- r---', 'r--- r--- | r- c#6 b5 | a5- f#5-', 'r--- r--- r--- r---', 'r--- r--- | r- d6 b5 | a5- f#5-',
+                                  'r--- r--- r--- r---', 'r--- r--- r--- r---', 'r--- r--- r--- r---', 'r--- | r- e5 a5 | c#6--- | b5- a5-')]
+for _bar in HOOK + HOOK_ANSWER + SONG + SONG_ANSWER: assert dur(_bar) == 16, _bar
+
 # ---------- who plays when. b = bar number from 1; None = the part rests ----------
-# DEEP HOUSE, STEP 2: a 16-bar loop with the Rhodes, stabs and glockenspiel. The full layout follows once this is approved.
-NBARS = 24
+# DEEP HOUSE: a 16-bar loop to try a new tune. The full layout follows once this is approved.
+TUNE, ANSWER = HOOK, HOOK_ANSWER
+NBARS = 16
 ENDING = False                                                              # whether the last chord is rolled after the final bar
-SPREAD = 2                                                                  # how many bars each written bar of the tune and chords takes: 2 = half speed
-def spread(tune):
-    """the tune with every note SPREAD times as long, cut into bars again"""
-    ev = [(p, d * SPREAD) for bar in tune for p, d in bar]; bars = [[]]
-    for p, d in ev:
-        if dur(bars[-1]) == 16: bars.append([])
-        assert dur(bars[-1]) + d <= 16, 'a note crosses a bar line'
-        bars[-1].append((p, d))
-    return bars
-SLOW_A = spread(TUNE_A); LAG = 4 * SPREAD                                   # LAG: how many bars the glockenspiel follows behind
-def written(b): return (b - 1) // SPREAD                                    # which written bar bar b belongs to, from 0
-def moving_on(b): return b % SPREAD == 0                                    # the last bar before the chord changes
-def keys_bar(b): return chrom(SLOW_A[(b - 1) % len(SLOW_A)], -12)           # Rhodes: the red tune
+def keys_bar(b): return TUNE[(b - 1) % 8]                                   # Rhodes
 def lead_bar(b): return None                                                # glockenspiel, lower part
-def follow_bar(b): return SLOW_A[(b - 1 - LAG) % len(SLOW_A)] if b >= 9 else None           # glockenspiel, upper part: the tune four bars behind the Rhodes
+def follow_bar(b): return ANSWER[(b - 1) % 8] if b >= 9 else None           # glockenspiel, upper part: answers in the gaps
 def chord_bar(b): return None
 def pedal_bar(b): return None
-def on_a9(b): return written(b) % 8 == 7 or (written(b) % 4 == 3 and follow_bar(b) is not None)      # the bars where the tune, or the tune four bars behind, has its G
-def stab_bar(b):
-    """-> (chord, its rhythm: (sixteenth, length) pairs)"""
-    return STAB_A9 if on_a9(b) else STABS_A[written(b) % 4], STAB_RHYTHM[(b - 1) % 2]
+def change(b): return (b - 1) // 2 % 4                                      # which of the four chords bar b is on: two bars each
+def stab_bar(b): return STABS_A[change(b)], STAB_RHYTHM[(b - 1) % 2]        # (chord, its rhythm: (sixteenth, length) pairs)
 def stab_bright(b): return 500.0 * (1500.0 / 500.0) ** min(1, (b - 1) / 12)  # Hz: the filter opens over the first twelve bars
-def bass_bar(b):
-    w = written(b)
-    if not moving_on(b) and w % 4 == 3: return BASS_STAY['A9' if on_a9(b) else 3]
-    return BASS_A9 if on_a9(b) and w % 8 != 7 else BASS[w % 8]
+def bass_bar(b): return BASS_STAY[3] if b % 8 == 7 else BASS[change(b)]     # walks up to B only at the end of the round
 def drum_pattern(b):
     """which level of the kit plays (a key into groove.LEVEL; 0 = none)"""
     return 'clap' if b <= 2 else 'full'
-SECTIONS = (('Rhodes', 1, 8), ('+ glockenspiel', 9, 24))                    # name, first bar, last bar
+SECTIONS = (('Rhodes', 1, 8), ('+ glockenspiel', 9, 16))                    # name, first bar, last bar
 FULLEST = '+ glockenspiel'                                                  # the section where levels are read
 
 if __name__ == '__main__':
