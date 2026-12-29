@@ -56,7 +56,7 @@ class Song:
         self.layout, self.drum_layout, self.fills, self.once = {}, [], set(), []
         self.transpose, self.tuning, self.pan, self.sound = {}, {}, {}, {}; self.loose, self.quietest = 0.06, 0.03
         self.moves, self.filters, self.pump, self.levels, self.echo, self.ending = {}, {}, {}, {}, {}, []
-        self.amp, self.tremolo, self.drum_timing = {}, {}, 0.0; self.by_loudness = False; self.strong, self.more, self.bows, self.players, self.edge = {}, {}, {}, {}, {}; self.sustain, self.late = [], 0.0; self.wobble = 0.0; self.quieter = 0.0; self.tempos, self.pauses, self.carried, self.open = [], [], {}, {}; self.reverb, self.reverb_seconds = {}, 5.0; self.drive, self.room, self.sections, self.fullest, self.pictures = 0.566, 0.0, [], None, []
+        self.amp, self.tremolo, self.drum_timing = {}, {}, 0.0; self.ring = 1.0; self.by_loudness = False; self.strong, self.more, self.bows, self.players, self.edge = {}, {}, {}, {}, {}; self.sustain, self.late = [], 0.0; self.wobble = 0.0; self.quieter = 0.0; self.tempos, self.pauses, self.carried, self.open = [], [], {}, {}; self.reverb, self.reverb_seconds = {}, 5.0; self.drive, self.room, self.sections, self.fullest, self.pictures = 0.566, 0.0, [], None, []
         kind, arg, where = 'song', '', 0; later = []
         for where, raw in enumerate(self.path.read_text().splitlines(), 1):
             line = re.sub(r'(^|\s)#.*', '', raw).strip()          # a comment starts with # after a space, so f#4 is safe
@@ -210,6 +210,9 @@ class Song:
         if who == 'drums' and what == 'loose': self.loose = number(v)
         elif who == 'piano' and what == 'late': self.late = number(v) / 1000
         elif who == 'drums' and what == 'timing': self.drum_timing = number(v) / 1000
+        elif who == 'crash' and what == 'ring':
+            self.ring = number(v)
+            if not 0.5 <= self.ring <= 2: raise SongError('ring is 0.5 to 2 times the usual length')
         elif what == 'tremolo' and who in GUITARS[:3]:
             self.tremolo[who] = whole(v)
             if not 1 <= self.tremolo[who] <= 4: raise SongError('tremolo is 1 to 4 strokes in each sixteenth')

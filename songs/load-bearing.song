@@ -193,11 +193,11 @@ kick     = 0 3:.6 @.42
 [drums half]
 kick     = 0 10:.7 / 0 6:.5 10:.8 @.55
 snare    = 8 @.5
-ride     = 0 4:.7 8 12:.7 @.45
+ride     = 0 4:.7 8 12:.7 @.74
 [drums half-more]
 kick     = 0 7:.5 10:.7 / 0 6:.5 10:.8 @.65
 snare    = 8 / 8 15:.4 @.6
-ride     = 0 4:.7 6:.4 8 12:.7 14:.4 @.55
+ride     = 0 4:.7 6:.4 8 12:.7 14:.4 @.9
 tom-low  = - / - / - / 13:.7 14 @.55
 
 [drums toms]
@@ -216,11 +216,11 @@ snare    = 4:.6 12 @.7
 [drums climb-1]
 kick     = 0 4 8 12 @.75
 snare    = 0:.7 4 8:.7 12 @.55
-ride     = 0 2:.6 4 6:.6 8 10:.6 12 14:.6 @.6
+ride     = 0 2:.6 4 6:.6 8 10:.6 12 14:.6 @.64
 [drums climb-2]
 kick     = 0 4 8 12 @.8
 snare    = 0 2:.6 4 6:.6 8 10:.6 12 14:.6 @.6
-ride     = 0 2:.6 4 6:.6 8 10:.6 12 14:.6 @.7
+ride     = 0 2:.6 4 6:.6 8 10:.6 12 14:.6 @.73
 [drums climb-3]
 kick     = 0 4 8 12 / 0 4 8 12 / 0 2:.8 4 6:.8 8 10:.8 12 14:.8 / 0 2:.8 4 6:.8 8 10:.8 12 14:.8 @.85
 snare    = 0:.5 1:.35 2:.45 3:.35 4:.55 5:.4 6:.5 7:.4 8:.6 9:.4 10:.5 11:.4 12:.6 13:.45 14:.55 15:.45 / 0:.6 1:.45 2:.55 3:.45 4:.65 5:.5 6:.6 7:.5 8:.7 9:.5 10:.6 11:.5 12:.7 13:.55 14:.65 15:.55 / 0:.75 1:.55 2:.65 3:.6 4:.75 5:.6 6:.7 7:.6 8:.8 9:.65 10:.7 11:.65 12:.8 13:.7 14:.75 15:.7 / 0:.85 .5:.6 1:.7 1.5:.6 2:.8 2.5:.65 3:.75 3.5:.65 4:.85 4.5:.7 5:.8 5.5:.7 6:.85 6.5:.7 7:.8 7.5:.7 8:.9 8.5:.75 9:.85 9.5:.75 10:.9 10.5:.75 11:.85 11.5:.8 12:.95 12.5:.8 13:.9 13.5:.85 14:1 14.5:.9 15:1 15.5:.95 @.8
@@ -235,12 +235,13 @@ tom-high = - / - / - / - / - / - / - / 8 8.5:.7 9:.8
 tom-mid  = - / - / - / 13:.8 / - / - / - / 10 10.5:.7 11:.8
 tom-low  = - / - / - / 15 / - / - / - / 13 14 15 @.95
 
-# One blow, and nothing after it.
+# One blow, on both crashes at once, and nothing after it.
 [drums last-blow]
 kick     = 0
 snare    = 0
 tom-low  = 0
-crash    = 0 @.9
+crash    = 0
+crash    = 0
 
 # ---------- who plays when ----------
 
@@ -256,8 +257,8 @@ glock1       65-88 theme, 129-144 theme-top
 strings      25-72 low-round, 73-128 round, 129-144 high-round, 145-152 low-round
 bass         41-64 low-long, 65-88 low-walk, 89-144 low, 145-145 low-long
 drums        41-52 heart, 53-64 heart-near, 65-76 half, 77-88 half-more, 89-100 toms, 101-112 toms-more, 113-120 climb-1, 121-124 climb-2, 125-128 climb-3, 129-144 crash, 145 last-blow
-crash        89 97 105 113 121 @.45
-swell        65 89 113 129 @.4
+crash        89 97 105 113 121 @.66
+swell        65 89 113 129 @.66
 
 [sections]
 1-16     one guitar
@@ -280,7 +281,9 @@ air     sound hum
 kick    sound live
 snare   sound live
 bass    sound picked
-crash   sound wash
+crash   sound bloom
+crash   ring 1.7                                     # the last blow rings on alone
+ride    sound jazz
 drums   timing 5
 
 # dB into the amp: 0 is clean, 15 breaks up, 30 roars
@@ -308,7 +311,7 @@ strings hz  25 700, 72 1000, 112 1700, 129 3200, 145 2200, 153 600
 # The loudest moment of each, in dB.
 [levels]
 guitar1 -9   guitar2 -20  guitar3 -15  guitar-wall -7  strings -9   bass -9   glock -12  feedback -20  air -42
-kick -5      snare -5     toms -6      ride -17        cymbal -9
+kick -5      snare -5     toms -6      ride -12.7      cymbal -3.3
 
 [echo]
 guitar3 -11  guitar2 -12  guitar1 -10  glock1 -12

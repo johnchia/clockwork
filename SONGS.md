@@ -188,6 +188,7 @@ The tune runs until the bars run out, and a note still sounding there is cut off
 | | `guitar-wall sound overdrive` | The amp, for any guitar: `lead` (smooth and singing), `overdrive` or `fuzz` |
 | | `air sound hum` | `wind`, or `hum` for amps left on |
 | | `guitar3 tremolo 2` | Fast picking, this many strokes to a sixteenth |
+| | `crash ring 1.6` | How many times as long the crashes `bloom` and `bloom-thin` ring, 0.5 to 2: for one that is left to sound alone |
 | | `drums timing 5` | How far hits stray from the beat, in milliseconds |
 | | `hat pan .2` | -1 is left, 1 is right |
 | | `drums loose .06` | How much the strength of the hits varies |

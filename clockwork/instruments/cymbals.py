@@ -93,8 +93,8 @@ BLOOM = dict(
          (-9, -10, -9, -9, -7, -5, -4, -4, -5, -6, -9, -13, -22, -35, -48, -66, -84), (-9, -10, -10, -10, -11, -11, -11, -10, -10, -11, -13, -17, -27, -42, -56, -75, -94), (-11, -12, -14, -18, -22, -24, -25, -25, -24, -24, -27, -32, -47, -61, -76, -92, -99)))
 RINGS, HISS = 0.6, 0.35          # RINGS: how long the tail lasts against the recordings, which were made close up. HISS: seconds for the noise between the tones to fall by 9 dB more than they do, so the tail is bare metal: when it stayed, the user heard white noise
 _BLOOM = {}
-def bloom_crash(vel, r, kind='big'):
-    """a crash that blooms: a clang, then the bright wash that grows out of it. A lighter stroke has less to climb with: it stays darker, and gets there later. -> stereo"""
+def bloom_crash(vel, r, kind='big', longer=1.0):
+    """a crash that blooms: a clang, then the bright wash that grows out of it. A lighter stroke has less to climb with: it stays darker, and gets there later. longer: how many times as long the tail lasts. -> stereo"""
     take = int(r.integers(3)); key = (kind, take); n = int(4.8 * SR); t = np.arange(n) / SR; v = min(1.0, vel)
     if key not in _BLOOM:
         m = np.random.default_rng(167); q = np.random.default_rng([173, take]); f = np.arange(60, 19000, 7.0); f = f + m.uniform(0, 7, len(f)); size = np.exp(0.7 * m.normal(0, 1, len(f)).clip(-3, 2.2) - 0.49) * q.uniform(0.6, 1.3, len(f)); bands = []
@@ -103,7 +103,7 @@ def bloom_crash(vel, r, kind='big'):
             sides = [ring(tone * np.exp(1j * (2 * np.pi * q.random(own.sum()))) * np.exp(0.35 * wide[c]), 2j * np.pi * f[own] + each - 0.1, n) for c in (0, 1)]; y = np.stack(sides, 1); X = np.fft.rfft(q.normal(0, 1, (n, 2)), axis=0); g = np.fft.rfftfreq(n, 1 / SR); X[(g < lo) | (g >= hi)] = 0; air = np.fft.irfft(X, n, axis=0)          # noise in the gaps: a crash has far more tones than this
             bands.append(0.94 * y + 0.27 * np.exp(-t / HISS)[:, None] * air / np.sqrt((air ** 2).mean()) * np.sqrt((y[:SR] ** 2).mean()))
         _BLOOM[key] = bands
-    out = np.zeros((n, 2)); late = 1 + 0.6 * (1 - v); u = np.where(t < 0.15, t, 0.15 + (t - 0.15) / RINGS) / late
+    out = np.zeros((n, 2)); late = 1 + 0.6 * (1 - v); u = np.where(t < 0.15, t, 0.15 + (t - 0.15) / (RINGS * longer)) / late
     for (lo, hi), dB, y in zip(_PLACE, BLOOM[kind], _BLOOM[key]):
         dull = 14 * (1 - v) * np.clip(np.log2(lo / 1000) / 3, 0, 1); level = np.interp(np.log(u + 0.008), np.log(np.array(_WHEN) / 1000 + 0.008), dB) - dull; out += y * (10 ** (level / 20))[:, None]
     click = lp(hp(r.normal(0, 1, n), 1500), 4000 + 8000 * v) * np.exp(-t / 0.0015); out += (0.5 * v * click / np.abs(click).max())[:, None]; k = int(0.3 * SR); out[-k:] *= np.linspace(1, 0, k)[:, None]; k = int(0.0005 * SR); out[:k] *= np.linspace(0, 1, k)[:, None]
