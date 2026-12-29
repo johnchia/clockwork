@@ -1,31 +1,31 @@
-master trim -6.3 dB; sample peak -1.51 dBFS; samples at full scale: 0
-Summary: Integrated loudness: I: -19.0 LUFS Threshold: -29.0 LUFS Loudness range: LRA: 8.7 LU Threshold: -39.1 LUFS LRA low: -24.1 LUFS LRA high: -15.4 LUFS True peak: Peak: -1.5 dBFS
+master trim -5.8 dB; sample peak -1.50 dBFS; samples at full scale: 0
+Summary: Integrated loudness: I: -18.4 LUFS Threshold: -28.5 LUFS Loudness range: LRA: 8.3 LU Threshold: -38.5 LUFS LRA low: -23.4 LUFS LRA high: -15.1 LUFS True peak: Peak: -1.5 dBFS
 levels in bars 1-15: A-weighted (50 ms windows, 95th percentile of sounding windows), peak, rms
-  pedal         -45.0  -25.2  -32.8
-  violin1       -23.4   -5.1  -28.1
-  violin2       -24.3   -9.8  -28.9
-  violin3       -29.1  -11.7  -32.6
-  violin4       -28.5  -13.4  -32.0
-  viola         -28.8  -12.1  -31.3
-  cello         -30.6  -14.2  -27.9
-  continuo      -39.3  -23.3  -35.8
-  reverb        -32.4  -16.0  -32.7
+  pedal         -44.5  -24.7  -32.3
+  violin1       -24.2   -8.7  -28.0
+  violin2       -24.9  -11.8  -28.4
+  violin3       -28.5  -12.3  -31.9
+  violin4       -29.6  -14.0  -32.0
+  viola         -29.1  -14.1  -30.9
+  cello         -30.5  -13.1  -27.0
+  continuo      -38.9  -22.8  -35.3
+  reverb        -31.7  -14.9  -32.0
 by section: master rms and peak, dBFS
-    1-15  everybody                 -20.4   -1.5
-   16-22  the two alone             -25.2   -8.8
-   23-24  everybody                 -19.8   -3.9
-   25-36  the two, by turns         -24.9   -4.4
-   37-47  everybody, answered       -21.2   -3.7
-   48-50  alone                     -25.7   -8.7
-   51-54  everybody                 -21.5   -3.5
-   55-61  first violin              -28.9  -11.0
-   62-65  everybody                 -22.1   -6.6
-   66-67  the two                   -27.1  -11.1
-   68-71  everybody                 -19.8   -4.0
-   72-77  first violin              -26.3   -9.7
-   78-85  everybody                 -19.9   -2.5
-   86-89  alone                     -24.5   -8.5
-   90-93  everybody                 -20.5   -2.8
+    1-15  everybody                 -19.8   -1.5
+   16-22  the two alone             -24.3   -9.4
+   23-24  everybody                 -19.3   -5.4
+   25-36  the two, by turns         -24.7   -5.1
+   37-47  everybody, answered       -20.2   -3.8
+   48-50  alone                     -24.9   -9.0
+   51-54  everybody                 -21.0   -5.1
+   55-61  first violin              -28.1  -11.1
+   62-65  everybody                 -21.7   -6.7
+   66-67  the two                   -26.0   -9.3
+   68-71  everybody                 -19.6   -5.0
+   72-77  first violin              -26.0   -9.5
+   78-85  everybody                 -19.3   -1.6
+   86-89  alone                     -23.1   -7.0
+   90-93  everybody                 -20.0   -3.1
 octave bands there:   31    63   125   250   500    1k    2k    4k    8k   16k
-                   -26.2 -10.5  -8.3  -7.5   0.0  -6.7  -6.3 -12.6 -18.4 -52.0
-left -22.0 dB, right -22.4 dB; mono playback loses 0.9 dB
+                   -26.8 -10.5  -7.8  -7.4   0.0  -7.6  -6.4 -12.8 -18.7 -52.1
+left -21.4 dB, right -21.9 dB; mono playback loses 0.9 dB

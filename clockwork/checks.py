@@ -28,7 +28,7 @@ for part, up in (('glock1', SOUNDS_UP), ('glock2', SOUNDS_UP), ('rhodes', 0), ('
             pos += d
         b += 1
     print('%s read back from the file in bars %d-%d (note, and cents away from concert pitch):' % (part, first, b - 1)); print('   ' + ', '.join(row))
-bt = np.load(BUILD / 'bar_times.npy'); print(('tempo in bar 1' if SONG.tempos else 'tempo') + ' %.1f BPM; bar 1 at %.2f s; end of the last bar %.2f s' % (240 / (bt[1] - bt[0]), bt[0], bt[-1]))
+bt = np.load(BUILD / 'bar_times.npy'); print(('tempo in bar 1' if SONG.tempos else 'tempo') + ' %.1f BPM; bar 1 at %.2f s; end of the last bar %.2f s' % (60 * SONG.beats / (bt[1] - bt[0]), bt[0], bt[-1]))
 hop = SR // 10; e = np.r_[0, np.cumsum((x ** 2).sum(1))]; a = np.arange(0, max(1, len(x) - 5 * hop), hop); v = e[a + 5 * hop] - e[a]; t = (a[v.argmax()] + 2.5 * hop) / SR; b = int(np.searchsorted(bt, t, 'right'))
 print('loudest half second: around %d:%04.1f, in bar %d' % (t // 60, t % 60, min(b, SONG.bars)))
 print('rms of each bar, dBFS:'); level = [db(np.sqrt((x[int(p * SR):int(q * SR)] ** 2).mean())) for p, q in zip(bt, bt[1:])]

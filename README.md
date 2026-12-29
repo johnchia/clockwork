@@ -9,6 +9,8 @@ Music written as text files. Each file in `songs/` is the whole source of one tr
 | songs/clocks.song | Where the Clocks Agree: one tune at five speeds that meet on one note; Rhodes, flute, guitar, kalimba and strings, about 60 BPM |
 | songs/lights.song | While the Lights Are Out: jazz for piano and drums, one tune as a waltz, as swing, as a stomp and at full tilt |
 | songs/rv522.song | Vivaldi's Concerto in A minor for two violins, RV 522: the first movement, for bowed strings and organ, read from the first edition |
+| songs/rv522-2.song | The slow second movement |
+| songs/rv522-3.song | The third movement |
 | songs/clockwork-tag.song | Clockwork Tag: two glockenspiels, organ and a light drum kit, 98 BPM |
 | songs/deep-house.song | Clockwork Tag (deep house): Rhodes, glockenspiel, chord stabs, bass and drums, 120 BPM |
 | songs/load-bearing.song | Load-Bearing: post-rock for guitars, strings and a live kit, 72 BPM |

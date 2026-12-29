@@ -57,6 +57,7 @@ Each section starts with its name in square brackets. Their order is free, excep
 | `about` | A sentence under the title on the picture | none |
 | `artist` | Who the finished audio and video files name as the artist | none |
 | `bars` | Length of the song | required |
+| `beats` | Quarter notes in a bar, 3 to 8: `beats 3` is a waltz, and each bar then fills 12 sixteenths. It has to stand above the tunes | 4 |
 | `tempo` | Beats per minute | 120 |
 | `swing` | Where the second of each pair of sixteenths falls: 50 is straight, 67 a full shuffle | 50 |
 | `lead-in` | Seconds of silence first | 0.3 |
@@ -65,7 +66,7 @@ Each section starts with its name in square brackets. Their order is free, excep
 
 ## Notes
 
-- **`[tune name]`**: one bar per line, and every bar must fill 16 sixteenths. A note is a letter, an optional `#` or `b`, and an octave: `f#4`. That is a sixteenth, and each `-` adds one more: `f#4-` is an eighth, `f#4---` a quarter. `f#4*14` is fourteen sixteenths. `r` is a rest. `|` is only for the eye: a run of dashes after it carries the note on, so `e5--- | -- d5-` holds the e for six sixteenths. A line that starts with dashes holds on the last note of the line above, across the barline: `c5*8 | d5*8` and then `---- | c5*12` holds the d for twelve sixteenths. It works within one tune, not from one tune into the next. A line saying `silent` leaves the bar out. A tune is one note at a time. Notes on the beat are played a little harder than those between; `c5---:.6` plays that note at 0.6 of its usual strength and `c5---:1.3` leans into it (above 0, at most 2; most instruments have little left above 1.3). `@.8` at the end of the line does it for the whole bar. Strength changes the tone as well as the level, which it moves only a little: 0.6 is about 4 dB softer. Shape a long crescendo with `[moves]`.
+- **`[tune name]`**: one bar per line, and every bar must fill 16 sixteenths (or four for each beat, if the file says `beats`). A note is a letter, an optional `#` or `b`, and an octave: `f#4`. That is a sixteenth, and each `-` adds one more: `f#4-` is an eighth, `f#4---` a quarter. `f#4*14` is fourteen sixteenths. `r` is a rest. `|` is only for the eye: a run of dashes after it carries the note on, so `e5--- | -- d5-` holds the e for six sixteenths. A line that starts with dashes holds on the last note of the line above, across the barline: `c5*8 | d5*8` and then `---- | c5*12` holds the d for twelve sixteenths. It works within one tune, not from one tune into the next. A line saying `silent` leaves the bar out. A tune is one note at a time. Notes on the beat are played a little harder than those between; `c5---:.6` plays that note at 0.6 of its usual strength and `c5---:1.3` leans into it (above 0, at most 2; most instruments have little left above 1.3). `@.8` at the end of the line does it for the whole bar. Strength changes the tone as well as the level, which it moves only a little: 0.6 is about 4 dB softer. Shape a long crescendo with `[moves]`.
 - **`[chords]`**: `name = notes`.
 - **`[progression name]`**: chord names, one bar each. `Am7*2` lasts two bars. A chord cannot last less than a bar; for quicker changes, write broken chords as a tune.
 - **`[rhythm name]`**: when the chord stabs play, as `step:length` (steps are sixteenths, from 0). `/` starts the next bar. `@ .7` at the very end plays the whole rhythm softer; single hits have no strength of their own.
@@ -103,7 +104,8 @@ For swing at a fast tempo, let a sixteenth in the file be an eighth note of the 
 `violin1` to `violin4`, `viola` and `cello` are bowed, and each plays one tune. Only they can use these:
 
 - **A slur** is notes in brackets, played in one stroke of the bow: `(e5- d5-)`. A leap of a minor third or more inside it is played by rolling the bow over to another string. It has to begin and end in the same bar. Every note outside brackets gets a stroke to itself, down and up by turns.
-- **A trill** names the note above it first: `f5~e5---` begins on f5 and shakes between the two, coming to rest on e5.
+- **A trill** names the note above it first: `f5~e5---` begins on f5 and shakes between the two, coming to rest on e5. `f5~d5~e5---` closes with a turn through the third note: d5, e5.
+- **A chord** is joined with `+`, as on the piano: `a4+c5+e5*12`. The bow reaches two strings at the most, so it is broken into sixteenths, up from the lowest note and down again, which is what soloists did with the long chords in old concertos. A sixteenth keeps only its top note, and an eighth the lowest and the top.
 - **A hard pull** is `^e4-`: it bites, and then fades as the bow slows. For short, heavy notes; on a long one it dies away.
 - The rest follows from the length: notes shorter than 0.35 seconds are detached, longer ones are sustained with vibrato, and a note longer than five seconds is played with several strokes.
 - `[parts]` `viola players 2` is two people on the part, each with their own hands and tuning. Two sound like a pair, four or more like a section, and every player adds to the time it takes to render.
@@ -111,7 +113,7 @@ For swing at a fast tempo, let a sixteenth in the file be an eighth note of the 
 
 `continuo` is a small organ for the chords over a bass line. It plays a tune in which `+` joins the notes of a chord, as on the piano, so chords can change on any beat. `pedal` can play the bass itself; with `[parts]` `pedal transpose -12` it sounds an octave below the cello, as a double bass would.
 
-The bar is always 16 sixteenths. `songs/rv522.song` has all of this but the hard pulls.
+The three movements in `songs/rv522.song`, `rv522-2.song` and `rv522-3.song` have all of this but the hard pulls.
 
 ## Drums
 
@@ -190,7 +192,7 @@ The tune runs until the bars run out, and a note still sounding there is cut off
 | | `hat pan .2` | -1 is left, 1 is right |
 | | `drums loose .06` | How much the strength of the hits varies |
 | | `drums quietest .03` | The softest a hit may get |
-| `[mix]` | `drive .566  room 0  wobble 6` | Saturation on the drums (0.566 if left out; more rounds the hits off harder), and dB more or less of room for everything. `wobble` is an old tape machine's unsteady speed, in cents: 4 is felt more than heard, 8 is clearly worn, 15 is seasick |
+| `[mix]` | `drive .566  room 0  wobble 6` | Saturation on the drums (0.566 if left out; more rounds the hits off harder), and dB more or less of room for everything. `wobble` is an old tape machine's unsteady speed, in cents: 4 is felt more than heard, 8 is clearly worn, 15 is seasick. `quieter 3` leaves the finished file 3 dB lower than usual, for a slow movement that should not be as loud as its neighbours |
 | `[picture]` | `41 THE HOOK` | Draw eight bars from bar 41, with this heading |
 
 The finished mix is turned up or down so its highest peak is at -1.5 dB, so one very tall drum hit makes everything else quieter.

@@ -60,7 +60,7 @@ def by_ear(groups, g):
     def one(k): v = 10 ** ((FADERS[k] - loudness(groups[k])) / 20); return v, on_desk(k, groups[k] * v)
     names = list(groups)
     for k, (v, x) in zip(names, at_once(one, names, crew(len(groups[names[0]]), 6))): g[k] = v; groups[k] = x
-def mix(out=BUILD / 'mix.wav', peak_db=-1.5):
+def mix(out=BUILD / 'mix.wav', peak_db=-1.5 - SONG.quieter):
     s = load(); g = {}
     groups = {k: x for k, x in s.items() if k not in BELLS}
     if any(k in s for k in BELLS): groups['bells'] = sum(s[k] for k in BELLS if k in s)

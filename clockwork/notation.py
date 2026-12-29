@@ -13,7 +13,8 @@ def parse_strong(s): return parse_hand(s)[:2]
 def parse_hand(s):
     """-> list of (pitch or None, dur16), the strength of each: c5---:.6 is a quarter note at 0.6 of the usual, and what a pianist's hand adds to it: (the other notes of
     the chord, the notes crushed in before it). c4+e4+g4 is a chord, which goes by its highest note; d#5>e5 slips off d#5 onto e5. Last, what a bow does with it: (whether it is
-    slurred to the note before, whether it is a hard pull, the note a trill goes to and from). (e5- d5-) is one stroke, ^e5- a hard one, f5~e5--- a trill on e5"""
+    slurred to the note before, whether it is a hard pull, the note a trill goes to and from). (e5- d5-) is one stroke, ^e5- a hard one, f5~e5--- a trill on e5, and f5~d5~e5--- one that closes with
+    a turn through d5"""
     out, strong, more, bows = [], [], [], []; slur = None          # slur: how many notes are in the one that is open
     for tok in s.replace('|', ' ').split():
         if tok[0] == '(':
@@ -31,9 +32,10 @@ def parse_hand(s):
         strong.append(float(w) if w else 1.0); d = 1 + len(tok) - len(tok.rstrip('-')); t = tok.rstrip('-')
         m = re.fullmatch(r'(.+)\*(\d+)', t)          # d2*14: fourteen sixteenths, the same as d2 and thirteen dashes
         if m: t, d = m[1], int(m[2])
-        hard = t[0] == '^'; upper, _, t = t.lstrip('^').rpartition('~')
+        hard = t[0] == '^'; *trill, t = t.lstrip('^').split('~')
         *crushed, t = t.split('>'); chord = [None] if t == 'r' and not crushed else sorted(midi(x) for x in t.split('+'))
-        out.append((chord[-1], d)); more.append((tuple(chord[:-1]), tuple(midi(x) for x in crushed))); bows.append((joined, hard, midi(upper) if upper else None))
+        out.append((chord[-1], d)); more.append((tuple(chord[:-1]), tuple(midi(x) for x in crushed))); bows.append((joined, hard, tuple(midi(x) for x in trill) or None))
+        if len(trill) > 2: raise ValueError(tok + ' (a trill has one note above, and perhaps one below: f5~d5~e5---)')
         if joined and None in (chord[-1], out[-2][0]): raise ValueError(tok + ' (a rest cannot be slurred)')
     if slur is not None: raise ValueError('( (this slur does not end in its bar)')
     return out, strong, more, bows

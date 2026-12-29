@@ -1,0 +1,23 @@
+master trim -7.0 dB; sample peak -4.50 dBFS; samples at full scale: 0
+Summary: Integrated loudness: I: -20.8 LUFS Threshold: -31.1 LUFS Loudness range: LRA: 8.2 LU Threshold: -41.1 LUFS LRA low: -25.6 LUFS LRA high: -17.5 LUFS True peak: Peak: -4.5 dBFS
+levels in bars 1-4: A-weighted (50 ms windows, 95th percentile of sounding windows), peak, rms
+  pedal         -45.0  -26.6  -34.6
+  violin1       -27.5  -14.5  -30.3
+  violin2       -27.1  -14.7  -30.0
+  violin3       -29.2  -12.3  -31.3
+  violin4       -28.4  -13.1  -30.9
+  viola         -28.3  -14.5  -30.7
+  cello         -32.3  -16.9  -31.1
+  continuo      -40.7  -25.4  -36.8
+  reverb        -32.2  -16.5  -32.9
+by section: master rms and peak, dBFS
+    1-4   all in unison             -21.1   -5.1
+    5-8   first violin              -26.3   -8.1
+    9-12  second violin             -28.1  -12.2
+   13-24  the two together          -25.9   -7.1
+   25-37  the two again             -24.9   -7.4
+   38-40  softly                    -26.2  -10.2
+   41-45  all in unison             -20.9   -4.5
+octave bands there:   31    63   125   250   500    1k    2k    4k    8k   16k
+                   -43.1 -16.2 -11.3  -8.0   0.0  -8.3  -8.8 -14.4 -21.5 -55.5
+left -24.2 dB, right -24.6 dB; mono playback loses 1.0 dB

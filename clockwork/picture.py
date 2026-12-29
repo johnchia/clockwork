@@ -15,7 +15,7 @@ PANELS = SONG.pictures or [(SONG.fullest[1], 'Bars %d-%d' % (SONG.fullest[1], mi
 def notes_in(b):
     """-> (step, length, pitch as it sounds, colour) for every note of bar b but the drums"""
     if b > SONG.bars: return
-    for p in (SONG.chord('organ', b) or []) + (SONG.chord('pad', b) or []) + (SONG.chord('strings', b) or []): yield 0, 16, p, GREY
+    for p in (SONG.chord('organ', b) or []) + (SONG.chord('pad', b) or []) + (SONG.chord('strings', b) or []): yield 0, SONG.bar, p, GREY
     chord, rhythm, _ = SONG.stabs(b, 'guitar-wall') or SONG.stabs(b) or ((), (), 1.0)
     for pos, du in rhythm:
         for p in chord: yield pos, du, p, GREY
@@ -34,12 +34,12 @@ def written(y0, heading, first):
     d.text((M, y0 - 36), heading, font=F(22, 'Medium'), fill='#333'); shown = None
     for i in range(8):
         b = first + i; x0 = M + i * bw; d.rectangle((x0, y0, x0 + bw, y0 + PH), outline='#cfc8b8', fill='#fffdf8')
-        for q in (1, 2, 3): d.line((x0 + q * bw / 4, y0, x0 + q * bw / 4, y0 + PH), fill='#ece6d8')
+        for q in range(1, SONG.beats): d.line((x0 + q * bw / SONG.beats, y0, x0 + q * bw / SONG.beats, y0 + PH), fill='#ece6d8')
         c = SONG.chord_name(b)
         if c and c != shown: d.text((x0 + 6, y0 + 6), c, font=F(18), fill='#8a8373')
         shown = c
         for pos, du, p, col in notes_in(b):
-            xa = M + (i + pos / 16) * bw + 1; xb = min(W - M, M + (i + (pos + du) / 16) * bw - 2); ya = y0 + (HI - p) * SEM - SEM; d.rounded_rectangle((xa, ya - 1, max(xb, xa + 6), ya + SEM), 2, fill=col)
+            xa = M + (i + pos / SONG.bar) * bw + 1; xb = min(W - M, M + (i + (pos + du) / SONG.bar) * bw - 2); ya = y0 + (HI - p) * SEM - SEM; d.rounded_rectangle((xa, ya - 1, max(xb, xa + 6), ya + SEM), 2, fill=col)
     return y0 + PH
 y = 170
 for first, heading in PANELS: y = written(y + 80, heading, first)
@@ -54,7 +54,7 @@ high = rows([(x, d.textlength(nm, font=F(15))) for x, (nm, *_) in zip(at_x, SONG
 y1 = y + 150 + more; LX = M + 230; cw = (W - M - LX) / SONG.bars; rh = 40
 d.text((M, y1 - 104 - more), 'PLAYED  When each part sounds (paler = the fader is down). One column is one bar.', font=F(22, 'Medium'), fill='#333')
 def level(part, b): return float(np.clip(1 + Y.fader('piano' if part == 'piano-left' else part, b + 0.5) / 14, 0.25, 1))
-hits = np.bincount([int(g // 16) + 1 for g, _, _ in drum_events() if g // 16 < SONG.bars], minlength=SONG.bars + 1)
+hits = np.bincount([int(g // SONG.bar) + 1 for g, _, _ in drum_events() if g // SONG.bar < SONG.bars], minlength=SONG.bars + 1)
 ROWS = [(lab, col, lambda b, part=part, get=get: get(part, b) and level(part, b)) for part, lab, col, get in (
     ('piano', 'piano, right hand', RED, SONG.line), ('piano-left', 'piano, left hand', TEAL, SONG.line), ('rhodes', 'Rhodes', RED, SONG.line), ('glock1', 'glockenspiel 1', BLUE, SONG.line), ('glock2', 'glockenspiel 2', BLUE, SONG.line), ('glock-chords', 'struck chords', BLUE, SONG.chord),
     ('guitar1', 'guitar 1', RED, SONG.line), ('guitar2', 'guitar 2', TEAL, SONG.line), ('guitar3', 'tremolo guitars', PLUM, SONG.line), ('guitar-wall', 'wall of guitars', OCHRE, lambda part, b: SONG.stabs(b, part)), ('feedback', 'feedback', PLUM, SONG.line), ('strings', 'strings', GREY, SONG.chord),

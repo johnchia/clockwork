@@ -41,6 +41,7 @@ SHAPE = dict(sing=dict(rise=0.045, first=0.8, then=0.38, off=0.05, stop=1.0),   
              bite=dict(rise=0.02, first=1.4, then=0.42, off=0.09, stop=0.85, slows=0.15, lifts=0.25))
 WOUND = 0.2          # the two low strings are wrapped in metal, which wears out their high overtones; without it they buzz
 FADES = 0.2          # a bow that is slowing down lets the corner of the wave go round, so the sound darkens as it dies
+ROLL = dict(rise=0.035, off=0.02)          # rolling over from one string to another in mid stroke
 SHAKY = 0.12          # how much the bow arm trembles
 def on_string(pitches):
     """the string a hand near the nut would use: the highest one that has all the notes"""
@@ -50,8 +51,8 @@ def stroke(notes, vel, up, style, r, vibrato=1.0, who='violin', fingered=False, 
     down = LOWER[who]; notes = [(p + down, d) for p, d in notes]; S = SHAPE[style] | OWN[who].get(style, {}); D = sum(d for _, d in notes); play = D * S['stop'] if len(notes) == 1 else D; ring_ = 0.5 * RINGS[who]; n = int((play + ring_) * FS); t = np.arange(n) / FS; open_ = len(notes) == 1 and notes[0][0] in OPEN and notes[0][0] < 76 and not (fingered and notes[0][0] > OPEN[0])
     drift = lambda rate: wander(r, n // UP + 1, rate).repeat(UP)[:n]; some = lambda x: x * r.uniform(0.85, 1.18)          # no two strokes alike, and no hand quite steady
     rise, off = min(some(S['rise']) * SLOW[who], play * 0.35), min(some(S['off']), play * 0.3)
-    if before: rise = min(rise, 0.008 * SLOW[who])          # rolling over to the next string, the bow is already moving
-    if after: off = min(off, 0.015)
+    if before: rise = min(rise, ROLL['rise'] * SLOW[who])          # rolling over to the next string, the bow is already moving
+    if after: off = min(off, ROLL['off'])
     go = np.clip(t / rise, 0.04, 1) * np.clip((play - t) / off, 0, 1) ** 0.6; whole = before + play + after; top = 0.10 * 6 ** vel; still = go          # m/s
     first = max(some(S['first']), 1.1) if min(p for p, _ in notes) < OPEN[1] else some(S['first'])          # the thick string needs a firmer start, or it takes too long to catch
     if 'slows' in S: still = go = go * (0.3 + 0.7 * np.exp(-(t - rise).clip(0) / some(S['slows'])))
@@ -59,7 +60,7 @@ def stroke(notes, vel, up, style, r, vibrato=1.0, who='violin', fingered=False, 
     if style != 'bite':          # the bow is never still: a long note swells and dies back, a short one leans on its beginning, and each is played at its own place on the string
         u = np.clip((t + before) / whole, 0, 1); lean = 0.62 + 0.62 * np.sin(np.pi * np.clip(u * 1.02 + 0.02, 0, 1) ** 0.8) if whole > 0.4 else 1.12 - 0.5 * u * r.uniform(0.6, 1.4); go = go * lean; weight = 1 - 0.28 * (lean - 1) + 0.10 * np.interp(t, np.linspace(0, play, 6), r.normal(0, 1, 6))
     else: weight = 1.0
-    where = 0.125 - 0.035 * vel; where = float(np.clip(where * np.exp(r.normal(0, 0.22)), 0.065, 0.17)) if style != 'bite' else where
+    where = usual = 0.125 - 0.035 * vel; where = float(np.clip(where * np.exp(r.normal(0, 0.22)), 0.065, 0.17)) if style != 'bite' else where          # nearer the bridge the same bow is louder, and a player holds back: see fade
     then = S['then'] + (0.12 * np.interp(min(p for p, _ in notes), (62, 69), (1, 0)) if 'slows' in S else 0)          # the low strings need more weight to keep going as the bow slows
     press = (then + 0.12 * (vel - 0.5) + (first - then) * np.exp(-t / 0.03 / SLOW[who])) * np.clip((play - t) / (off * S.get('lifts', 1)), 0, 1) * (1 + 0.06 * drift(4.0) + SHAKY * drift(14.0)) * weight
     st = np.zeros(n); at = 0.0; since = np.zeros(n)          # semitones; seconds since the finger came down
@@ -69,7 +70,7 @@ def stroke(notes, vel, up, style, r, vibrato=1.0, who='violin', fingered=False, 
     if len(notes) > 1: k = int(0.018 * FS); st = np.convolve(np.r_[np.full(k, st[0]), st], np.ones(k) / k, 'full')[k:k + n]          # and takes a moment to come down
     rate = 5.6 + 0.5 * drift(1.5); deep = 0 if open_ else vibrato * 14 * (1 + 0.35 * drift(1.2)) * np.clip((since - 0.16) / 0.35, 0, 1) * (0.8 + 0.4 * vel); shake = deep * (np.sin(2 * np.pi * np.cumsum(rate) / FS + r.uniform(0, 6.28)) - 0.35)
     return dict(hz=440 * 2 ** ((st - down - 69) / 12 + (shake + 2 * drift(2.0) + 1.5 * drift(10.0)) / 1200), speed=(-1 if up else 1) * top * go * swell, press=press, where=where, dull=np.clip((0.40 if open_ else 0.52) + WOUND * np.interp(st, (55, 62, 69), (1, 0.75, 0)) + FADES * (1 - still.clip(0, 1)) * (t > rise), 0, 0.86), seed=int(r.integers(1 << 30)), rosin=ROSIN * GRAINY[who], who=who, play=play, begins=0.03 * SLOW[who],
-                open=open_, fade=np.interp(st, range(55, 101), [even(q, who) for q in range(55, 101)]) * np.exp(-(t - play).clip(0) / ((0.3 if open_ else 0.10) * RINGS[who])) * np.clip((n - np.arange(n)) / (0.03 * FS), 0, 1))
+                open=open_, fade=(where / usual) ** 0.9 * np.interp(st, range(55, 101), [even(q, who) for q in range(55, 101)]) * np.exp(-(t - play).clip(0) / ((0.3 if open_ else 0.10) * RINGS[who])) * np.clip((n - np.arange(n)) / (0.03 * FS), 0, 1))
 def hush(done, when):
     """when: seconds after the start of a finished stroke() at which the next note begins on the same string, which ends this one. Without it, low notes a step apart ring into each other and partly cancel"""
     late = np.arange(len(done['fade'])) / FS - when; done['fade'] = done['fade'] * np.exp(-late.clip(0) / 0.02)
@@ -84,17 +85,22 @@ def catches(x, s):
     """how long the string takes to catch, in ms: until every cycle is much like the one before, as far as the first note of the stroke goes"""
     n = min(len(x), int(min(0.8 * s['play'], 0.6) * SR)); P = SR / s['hz'][:n * UP:UP]; at = np.arange(n) - P; back = np.interp(at, np.arange(n), x[:n]); k = max(3, int(3 * P[0])); near = lambda y: np.convolve(y, np.ones(k), 'same')
     alike = near(x[:n] * back) / np.sqrt(near(x[:n] ** 2) * near(back * back) + 1e-12); bad = np.where(alike[:max(1, n - k)] < 0.93)[0]; return 1000 * (bad[-1] if len(bad) else 0) / SR
+def whistles(x, s):
+    """how long, in ms, the string sounds an octave or a twelfth too high, which happens now and then when the bow is quick for its weight: its cycle then repeats within itself"""
+    n = min(len(x), int(s['play'] * SR)); P = SR / s['hz'][:n * UP:UP]; near = lambda y: np.convolve(y, np.ones(k), 'same'); k = max(3, int(3 * P[0])); long = 0.0
+    for part in (2, 3): back = np.interp(np.arange(n) - P / part, np.arange(n), x[:n]); long = max(long, 1000 / SR * (near(x[:n] * back) / np.sqrt(near(x[:n] ** 2) * near(back * back) + 1e-12) > 0.9)[k:max(k, n - k)].sum())
+    return long
 TAKES = ((1.25, 1), (0.8, 2), (1.0, 3), (1.5, 4), (0.65, 5), (1.15, 6), (0.9, 7), (1.35, 8), (0.75, 9))          # how firmly to start instead, and which other grains of rosin
 def strokes(todo, some=32):
-    """plays many strokes from stroke(). One that is slow to catch is scratchy, so it is played again with a slightly different start, as a player would when practising, and the best is kept. -> what each does to the bridge, at SR"""
-    out = play(todo, some); late = [catches(x, s) for x, s in zip(out, todo)]; fair = [30 + 3000 / s['hz'][0] for s in todo]          # ms: low strings may take longer
+    """plays many strokes from stroke(). One that is slow to catch is scratchy, and one can slip into the octave, so it is played again with a slightly different start, as a player would when practising, and the best is kept. -> what each does to the bridge, at SR"""
+    wait = lambda x, s: catches(x, s) + (1000 if whistles(x, s) > min(90, 600 * s['play']) else 0); out = play(todo, some); late = [wait(x, s) for x, s in zip(out, todo)]; fair = [30 + 3000 / s['hz'][0] for s in todo]          # ms: low strings may take longer
     for firm, other in TAKES:
         ids = [i for i in range(len(todo)) if late[i] > fair[i]]
         if not ids: break
         again = []
         for i in ids: s = todo[i]; n = len(s['press']); again.append(s | dict(seed=s['seed'] + other, press=s['press'] * (1 + (firm - 1) * np.exp(-np.arange(n) / FS / (2 * s['begins'])))))
         for i, s, x in zip(ids, again, play(again, some)):
-            ms = catches(x, s)
+            ms = wait(x, s)
             if ms < late[i]: out[i], late[i] = x, ms
     return out
 def play(todo, some):

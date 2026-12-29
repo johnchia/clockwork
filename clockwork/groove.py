@@ -4,7 +4,7 @@ from .song import SONG
 def drum_events():
     """-> sorted (sixteenths from the start of bar 1, voice, strength)"""
     ev = []; r = np.random.default_rng(21)
-    def put(b, pos, v, vel): ev.append(((b - 1) * 16 + pos, v, float(np.clip(vel * (1 + r.normal(0, SONG.loose)), SONG.quietest, 1.0))))
+    def put(b, pos, v, vel): ev.append(((b - 1) * SONG.bar + pos, v, float(np.clip(vel * (1 + r.normal(0, SONG.loose)), SONG.quietest, 1.0))))
     def play(L, b, fill, i):          # i: which bar of the pattern, from 0
         if L['bars'] and b not in L['bars']: return
         taken = {s for s, _ in L['avoid'][i % len(L['avoid'])]} if L['avoid'] else ()

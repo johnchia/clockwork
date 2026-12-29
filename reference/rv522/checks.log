@@ -1,12 +1,12 @@
-length 224.7 s (3:44); peak -1.51 dBFS; samples at full scale 0
-Summary: Integrated loudness: I: -19.0 LUFS Threshold: -29.0 LUFS Loudness range: LRA: 8.7 LU Threshold: -39.1 LUFS LRA low: -24.1 LUFS LRA high: -15.4 LUFS True peak: Peak: -1.5 dBFS
-largest sample-to-sample step 0.217 of full scale at 120.61 s; steps above 0.3: 0
+length 224.7 s (3:44); peak -1.50 dBFS; samples at full scale 0
+Summary: Integrated loudness: I: -18.4 LUFS Threshold: -28.5 LUFS Loudness range: LRA: 8.3 LU Threshold: -38.5 LUFS LRA low: -23.4 LUFS LRA high: -15.1 LUFS True peak: Peak: -1.5 dBFS
+largest sample-to-sample step 0.186 of full scale at 120.56 s; steps above 0.3: 0
 tempo in bar 1 102.0 BPM; bar 1 at 0.30 s; end of the last bar 220.66 s
 loudest half second: around 3:17.1, in bar 84
 rms of each bar, dBFS:
-  from bar 1    -21  -22  -21  -21  -23  -21  -21  -23  -22  -18  -19  -23  -21  -17  -19  -25
-  from bar 17   -25  -24  -26  -27  -27  -24  -19  -20  -25  -21  -22  -25  -26  -25  -27  -26
-  from bar 33   -26  -28  -29  -28  -22  -21  -22  -21  -21  -21  -21  -22  -24  -21  -18  -25
-  from bar 49   -27  -26  -23  -19  -23  -23  -27  -30  -30  -27  -31  -29  -30  -22  -20  -23
-  from bar 65   -24  -28  -26  -19  -21  -21  -20  -25  -26  -28  -26  -26  -28  -24  -23  -22
-  from bar 81   -21  -20  -24  -15  -19  -23  -26  -24  -26  -18  -19  -25  -22
+  from bar 1    -21  -20  -21  -21  -22  -20  -20  -22  -21  -18  -19  -21  -21  -16  -18  -24
+  from bar 17   -24  -25  -25  -25  -25  -23  -18  -21  -23  -21  -24  -25  -25  -25  -26  -25
+  from bar 33   -25  -27  -28  -27  -21  -21  -21  -20  -19  -20  -21  -21  -22  -19  -18  -24
+  from bar 49   -27  -24  -22  -19  -22  -22  -26  -29  -29  -27  -29  -29  -29  -22  -20  -22
+  from bar 65   -23  -26  -26  -19  -20  -20  -19  -25  -26  -27  -26  -25  -27  -23  -22  -21
+  from bar 81   -20  -19  -22  -15  -18  -21  -25  -23  -24  -20  -17  -24  -21

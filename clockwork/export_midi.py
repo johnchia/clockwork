@@ -14,7 +14,7 @@ def track(name, events):                                    # events: (tick, ord
     events = sorted(events, key=lambda e: (e[0], e[1])); data = b'\x00\xff\x03' + vlq(len(name)) + name.encode(); last = 0
     for tick, _, msg in events: data += vlq(tick - last) + msg; last = tick
     data += b'\x00\xff\x2f\x00'; return b'MTrk' + struct.pack('>I', len(data)) + data
-def at(b, pos): return int(round(Y.shuffle((b - 1) * 16 + pos) * T))      # the shuffled position, in ticks
+def at(b, pos): return int(round(Y.shuffle((b - 1) * SONG.bar + pos) * T))      # the shuffled position, in ticks
 class Part:
     def __init__(self, name, ch, program=None): self.name, self.ch, self.n = name, ch, 0; self.ev = [] if program is None else [(0, -1, bytes([0xC0 | ch, program]))]
     def note(self, start, end, pitch, vel):
@@ -26,7 +26,7 @@ class Part:
                 for q in (*chord, p) if p is not None else (): self.note(at(b, pos), at(b, pos + d), q + up, (vel + (4 if pos % 4 == 0 else 0)) * w ** 0.7 + 3 * Y.fader('piano' if part == 'piano-left' else part, b))
                 for i, q in enumerate(crushed): t = at(b, pos) - 40 * (len(crushed) - i); self.note(max(0, t), max(0, t) + 55, q + up, vel * 0.7 * w ** 0.7)
                 pos += d
-END = Y.NB + 1; AFTER = SONG.slow_down[1] if SONG.slow_down else 1.0; steps_after = None if Y.T16 is None else Y.T16[Y.NB * 16 + 1] - Y.T16[Y.NB * 16]      # how much slower it goes after the last bar
+END = Y.NB + 1; AFTER = SONG.slow_down[1] if SONG.slow_down else 1.0; steps_after = None if Y.T16 is None else Y.T16[Y.NB * SONG.bar + 1] - Y.T16[Y.NB * SONG.bar]      # how much slower it goes after the last bar
 keys = Part('Rhodes', 0, 4); song = Part('Glockenspiel 1', 1, 9); answers = Part('Glockenspiel 2', 2, 9); struck = Part('Struck chords (glockenspiel)', 7, 9); organ = Part('Organ', 3, 16)
 pedal = Part('Organ pedal', 4, 16); stabs = Part('Chord stabs', 5, 16); bass = Part('Bass', 6, 38); drums = Part('Drums (kick 36, snare 38, clap 39, hats 42 and 46, cymbal 49, far knock 41)', 9)
 kalimba = Part('Kalimba', 8, 108); flute = Part('Flute', 10, 73); pad = Part('Pad', 11, 89); chords = Part('Rhodes chords', 12, 4); kalimba.line('kalimba', 80); flute.line('flute', 80)
@@ -39,14 +39,14 @@ for i, (part, nm, program) in enumerate((('violin1', 'Violin 1', 40), ('violin2'
 for i, g in enumerate(guitars): g.line('guitar%d' % (i + 1), 84)
 keys.line('rhodes', 84); song.line('glock1', 88, Y.SOUNDS_UP); answers.line('glock2', 72, Y.SOUNDS_UP); pedal.line('pedal', 80); bass.line('bass', 92)
 for b in range(1, END):
-    for p in SONG.chord('organ', b) or (): organ.note(at(b, 0), at(b, 16) - 10, p, 78 + 3 * Y.fader('organ', b + 0.5))
+    for p in SONG.chord('organ', b) or (): organ.note(at(b, 0), at(b, SONG.bar) - 10, p, 78 + 3 * Y.fader('organ', b + 0.5))
     for pos in (0, 10):
-        for k, p in enumerate(SONG.chord('glock-chords', b) or ()): struck.note(at(b, pos) + 12 * k, at(b, 16 if pos else 10), p + Y.SOUNDS_UP, (80 if pos == 0 else 64) + 4 * Y.fader('glock-chords', b + pos / 16))
-    for p in SONG.chord('pad', b) or (): pad.note(at(b, 0), at(b, 16) - 2, p, 64 + 3 * Y.fader('pad', b + 0.5))
+        for k, p in enumerate(SONG.chord('glock-chords', b) or ()): struck.note(at(b, pos) + 12 * k, at(b, SONG.bar if pos else 10), p + Y.SOUNDS_UP, (80 if pos == 0 else 64) + 4 * Y.fader('glock-chords', b + pos / SONG.bar))
+    for p in SONG.chord('pad', b) or (): pad.note(at(b, 0), at(b, SONG.bar) - 2, p, 64 + 3 * Y.fader('pad', b + 0.5))
     chord, rhythm, strength = SONG.stabs(b, 'rhodes-chords') or ((), (), 1.0)
     for pos, d in rhythm:
         for p in chord: chords.note(at(b, pos), at(b, pos + d) - 10, p, 66 * strength + 3 * Y.fader('rhodes-chords', b + 0.5))
-    for p in SONG.chord('strings', b) or (): strings.note(at(b, 0), at(b, 16) - 2, p, 68 + 3 * Y.fader('strings', b + 0.5))
+    for p in SONG.chord('strings', b) or (): strings.note(at(b, 0), at(b, SONG.bar) - 2, p, 68 + 3 * Y.fader('strings', b + 0.5))
     chord, rhythm, strength = SONG.stabs(b, 'guitar-wall') or ((), (), 1.0)
     for pos, d in rhythm:
         for p in chord: wall.note(at(b, pos), at(b, pos + d) - 4, p, 92 * strength)
@@ -59,7 +59,7 @@ GMD = {'kick': 36, 'snare': 38, 'clap': 39, 'ch': 42, 'oh': 46, 'crash': 49, 'fa
 for g, v, vel in drum_events():
     if v in GMD: a = int(round(Y.shuffle(g) * T)); drums.note(a, a + 30, GMD[v], 20 + 107 * vel)
 parts = [p for p in (keys, song, answers, struck, organ, pedal, stabs, bass, drums, kalimba, flute, pad, chords, *guitars, wall, strings, howl, grand, *bowed) if p.n]
-head = [(0, -2, b'\xff\x58\x04\x04\x02\x18\x08')]; last = None; steps = np.full(Y.NB * 16 + 1, Y.S16) if Y.T16 is None else np.diff(Y.T16)[:Y.NB * 16 + 1]
+head = [(0, -2, b'\xff\x58\x04' + bytes([SONG.beats, 2, 24, 8]))]; last = None; steps = np.full(Y.NB * SONG.bar + 1, Y.S16) if Y.T16 is None else np.diff(Y.T16)[:Y.NB * SONG.bar + 1]
 for i, s in enumerate(steps):                               # a new tempo wherever the song's clock changes speed
     us = min(0xffffff, int(round(s * 4e6)))
     if last is None or abs(us - last) > 50: head.append((i * T, -1, b'\xff\x51\x03' + struct.pack('>I', us)[1:])); last = us
