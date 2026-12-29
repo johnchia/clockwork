@@ -155,7 +155,7 @@ After the steps, a line can also say:
 | `[reverb]` | `seconds 5.5`, `pad -14` | A long, soft space, besides the small room every part stands in, and how much of each part goes to it. `echo` sends the echo there too |
 | `[parts]` | `rhodes transpose -12` | In semitones, for any part that plays a tune |
 | | `glock1 tuning 3` | In cents, for `glock1`, `glock2` and `organ` |
-| | `kick sound deep` | `deep`, `soft`, `round` (low, with no click) or `live` (a big kit). `snare sound live` and `crash sound live` go with it; `kick`, `snare`, `toms` and `ride` can all be `jazz`: a small, open kit that is quiet when played quietly. `crash sound wash` is a large crash that swells after the hit, and `wash-small` a smaller, more metallic one |
+| | `kick sound deep` | `deep`, `soft`, `round` (low, with no click) or `live` (a big kit). `snare sound live` and `crash sound live` go with it; `kick`, `snare`, `toms` and `ride` can all be `jazz`: a small, open kit that is quiet when played quietly. `crash sound bloom` is a big crash and `bloom-thin` a lighter one, both shaped after recordings: a short clang, then a bright wash that grows out of it, wide in stereo. `crash sound wash` is a large crash that swells after the hit, and `wash-small` a smaller, more metallic one |
 | | `bass sound warm` | `warm`, `sine` for a nearly pure tone, or `picked` for a bass guitar |
 | | `guitar-wall sound overdrive` | The amp, for any guitar: `lead` (smooth and singing), `overdrive` or `fuzz` |
 | | `air sound hum` | `wind`, or `hum` for amps left on |
