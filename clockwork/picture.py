@@ -10,6 +10,7 @@ def _font(path, sz):                 # the fonts of the machine this was made on
     except OSError: return ImageFont.load_default(sz)
 F = lambda sz, w='Regular': _font('/usr/share/fonts/opentype/inter/Inter-%s.otf' % w, sz)
 W, M = 1800, 70; BG = '#fbf8f1'; PLUM, TEAL = (138, 82, 128), (58, 138, 134); RED, BLUE, GREY, GREEN, DARK, OCHRE = (200, 85, 61), (42, 111, 151), (176, 168, 150), (94, 140, 106), (70, 62, 52), (196, 142, 40)
+STRINGS = (('violin1', 'violin 1', RED), ('violin2', 'violin 2', TEAL), ('violin3', 'violin 3', PLUM), ('violin4', 'violin 4', PLUM), ('viola', 'viola', OCHRE), ('cello', 'cello', GREEN), ('continuo', 'organ continuo', GREY))
 PANELS = SONG.pictures or [(SONG.fullest[1], 'Bars %d-%d' % (SONG.fullest[1], min(SONG.bars, SONG.fullest[1] + 7)))]; UP = Y.SOUNDS_UP
 def notes_in(b):
     """-> (step, length, pitch as it sounds, colour) for every note of bar b but the drums"""
@@ -18,7 +19,7 @@ def notes_in(b):
     chord, rhythm, _ = SONG.stabs(b, 'guitar-wall') or SONG.stabs(b) or ((), (), 1.0)
     for pos, du in rhythm:
         for p in chord: yield pos, du, p, GREY
-    for part, col, up in (('pedal', DARK, 0), ('bass', GREEN, 0), ('rhodes', RED, 0), ('glock1', BLUE, UP), ('glock2', BLUE, UP), ('kalimba', OCHRE, 0), ('flute', PLUM, 0), ('guitar2', TEAL, 0), ('guitar1', RED, 0), ('guitar3', PLUM, 0), ('piano-left', TEAL, 0), ('piano', RED, 0)):
+    for part, col, up in (('pedal', DARK, 0), ('bass', GREEN, 0), ('rhodes', RED, 0), ('glock1', BLUE, UP), ('glock2', BLUE, UP), ('kalimba', OCHRE, 0), ('flute', PLUM, 0), ('guitar2', TEAL, 0), ('guitar1', RED, 0), ('guitar3', PLUM, 0), ('piano-left', TEAL, 0), ('piano', RED, 0), ('continuo', GREY, 0), ('cello', GREEN, 0), ('viola', OCHRE, 0), ('violin4', PLUM, 0), ('violin3', PLUM, 0), ('violin2', TEAL, 0), ('violin1', RED, 0)):
         pos = 0
         for (p, du), (chord, _) in zip(SONG.line(part, b) or (), SONG.hand(part, b) if SONG.line(part, b) else ()):
             for q in (*chord, p) if p is not None else (): yield pos, du, q + up, col
@@ -57,7 +58,7 @@ hits = np.bincount([int(g // 16) + 1 for g, _, _ in drum_events() if g // 16 < S
 ROWS = [(lab, col, lambda b, part=part, get=get: get(part, b) and level(part, b)) for part, lab, col, get in (
     ('piano', 'piano, right hand', RED, SONG.line), ('piano-left', 'piano, left hand', TEAL, SONG.line), ('rhodes', 'Rhodes', RED, SONG.line), ('glock1', 'glockenspiel 1', BLUE, SONG.line), ('glock2', 'glockenspiel 2', BLUE, SONG.line), ('glock-chords', 'struck chords', BLUE, SONG.chord),
     ('guitar1', 'guitar 1', RED, SONG.line), ('guitar2', 'guitar 2', TEAL, SONG.line), ('guitar3', 'tremolo guitars', PLUM, SONG.line), ('guitar-wall', 'wall of guitars', OCHRE, lambda part, b: SONG.stabs(b, part)), ('feedback', 'feedback', PLUM, SONG.line), ('strings', 'strings', GREY, SONG.chord),
-    ('flute', 'flute', PLUM, SONG.line), ('kalimba', 'kalimba', OCHRE, SONG.line), ('rhodes-chords', 'Rhodes chords', RED, lambda part, b: SONG.stabs(b, part)), ('pad', 'pad', GREY, SONG.chord),
+    *((part, lab, col, SONG.line) for part, lab, col in STRINGS), ('flute', 'flute', PLUM, SONG.line), ('kalimba', 'kalimba', OCHRE, SONG.line), ('rhodes-chords', 'Rhodes chords', RED, lambda part, b: SONG.stabs(b, part)), ('pad', 'pad', GREY, SONG.chord),
     *((bed, bed, TEAL, lambda part, b: SONG.at(SONG.layout[part], b)[0]) for bed in ('air', 'crackle', 'hiss')), ('stabs', 'chord stabs', OCHRE, lambda part, b: SONG.stabs(b)), ('organ', 'organ', GREY, SONG.chord), ('pedal', 'organ pedal', DARK, SONG.line), ('bass', 'bass', GREEN, SONG.line)) if part in SONG.layout]
 if hits.any(): ROWS.append(('drums (paler = fewer)', DARK, lambda b: hits[b] and 0.25 + 0.75 * hits[b] / hits.max()))
 for r, (lab, col, fn) in enumerate(ROWS):

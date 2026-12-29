@@ -12,10 +12,18 @@ def parse(s): return parse_strong(s)[0]
 def parse_strong(s): return parse_hand(s)[:2]
 def parse_hand(s):
     """-> list of (pitch or None, dur16), the strength of each: c5---:.6 is a quarter note at 0.6 of the usual, and what a pianist's hand adds to it: (the other notes of
-    the chord, the notes crushed in before it). c4+e4+g4 is a chord, which goes by its highest note; d#5>e5 slips off d#5 onto e5"""
-    out, strong, more = [], [], []
+    the chord, the notes crushed in before it). c4+e4+g4 is a chord, which goes by its highest note; d#5>e5 slips off d#5 onto e5. Last, what a bow does with it: (whether it is
+    slurred to the note before, whether it is a hard pull, the note a trill goes to and from). (e5- d5-) is one stroke, ^e5- a hard one, f5~e5--- a trill on e5"""
+    out, strong, more, bows = [], [], [], []; slur = None          # slur: how many notes are in the one that is open
     for tok in s.replace('|', ' ').split():
-        if not tok.strip('-') and not out: out.append((None, len(tok))); strong.append(1.0); more.append(((), ())); continue          # at the start of a bar they hold on the last note of the bar before: song.py lengthens it
+        if tok[0] == '(':
+            if slur is not None: raise ValueError(tok + ' (a slur begins inside another one)')
+            slur, tok = 0, tok[1:]
+        ends = tok.endswith(')'); tok = tok[:-1] if ends else tok
+        if ends and slur is None: raise ValueError(tok + ') (this slur has no beginning; it has to start in the same bar)')
+        joined = bool(slur); slur = None if ends else slur if slur is None or not tok.strip('-') else slur + 1
+        if not tok: continue
+        if not tok.strip('-') and not out: out.append((None, len(tok))); strong.append(1.0); more.append(((), ())); bows.append((False, False, None)); continue          # at the start of a bar they hold on the last note of the bar before: song.py lengthens it
         if not tok.strip('-') and out: out[-1] = (out[-1][0], out[-1][1] + len(tok)); continue          # dashes on their own carry the last note on, across a | too
         tok, _, w = tok.partition(':')
         if w.endswith('-'): raise ValueError(tok + ':' + w + ' (the strength comes after the dashes: c5---:.6)')
@@ -23,9 +31,12 @@ def parse_hand(s):
         strong.append(float(w) if w else 1.0); d = 1 + len(tok) - len(tok.rstrip('-')); t = tok.rstrip('-')
         m = re.fullmatch(r'(.+)\*(\d+)', t)          # d2*14: fourteen sixteenths, the same as d2 and thirteen dashes
         if m: t, d = m[1], int(m[2])
+        hard = t[0] == '^'; upper, _, t = t.lstrip('^').rpartition('~')
         *crushed, t = t.split('>'); chord = [None] if t == 'r' and not crushed else sorted(midi(x) for x in t.split('+'))
-        out.append((chord[-1], d)); more.append((tuple(chord[:-1]), tuple(midi(x) for x in crushed)))
-    return out, strong, more
+        out.append((chord[-1], d)); more.append((tuple(chord[:-1]), tuple(midi(x) for x in crushed))); bows.append((joined, hard, midi(upper) if upper else None))
+        if joined and None in (chord[-1], out[-2][0]): raise ValueError(tok + ' (a rest cannot be slurred)')
+    if slur is not None: raise ValueError('( (this slur does not end in its bar)')
+    return out, strong, more, bows
 def dur(ev): return sum(d for _, d in ev)
 def tr(ev, steps, scale):
     """diatonic transposition by scale steps; scale = list of 7 pitch classes (tonic first). Notes outside the scale raise."""

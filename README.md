@@ -8,6 +8,7 @@ Music written as text files. Each file in `songs/` is the whole source of one tr
 | --- | --- |
 | songs/clocks.song | Where the Clocks Agree: one tune at five speeds that meet on one note; Rhodes, flute, guitar, kalimba and strings, about 60 BPM |
 | songs/lights.song | While the Lights Are Out: jazz for piano and drums, one tune as a waltz, as swing, as a stomp and at full tilt |
+| songs/rv522.song | Vivaldi's Concerto in A minor for two violins, RV 522: the first movement, for bowed strings and organ, read from the first edition |
 | songs/clockwork-tag.song | Clockwork Tag: two glockenspiels, organ and a light drum kit, 98 BPM |
 | songs/deep-house.song | Clockwork Tag (deep house): Rhodes, glockenspiel, chord stabs, bass and drums, 120 BPM |
 | songs/load-bearing.song | Load-Bearing: post-rock for guitars, strings and a live kit, 72 BPM |
@@ -34,7 +35,7 @@ Only tried on Linux. The score picture uses the Inter font if it is installed an
 | clockwork/song.py | Reads a song file, and says which line is wrong if one is |
 | clockwork/notation.py | The text notation for notes, and a counterpoint checker that nothing uses at the moment |
 | clockwork/groove.py | Turns the drum patterns into hits |
-| clockwork/instruments/ | The sound of each instrument, one file per family: glockenspiel, organ, Rhodes, chord stabs, bass, drums, kalimba, pad, flute, hand drums, shaker, air, grand piano, jazz kit |
+| clockwork/instruments/ | The sound of each instrument, one file per family: glockenspiel, organ, Rhodes, chord stabs, bass, drums, kalimba, pad, flute, hand drums, shaker, air, grand piano, jazz kit, violin, viola and cello |
 | clockwork/guitars.py | Electric guitar strings, and the amps they go through |
 | clockwork/render.py | Plays the notes on the instruments, one sound file per part |
 | clockwork/kept.py | Keeps each part's sound between builds, so that only what changed is played again |

@@ -33,6 +33,9 @@ kalimba = Part('Kalimba', 8, 108); flute = Part('Flute', 10, 73); pad = Part('Pa
 guitars = [Part('Guitar 1', 13, 27), Part('Guitar 2', 14, 27), Part('Guitar 3 (tremolo)', 15, 29)]; wall = Part('Wall of guitars', 5, 29); strings = Part('Strings', 3, 48); howl = Part('Feedback', next((ch for ch, part in ((4, 'pedal'), (2, 'glock2'), (7, 'glock-chords'), (14, 'guitar2'), (15, 'guitar3'), (8, 'kalimba')) if part not in SONG.layout), 4), 82)      # the wall and the strings share channels with the stabs and the organ; the feedback takes one that is free
 howl.line('feedback', 78)
 grand = Part('Piano', next((ch for ch, part in ((0, 'rhodes'), (12, 'rhodes-chords'), (6, 'bass')) if part not in SONG.layout), 0), 0); grand.line('piano-left', 78); grand.line('piano', 78)
+OWNERS = {0: ('rhodes',), 1: ('glock1',), 2: ('glock2',), 3: ('organ', 'strings'), 4: ('pedal',), 5: ('stabs', 'guitar-wall'), 6: ('bass',), 7: ('glock-chords',), 8: ('kalimba',), 10: ('flute',), 11: ('pad',), 12: ('rhodes-chords',), 13: ('guitar1',), 14: ('guitar2',), 15: ('guitar3',)}
+free = [ch for ch, own in OWNERS.items() if not any(p in SONG.layout for p in own + (('piano', 'feedback') if ch in (0, 2, 4, 6, 7, 8, 12, 14, 15) else ()))]; bowed = []          # the strings and their organ take channels that nothing else in the song uses
+for i, (part, nm, program) in enumerate((('violin1', 'Violin 1', 40), ('violin2', 'Violin 2', 40), ('violin3', 'Violin 3', 40), ('violin4', 'Violin 4', 40), ('viola', 'Viola', 41), ('cello', 'Cello', 42), ('continuo', 'Organ continuo', 19))): bowed.append(Part(nm, free[i % len(free)] if free else 0, program)); bowed[-1].line(part, 82)
 for i, g in enumerate(guitars): g.line('guitar%d' % (i + 1), 84)
 keys.line('rhodes', 84); song.line('glock1', 88, Y.SOUNDS_UP); answers.line('glock2', 72, Y.SOUNDS_UP); pedal.line('pedal', 80); bass.line('bass', 92)
 for b in range(1, END):
@@ -55,7 +58,7 @@ for part, names, up, vel in ((keys, 'rhodes', 0, 78), (song, 'glock1', Y.SOUNDS_
 GMD = {'kick': 36, 'snare': 38, 'clap': 39, 'ch': 42, 'oh': 46, 'crash': 49, 'far': 41, 'drum-low': 64, 'drum-high': 63, 'drum-slap': 62, 'shaker': 70, 'tom-high': 48, 'tom-mid': 45, 'tom-low': 41, 'ride': 51, 'foot': 44, 'rim': 37}      # a swell is a cymbal backwards, which MIDI has no note for
 for g, v, vel in drum_events():
     if v in GMD: a = int(round(Y.shuffle(g) * T)); drums.note(a, a + 30, GMD[v], 20 + 107 * vel)
-parts = [p for p in (keys, song, answers, struck, organ, pedal, stabs, bass, drums, kalimba, flute, pad, chords, *guitars, wall, strings, howl, grand) if p.n]
+parts = [p for p in (keys, song, answers, struck, organ, pedal, stabs, bass, drums, kalimba, flute, pad, chords, *guitars, wall, strings, howl, grand, *bowed) if p.n]
 head = [(0, -2, b'\xff\x58\x04\x04\x02\x18\x08')]; last = None; steps = np.full(Y.NB * 16 + 1, Y.S16) if Y.T16 is None else np.diff(Y.T16)[:Y.NB * 16 + 1]
 for i, s in enumerate(steps):                               # a new tempo wherever the song's clock changes speed
     us = min(0xffffff, int(round(s * 4e6)))

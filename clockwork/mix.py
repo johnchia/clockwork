@@ -3,7 +3,7 @@
 import json, wave
 import numpy as np
 from . import room
-from .song import BUILD, SONG
+from .song import BOWED, BUILD, SONG
 from .render import S16, by_bar
 from .dsp import SR, a_weight, at_once, crew, db, hp, loudness, lp, lufs, pk999
 def load(): return {k: v.astype(np.float64) for k, v in np.load(BUILD / 'stems.npz').items()}
@@ -12,7 +12,7 @@ WET = SONG.room             # dB: the whole room up or down; where things stand 
 STEM = {'glock': 'bells', 'glock1': 'lead', 'glock2': 'follow', 'glock-chords': 'chords', 'rhodes': 'keys', 'hat': 'hats', 'open': 'openhat', 'knock': 'far', 'guitar-wall': 'wall', 'rhodes-chords': 'keychords'}      # the song file's names, where they differ from the stems'
 FADERS = {STEM.get(k, k): v for k, v in SONG.levels.items()}     # target peak of each group, dBFS before the trim
 NAME = {v: k for k, v in STEM.items()}
-BELLS = () if SONG.by_loudness else ('lead', 'follow', 'chords'); KIT = ('kick', 'snare', 'clap', 'hats', 'openhat', 'cymbal', 'hands', 'shaker', 'toms', 'ride', 'foot'); HELD = ('bells', 'organ', 'pedal', 'bass', 'keys', 'stabs', 'kalimba', 'flute', 'pad', 'air', 'guitar1', 'guitar2', 'guitar3', 'wall', 'strings', 'feedback', 'hiss', 'piano')
+BELLS = () if SONG.by_loudness else ('lead', 'follow', 'chords'); KIT = ('kick', 'snare', 'clap', 'hats', 'openhat', 'cymbal', 'hands', 'shaker', 'toms', 'ride', 'foot'); HELD = ('bells', 'organ', 'pedal', 'bass', 'keys', 'stabs', 'kalimba', 'flute', 'pad', 'air', 'guitar1', 'guitar2', 'guitar3', 'wall', 'strings', 'feedback', 'hiss', 'piano', *BOWED, 'continuo')
 WORN = ('crackle', 'hiss')          # they lie over the finished sound: no room, no wobble, no filter on the mix
 BUILT_IN = ('organ', 'stabs', 'pad', 'strings')          # their [filter] is part of how render.py plays them
 ECHO = {STEM.get(k, k): v for k, v in SONG.echo.items()}; ECHO_BACK = 0.42      # dB of each part sent to the echo, and how much of each repeat comes round again

@@ -2,12 +2,13 @@
 import multiprocessing, sys
 import numpy as np
 from . import kept
-from .song import BUILD, SONG
+from .song import BOWED, BUILD, SONG
 from .dsp import SR, a_rms, at_once, conv, db, fade_out
 from .groove import drum_events
 from .guitars import amp, grit, string
 from .instruments.bass import bass_note, picked_bass, sine_bass
 from .instruments.bells import SOUNDS_UP, TUNING, bell_level, bell_take, kalimba_note, rng
+from .instruments.bowed import OPEN, body, hush_all, stroke, strokes
 from .instruments.cymbals import bloom_crash, crash, foot, hat, jazz_ride, live_crash, open_hat, ride, wash_crash
 from .instruments.drums import JAZZ_TOMS, clap, deep_kick, drum_high, drum_low, drum_slap, jazz_kick, jazz_snare, knock, live_kick, live_snare, rim, round_kick, shaker, snare, soft_kick, tom_high, tom_low, tom_mid
 from .instruments.keys import keys_note, stab_note
@@ -224,6 +225,54 @@ def render_line(part, n, play, pan, jitter):
     for t, p, o in ending(part):
         even = a_rms(np.r_[play(p, 0.4, 0.65, np.random.default_rng(0))[:int(0.4 * SR)], np.zeros(SR)]); y = play(p, o['length'], o['hard'], np.random.default_rng([50, p])) / even * 0.1 * o['gain']; a = int(t * SR); y = y[:n - a]; out[a:a + len(y)] += y
     return np.stack([out * np.cos((pan + 1) * np.pi / 4), out * np.sin((pan + 1) * np.pi / 4)], 1)
+BOW = dict(violin1=('violin', -0.22), violin2=('violin', 0.22), violin3=('violin', -0.6), violin4=('violin', 0.6), viola=('viola', 0.4), cello=('cello', -0.1))          # which instrument, and where it sits
+QUICK, SHAKE, BOWFUL = 0.35, 0.075, 3.0          # seconds: a note shorter than QUICK gets a short stroke if it has a bow to itself; SHAKE is one note of a trill
+def bow_strokes(part):
+    """the notes of a part, gathered into movements of the bow -> [(where: sixteenths from bar 1, [(pitch, sixteenths, upper note of its trill)], strength, hard)]"""
+    out = []
+    for b in range(1, NB + 1):
+        pos = 0
+        for (p, d), w, (joined, hard, upper) in zip(SONG.line(part, b) or (), *((SONG.strengths(part, b), SONG.bowing(part, b)) if SONG.line(part, b) else ((), ()))):
+            if p is not None and joined: out[-1][1].append((p, d, upper))
+            elif p is not None: out.append(((b - 1) * 16 + pos, [(p, d, upper)], w, hard))
+            pos += d
+    again = []          # a bow is only so long: a note held longer than BOWFUL is played with several
+    for g, notes, w, hard in out:
+        p, d, upper = notes[0]; k = max(1, int(np.ceil((tg(g + d) - tg(g)) / BOWFUL))) if len(notes) == 1 and upper is None else 1
+        again += [(g + d * i / k, [(p, d / k, None)], w, hard and i == 0) for i in range(k)] if k > 1 else [(g, notes, w, hard)]
+    return again
+def trill(p, upper, seconds):
+    """begins on the upper note, as was the custom, and comes to rest on the written one"""
+    turns = max(1, int(0.8 * seconds / SHAKE / 2)); one = min(SHAKE, seconds / 2 / turns); return [(upper, one), (p, one)] * (turns - 1) + [(upper, one), (p, seconds - (2 * turns - 1) * one)]
+def render_bowed(part, n):
+    out = np.zeros((n, 2)); who, pan = BOW[part]; plan = bow_strokes(part)
+    if not plan: return out
+    for k in range(SONG.players.get(part, 1)):          # each player has a hand, an ear and a chair of their own
+        todo = []; up = False; free = -1; r = np.random.default_rng([167, sum(map(ord, part)) + ord(part[-1]) * 997, k]); off = 0.05 * r.normal() if k else 0.0; late = 0.006 * r.uniform(0, 1) if k else 0.0
+        for g, notes, w, hard in plan:
+            up = False if g > free and g % 16 == 0 else not up          # down on the first beat if there is time to come back, and otherwise there and back
+            one = np.random.default_rng([173, sum(map(ord, part)) + ord(part[-1]) * 997, k, int(round(16 * g))]); at = g; line = []
+            for p, d, upper in notes: long = tg(at + d) - tg(at); line += [(q + off, s) for q, s in (trill(p, upper, long) if upper is not None else [(p, long)])]; at += d
+            long = tg(at) - tg(g); style = 'bite' if hard else 'short' if len(notes) == 1 and long < QUICK and notes[0][2] is None else 'sing'
+            force = (0.62 if g % 4 == 0 else 0.54) * w * one.uniform(0.94, 1.06) * 10 ** (played(part, 1 + g / 16) / 40)
+            s = stroke([(q, s) for q, s in line] if k else [(int(q), s) for q, s in line], float(np.clip(force, 0.08, 1.0)), up, style, one, who=who, fingered=style != 'short'); todo.append((max(0.0, tg(g) + late + one.normal(0, 0.005)), [q for q, _ in line], s)); free = at
+        hush_all(todo); dry = np.zeros(n); stirs = np.zeros(n)
+        for (t, _, s), y in zip(todo, strokes([s for *_, s in todo], 96)):
+            a = int(t * SR); y = y[:n - a]; dry[a:a + len(y)] += y
+            if not s['open']: stirs[a:a + len(y)] += y          # a string doesn't answer itself
+        seat = pan + 0.12 * k * (1 if pan < 0 else -1); out += body(dry, stirs, who, SONG.edge.get(part, 0.0)) * [np.cos((seat + 1) * np.pi / 4) * np.sqrt(2), np.sin((seat + 1) * np.pi / 4) * np.sqrt(2)]
+    return out
+def render_continuo(n):
+    """a small organ that plays the bass line with chords over it"""
+    out = np.zeros((n, 2))
+    for b in range(1, NB + 1):
+        pos = 0; bar = SONG.line('continuo', b)
+        for (p, d), w, (chord, _) in zip(bar or (), *((SONG.strengths('continuo', b), SONG.hand('continuo', b)) if bar else ((), ()))):
+            if p is not None:
+                a = max(0, int((tt(b, pos) - EARLY) * SR)); long = tt(b, pos + d) - tt(b, pos); notes = sorted((*chord, p))
+                for i, q in enumerate(notes): y = organ_note(q, long * 0.93 - 0.02, 0.0, 1500, 16 * b + pos)[:n - a] * w * (1.25 if i == 0 else 0.55) * 10 ** (played('continuo', b + pos / 16) / 20); out[a:a + len(y)] += y
+            pos += d
+    return out
 def render_pad(n, part='pad', play=pad_note):
     out = np.zeros((n, 2)); b = 1
     while b <= NB:
@@ -291,15 +340,15 @@ def render_air(n, part='air', sound=None):
     bars = np.interp(t, times, range(1, NB + 1)); return sound(n) * (0.1 * g * 10 ** (np.interp(bars, *zip(*written(part))) / 20) * np.minimum(1, t / 3) * np.minimum(1, (n / SR - t) / 4))[:, None]
 
 # ---------- all the parts: played side by side, and only when something about them has changed ----------
-FAMILY = dict(bells='bells', held='organ bells', kit='drums cymbals', piano='piano', bass='bass', stabs='keys', keys='keys', kalimba='bells', flute='winds_strings', pad='winds_strings', strings='winds_strings', air='noises', crackle='noises', hiss='noises', feedback='noises')      # whose files in instruments/ a job uses; the guitars are in guitars.py
-SLOW = ('piano', 'wall', 'guitar3', 'guitar1', 'strings', 'guitar2', 'held', 'kit')          # these start first
+FAMILY = dict(bells='bells', held='organ bells', kit='drums cymbals', piano='piano', bass='bass', stabs='keys', keys='keys', kalimba='bells', flute='winds_strings', pad='winds_strings', strings='winds_strings', air='noises', crackle='noises', hiss='noises', feedback='noises', continuo='organ', **{p: 'bowed' for p in BOWED})      # whose files in instruments/ a job uses; the guitars are in guitars.py
+SLOW = ('violin1', 'violin2', 'violin3', 'violin4', 'viola', 'cello', 'piano', 'wall', 'guitar3', 'guitar1', 'strings', 'guitar2', 'held', 'kit')          # these start first
 def job_list(ev, dev):
     """name -> (what plays it, which stems it gives, what it is told that it doesn't ask the song)"""
     solo = lambda k, f: (lambda n: {k: f(n)}, (k,), None); tune = lambda k, *a: solo(k, lambda n: render_line(k, n, *a))
     return dict(bells=(lambda n: render_bells(ev, n), tuple(TUNING), ev), kit=(lambda n: render_drums(dev, n), (), dev), held=(lambda n: dict(zip(('organ', 'pedal'), render_held(n))), ('organ', 'pedal'), None),
         keys=(lambda n: x if isinstance(x := render_keys(n), dict) else {'keys': x}, ('keys', 'keychords'), None), piano=solo('piano', render_piano), bass=solo('bass', render_bass), stabs=solo('stabs', render_stabs),
         kalimba=tune('kalimba', lambda p, d, v, r: kalimba_note(p, v, r), 0.12, 0.006), flute=tune('flute', flute_note, -0.12, 0.012), feedback=tune('feedback', feedback_note, -0.1, 0.0), pad=solo('pad', render_pad), strings=solo('strings', lambda n: render_pad(n, 'strings', strings_note)),
-        air=solo('air', render_air), crackle=solo('crackle', lambda n: render_air(n, 'crackle', crackle)), hiss=solo('hiss', lambda n: render_air(n, 'hiss', hiss)), wall=solo('wall', render_wall), **{g: solo(g, lambda n, g=g: render_guitar(g, n)) for g in ('guitar1', 'guitar2', 'guitar3')})
+        air=solo('air', render_air), crackle=solo('crackle', lambda n: render_air(n, 'crackle', crackle)), hiss=solo('hiss', lambda n: render_air(n, 'hiss', hiss)), wall=solo('wall', render_wall), continuo=solo('continuo', render_continuo), **{p: solo(p, lambda n, p=p: render_bowed(p, n)) for p in BOWED}, **{g: solo(g, lambda n, g=g: render_guitar(g, n)) for g in ('guitar1', 'guitar2', 'guitar3')})
 def play_job(name):
     """one part, in a process of its own. It sees the song through kept.Watched, which notes what it asks"""
     global SONG
@@ -326,7 +375,7 @@ if __name__ == '__main__':
     print('played again: %s. Unchanged: %s' % (sounding(again), sounding([k for k in JOBS if k not in again])), file=sys.stderr)
     for k, depth, back in pumps:
         if k in parts: parts[k] = parts[k] * pump(n, dev, depth, back)[:, None]
-    order = ('organ', 'pedal', 'bass', 'stabs', 'keys', *TUNING, 'kick', 'snare', 'clap', 'hats', 'openhat', 'cymbal', 'far', 'hands', 'shaker', 'toms', 'ride', 'foot', 'keychords', 'piano', 'kalimba', 'flute', 'pad', 'air', 'crackle', 'hiss', 'feedback', 'guitar1', 'guitar2', 'guitar3', 'wall', 'strings')
+    order = ('organ', 'pedal', 'bass', 'stabs', 'keys', *TUNING, 'kick', 'snare', 'clap', 'hats', 'openhat', 'cymbal', 'far', 'hands', 'shaker', 'toms', 'ride', 'foot', 'keychords', 'piano', 'kalimba', 'flute', 'pad', 'air', 'crackle', 'hiss', 'feedback', 'guitar1', 'guitar2', 'guitar3', 'wall', 'strings', *BOWED, 'continuo')
     stems = {k: parts[k].astype(np.float32) for k in order if k in parts}
     np.savez(BUILD / 'stems.npz', **stems)
     L = list(TUNING); np.save(BUILD / 'bell_events.npy', np.array([(t, L.index(l), p, g) for t, l, p, g, _ in ev]))

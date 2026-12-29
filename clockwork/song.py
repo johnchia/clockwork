@@ -4,10 +4,10 @@ import os, re, sys
 from itertools import groupby
 from pathlib import Path
 from .notation import NAMES, midi, name, parse_hand
-MELODIC = ('glock1', 'glock2', 'rhodes', 'kalimba', 'flute', 'guitar1', 'guitar2', 'guitar3', 'feedback', 'bass', 'pedal', 'piano', 'piano-left'); CHORDAL = ('organ', 'pad', 'strings', 'glock-chords'); STRUCK = ('stabs', 'rhodes-chords', 'guitar-wall'); PARTS = MELODIC + CHORDAL + STRUCK + ('air', 'crackle', 'hiss'); BEDS = ('air', 'crackle', 'hiss')
+MELODIC = ('glock1', 'glock2', 'rhodes', 'kalimba', 'flute', 'guitar1', 'guitar2', 'guitar3', 'feedback', 'bass', 'pedal', 'piano', 'piano-left') + (BOWED := ('violin1', 'violin2', 'violin3', 'violin4', 'viola', 'cello')) + ('continuo',); CHORDAL = ('organ', 'pad', 'strings', 'glock-chords'); STRUCK = ('stabs', 'rhodes-chords', 'guitar-wall'); PARTS = MELODIC + CHORDAL + STRUCK + ('air', 'crackle', 'hiss'); BEDS = ('air', 'crackle', 'hiss')
 VOICES = ('kick', 'snare', 'clap', 'hat', 'open', 'crash', 'swell', 'knock', 'drum-low', 'drum-high', 'drum-slap', 'shaker', 'tom-high', 'tom-mid', 'tom-low', 'ride', 'foot', 'rim')
 GUITARS = ('guitar1', 'guitar2', 'guitar3', 'guitar-wall')
-LEVELS = ('glock', 'organ', 'pedal', 'bass', 'rhodes', 'stabs', 'kick', 'snare', 'clap', 'hat', 'open', 'cymbal', 'knock', 'kalimba', 'flute', 'pad', 'air', 'hands', 'shaker', 'strings', 'toms', 'ride', 'feedback', 'crackle', 'hiss', 'piano', 'foot') + GUITARS
+LEVELS = ('glock', 'organ', 'pedal', 'bass', 'rhodes', 'stabs', 'kick', 'snare', 'clap', 'hat', 'open', 'cymbal', 'knock', 'kalimba', 'flute', 'pad', 'air', 'hands', 'shaker', 'strings', 'toms', 'ride', 'feedback', 'crackle', 'hiss', 'piano', 'foot') + GUITARS + BOWED + ('continuo',)
 SPLIT = ('glock1', 'glock2', 'glock-chords', 'rhodes-chords')      # in [levels loudness] these have a level each, instead of sharing glock and rhodes
 DRUMS = ('kick', 'snare', 'clap', 'hat', 'open', 'cymbal', 'knock', 'hands', 'shaker', 'toms', 'ride', 'foot')
 SOUNDS = {'kick': ('soft', 'deep', 'round', 'live', 'jazz'), 'snare': ('small', 'live', 'jazz'), 'toms': ('rock', 'jazz'), 'ride': ('rock', 'jazz'), 'bass': ('warm', 'sine', 'picked'), 'crash': ('soft', 'live', 'wash', 'wash-small', 'bloom', 'bloom-thin'), 'air': ('wind', 'hum')} | {g: ('lead', 'overdrive', 'fuzz') for g in GUITARS}
@@ -56,7 +56,7 @@ class Song:
         self.layout, self.drum_layout, self.fills, self.once = {}, [], set(), []
         self.transpose, self.tuning, self.pan, self.sound = {}, {}, {}, {}; self.loose, self.quietest = 0.06, 0.03
         self.moves, self.filters, self.pump, self.levels, self.echo, self.ending = {}, {}, {}, {}, {}, []
-        self.amp, self.tremolo, self.drum_timing = {}, {}, 0.0; self.by_loudness = False; self.strong, self.more = {}, {}; self.sustain, self.late = [], 0.0; self.wobble = 0.0; self.tempos, self.pauses, self.carried, self.open = [], [], {}, {}; self.reverb, self.reverb_seconds = {}, 5.0; self.drive, self.room, self.sections, self.fullest, self.pictures = 0.566, 0.0, [], None, []
+        self.amp, self.tremolo, self.drum_timing = {}, {}, 0.0; self.by_loudness = False; self.strong, self.more, self.bows, self.players, self.edge = {}, {}, {}, {}, {}; self.sustain, self.late = [], 0.0; self.wobble = 0.0; self.tempos, self.pauses, self.carried, self.open = [], [], {}, {}; self.reverb, self.reverb_seconds = {}, 5.0; self.drive, self.room, self.sections, self.fullest, self.pictures = 0.566, 0.0, [], None, []
         kind, arg, where = 'song', '', 0; later = []
         for where, raw in enumerate(self.path.read_text().splitlines(), 1):
             line = re.sub(r'(^|\s)#.*', '', raw).strip()          # a comment starts with # after a space, so f#4 is safe
@@ -95,16 +95,16 @@ class Song:
         if self.slow_down is not None and len(self.slow_down) != 2: raise SongError('slow-down needs two numbers')
     def read_tune(self, line, arg):
         strong = self.strong.setdefault(arg, [])
-        if line == 'silent': self.tunes[arg].append(None); strong.append(None); self.more.setdefault(arg, []).append(None); return
+        if line == 'silent': self.tunes[arg].append(None); strong.append(None); self.more.setdefault(arg, []).append(None); self.bows.setdefault(arg, []).append(None); return
         body, _, scale = line.partition('@'); scale = number(scale) if scale else 1.0
-        try: bar, weights, more = parse_hand(body)
+        try: bar, weights, more, bows = parse_hand(body)
         except ValueError as e: raise SongError('"%s" is not a note' % e)
         n = sum(d for _, d in bar)
         if n != 16: raise SongError('this bar lasts %d sixteenths; it should be 16' % n)
         weights = [w * scale for w in weights]
         if not all(0 < w <= 2 for w in weights): raise SongError('a strength is above 0 and at most 2; 1 is a usual note')
         # a bar that starts with dashes: lengthen the note it holds on, which may have begun several bars back
-        bars = self.tunes[arg]; bars.append(bar); strong.append(weights); self.more.setdefault(arg, []).append(more); held = self.carried.setdefault(arg, {}); sounding = self.open.get(arg)
+        bars = self.tunes[arg]; bars.append(bar); strong.append(weights); self.more.setdefault(arg, []).append(more); self.bows.setdefault(arg, []).append(bows); held = self.carried.setdefault(arg, {}); sounding = self.open.get(arg)
         if line.replace('|', ' ').split()[0].strip('-') == '':
             if sounding is None or sounding[1] != len(bars) - 2: raise SongError('this bar starts by holding a note, but the bar before does not end with one')
             i = sounding[0]; p, d = bars[i][-1]; bars[i][-1] = (p, d + bar[0][1]); held[len(bars) - 1] = p
@@ -171,7 +171,8 @@ class Song:
                 known = self.drums if part == 'drums' else self.tunes if part in MELODIC else self.progressions if thing == what.split('/')[0] else self.rhythms
                 if thing not in known: raise SongError('there is no %s called "%s"' % ('drum level' if part == 'drums' else 'tune' if part in MELODIC else 'progression or rhythm', thing))
             if part in STRUCK and what.count('/') != 1: raise SongError('%s need a progression and a rhythm, such as "full/busy"' % part)
-            if part in MELODIC and not part.startswith('piano') and any(c or g for m in self.more[what] or () for c, g in m or ()): raise SongError('"%s" has chords (+) or crushed notes (>), which only the piano plays' % what)
+            if part in MELODIC and not part.startswith('piano') and any(c and part != 'continuo' or g for m in self.more[what] or () for c, g in m or ()): raise SongError('"%s" has chords (+) or crushed notes (>), which only the piano plays, and the continuo its chords' % what)
+            if part in MELODIC and part not in BOWED and any(any(b) for m in self.bows[what] for b in m or ()): raise SongError('"%s" has slurs, trills (~) or hard pulls (^), which only the violins, the viola and the cello play' % what)
             if part in BEDS and what != 'on': raise SongError('%s is just "on"' % part)
             if any(a <= y and x <= z for x, y, *_ in out): raise SongError('bars %s are already taken in this part' % w[0])
             if {'after', 'up', 'down'} & set(extra):
@@ -186,19 +187,19 @@ class Song:
         found = []          # (where it starts, pitch, length, strength, what the hand adds)
         for i in range(count):
             j = (start - 1 + i) % len(bars); at = 16 * i + late
-            for (p, d), w, (chord, crushed) in zip(bars[j] or (), self.strong[tune][j] or (), self.more[tune][j] or ()):
-                if p is not None and at < 16 * count: found.append((at, p + up, d, w, (tuple(q + up for q in chord), tuple(q + up for q in crushed))))
+            for (p, d), w, (chord, crushed), (joined, hard, upper) in zip(bars[j] or (), self.strong[tune][j] or (), self.more[tune][j] or (), self.bows[tune][j] or ()):
+                if p is not None and at < 16 * count: found.append((at, p + up, d, w, (tuple(q + up for q in chord), tuple(q + up for q in crushed)), (joined, hard, None if upper is None else upper + up)))
                 at += d
-        out, strong, more, carried = [], [], [], {}; still, until = None, 0          # the note that runs over the barline, and where it ends
+        out, strong, more, bows, carried = [], [], [], [], {}; still, until = None, 0          # the note that runs over the barline, and where it ends
         for b in range(count):
             here = [f for f in found if 16 * b <= f[0] < 16 * b + 16]; at = 16 * b; bar = []
             if until > at: carried[b] = still
-            for s, p, d, w, m in here:
-                if s > at: bar.append(((None, s - at), 1.0, ((), ())))
-                bar.append(((p, d), w, m)); at = s + d; still, until = p, at
-            if at < 16 * b + 16: bar.append(((None, 16 * b + 16 - at), 1.0, ((), ())))
-            quiet = not here and b not in carried; out.append(None if quiet else [x[0] for x in bar]); strong.append(None if quiet else [x[1] for x in bar]); more.append(None if quiet else [x[2] for x in bar])
-        self.tunes[new], self.strong[new], self.more[new], self.carried[new] = out, strong, more, carried; return new
+            for s, p, d, w, m, bow in here:
+                if s > at: bar.append(((None, s - at), 1.0, ((), ()), (False, False, None)))
+                bar.append(((p, d), w, m, (bow[0] and len(bar) > 0, *bow[1:]))); at = s + d; still, until = p, at
+            if at < 16 * b + 16: bar.append(((None, 16 * b + 16 - at), 1.0, ((), ()), (False, False, None)))
+            quiet = not here and b not in carried; out.append(None if quiet else [x[0] for x in bar]); strong.append(None if quiet else [x[1] for x in bar]); more.append(None if quiet else [x[2] for x in bar]); bows.append(None if quiet else [x[3] for x in bar])
+        self.tunes[new], self.strong[new], self.more[new], self.bows[new], self.carried[new] = out, strong, more, bows, carried; return new
     def read_parts(self, line, _):
         w = line.split()
         if len(w) != 3: raise SongError('expected "part setting value"')
@@ -209,6 +210,12 @@ class Song:
         elif what == 'tremolo' and who in GUITARS[:3]:
             self.tremolo[who] = whole(v)
             if not 1 <= self.tremolo[who] <= 4: raise SongError('tremolo is 1 to 4 strokes in each sixteenth')
+        elif what == 'players' and who in BOWED:
+            self.players[who] = whole(v)
+            if not 1 <= self.players[who] <= 8: raise SongError('1 to 8 can play a part together')
+        elif what == 'edge' and who in BOWED:
+            self.edge[who] = number(v)
+            if not -12 <= self.edge[who] <= 6: raise SongError('edge is -12 to 6 dB')
         elif who == 'drums' and what == 'quietest': self.quietest = number(v)
         elif what == 'transpose' and who in MELODIC: self.transpose[who] = int(number(v))
         elif what == 'tuning' and who in ('glock1', 'glock2', 'organ'): self.tuning[who] = number(v)
@@ -241,10 +248,10 @@ class Song:
         if self.levels and self.by_loudness != (arg == 'loudness'): raise SongError('use one kind of [levels], not both')
         self.by_loudness = arg == 'loudness'; names = tuple(k for k in LEVELS if k != 'glock') + SPLIT if self.by_loudness else LEVELS
         self.levels.update({self.known(k, names): number(v) for k, v in self.pairs(line)})
-    def read_echo(self, line, _): self.echo.update({self.known(k, ('glock1', 'glock2', 'glock-chords', 'stabs', 'rhodes', 'bass', 'organ', 'kalimba', 'flute', 'pad', 'strings') + GUITARS): number(v) for k, v in self.pairs(line)})
+    def read_echo(self, line, _): self.echo.update({self.known(k, ('glock1', 'glock2', 'glock-chords', 'stabs', 'rhodes', 'bass', 'organ', 'kalimba', 'flute', 'pad', 'strings', 'continuo') + GUITARS + BOWED): number(v) for k, v in self.pairs(line)})
     def read_reverb(self, line, _):
         for k, v in self.pairs(line):
-            if k != 'seconds': self.reverb[self.known(k, ('glock1', 'glock2', 'glock-chords', 'stabs', 'rhodes', 'bass', 'organ', 'kalimba', 'flute', 'pad', 'air', 'hands', 'shaker', 'echo', 'strings', 'kick', 'snare', 'toms', 'ride', 'cymbal', 'feedback', 'piano', 'foot') + GUITARS)] = number(v)
+            if k != 'seconds': self.reverb[self.known(k, ('glock1', 'glock2', 'glock-chords', 'stabs', 'rhodes', 'bass', 'organ', 'kalimba', 'flute', 'pad', 'air', 'hands', 'shaker', 'echo', 'strings', 'kick', 'snare', 'toms', 'ride', 'cymbal', 'feedback', 'piano', 'foot', 'continuo') + GUITARS + BOWED)] = number(v)
             elif 1 <= number(v) <= 12: self.reverb_seconds = number(v)
             else: raise SongError('the reverb can last 1 to 12 seconds')
     def read_mix(self, line, _):
@@ -317,6 +324,9 @@ class Song:
     def hand(self, part, b):
         """for each note of line(part, b): the notes below it in its chord, and the notes crushed in before it"""
         what, i = self.at(self.layout.get(part, ()), b); up = self.transpose.get(part, 0); return [(tuple(p + up for p in c), tuple(p + up for p in g)) for c, g in self.more[what][i % len(self.more[what])]]
+    def bowing(self, part, b):
+        """for each note of line(part, b): whether it is slurred to the one before, whether it is a hard pull, and the upper note of its trill"""
+        what, i = self.at(self.layout.get(part, ()), b); up = self.transpose.get(part, 0); return [(j, h, None if u is None else u + up) for j, h, u in self.bows[what][i % len(self.bows[what])]]
     def chord(self, part, b):
         what, i = self.at(self.layout.get(part, ()), b)
         if what is None: return None

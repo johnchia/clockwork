@@ -45,6 +45,13 @@ PLACES = dict(
     keys=    ((3.9, 4.4, 0.9),        -17.0, -14.0),      # the Rhodes: close, just left of the middle
     stabsL=  ((2.2, 8.5, 1.8),        -11.0, -10.0),      # the stabs: wide, behind the kit
     stabsR=  ((6.8, 8.5, 1.8),        -11.0, -10.0),
+    violin1= ((3.6, 5.0, 1.4),        -13.0,  -9.0),      # the strings in a half circle: the two soloists in front, the others beside and behind them, the organ at the back
+    violin2= ((5.4, 5.0, 1.4),        -13.0,  -9.0),
+    violin3= ((1.9, 6.2, 1.2),        -12.0,  -8.0),
+    violin4= ((7.1, 6.2, 1.2),        -12.0,  -8.0),
+    viola=   ((6.2, 7.0, 1.2),        -12.0,  -8.0),
+    cello=   ((4.1, 6.4, 0.7),        -14.0, -11.0),
+    continuo=((4.5, 9.0, 1.8),        -11.0,  -9.0),
     bass=    ((4.5, 6.0, 0.6),        -30.0, -40.0))      # next to nothing: low notes stay clean
 def early(place, bounces=3):
     """-> stereo impulse response of the reflections only, timed from the direct sound's arrival, at unit energy"""

@@ -1,0 +1,135 @@
+# The violin, the viola and the cello, worked out from its mechanism: rosin makes the bow grip the string and drag it aside until it slips back, once in every cycle. The bite, the scratch and the swell of a note
+# all come from how the bow moves, never from a volume curve. bow() gives what the string does to the bridge; body() turns that into sound.
+import numpy as np
+from ..dsp import SR, a_weight, conv, ring, wander
+
+GRAIN = 400.0; ROSIN = 0.075          # how unevenly the bow grips from one moment to the next: the noise between the overtones
+UP = 2; FS = UP * SR          # the string is worked out at twice the sample rate
+GRIP, GLIDE, SOON = 0.8, 0.3, 0.12          # rosin: its friction when it holds, when it slides fast, and the sliding speed (m/s) at which it has lost half the difference
+TWIST = 0.35          # the bow also rolls the string around its own axis, as far as its ends let it, and that motion dies at once. It soaks up stray waves, so a note settles
+OPEN = (55, 62, 69, 76)          # g3 d4 a4 e5
+RINGS = dict(violin=1.0, viola=1.2, cello=1.8)          # how much longer a string goes on when the bow has left it
+GRAINY = dict(violin=1.0, viola=1.2, cello=1.5)          # a thicker string and a wider bow: more of the noise
+SLOW = dict(violin=1.0, viola=1.4, cello=2.6)          # how much longer a stroke takes to get going: a thick string needs more time
+OWN = dict(violin={}, viola={}, cello=dict(bite=dict(first=0.9, then=0.27, slows=0.3)))          # where a player of this instrument does it differently: a hard pull on a thick string is slower and presses less, or it only scrapes
+LOWER = dict(violin=0, viola=7, cello=19)          # a viola has the same strings a fifth lower, a cello a twelfth. Everything about strings and hands below counts from the violin's; only the bodies are separate
+def crumbs(r, n):
+    """noise that is weaker the higher it goes: slower unevenness is felt by the string as noise, quicker as hiss"""
+    N = 1 << int(np.ceil(np.log2(n))); X = np.fft.rfft(r.normal(0, 1, N)) / (1 + (np.fft.rfftfreq(N, 1 / FS) / GRAIN) ** 2); y = np.fft.irfft(X, N)[:n]; return y / y.std()
+def bow(hz, speed, press, where, dull, seeds, rosin):
+    """many strokes at once, each on a string of its own that starts at rest. All (strokes, steps) at FS: hz, the pitch; speed of the bow, m/s, negative for an up stroke; press, as a share of the most the string can take
+    before it only creaks (0: the bow is off). where: how far from the bridge, as a share of the string; dull (strokes, steps): how much the finger and the string itself dampen the high overtones; rosin: how uneven the grip is. -> force on the bridge, and whether the string was slipping"""
+    m, n = hz.shape; size = 4096; near = np.zeros((m, size)); far = np.zeros((m, size)); row = np.arange(m) * size; out = np.zeros((n, m), np.float32); slid = np.zeros((n, m), bool)
+    a, b = 0.50 * np.ones(m), dull.T.copy(); la, lb = a / (1 - a), dull / (1 - dull); period = FS / hz; there = period * where[:, None] - la[:, None]; back = period * (1 - where[:, None]) - lb
+    load = (press * np.abs(speed).clip(0.02) / (where[:, None] * (GRIP - GLIDE))); rough = np.stack([1 + much * (1 - 0.8 * np.exp(-np.arange(n) / FS / 0.09)) * crumbs(np.random.default_rng(s), n) for s, much in zip(seeds, rosin)]).clip(0.2)
+    speed, load, there, back = speed.T.copy(), (load * rough).T.copy(), there.T.copy(), back.T.copy(); x1, x2 = np.zeros(m), np.zeros(m); slipping = np.zeros(m, bool); nf, ff = near.ravel(), far.ravel(); rolled = np.zeros(m); ease = 1 - np.exp(-1 / (0.1 * period.mean(1)))
+    def read(line, i, late):
+        k = late.astype(np.int64); u = late - k; at = i - k; p, q, r, s = (line.take(row + ((at + j) & 4095)) for j in (1, 0, -1, -2))          # four points around the moment, on a curve
+        return q + 0.5 * u * (r - p + u * (2 * p - 5 * q + 4 * r - s + u * (3 * (q - r) + s - p)))
+    for i in range(n):
+        h, g = read(nf, i, there[i]), read(ff, i, back[i]); w = load[i] * (1 + TWIST); gap = speed[i] - h - g + TWIST * rolled; size_ = np.abs(gap)          # gap: how far the string's own motion is from the bow's
+        B = SOON - size_ + w * GLIDE; disc = B * B - 4 * SOON * (w * GRIP - size_); root = 0.5 * (np.sqrt(np.maximum(disc, 0)) - B); slipping = (size_ > w * GRIP) | (slipping & (disc > 0) & (root > 0))
+        f = np.where(slipping, np.sign(gap) * (size_ - root), gap) / (1 + TWIST); rolled += ease * (f - rolled)          # holding, the string moves with the bow; slipping, it only feels the rub
+        x1 = (1 - a) * (g + f) + a * x1; x2 = (1 - b[i]) * (h + f) + b[i] * x2; j = i & 4095; nf[row + j] = -0.995 * x1; ff[row + j] = -0.992 * x2; out[i] = g + f; slid[i] = slipping
+    return out.T, slid.T
+
+# ---------- the player ----------
+SHAPE = dict(sing=dict(rise=0.045, first=0.8, then=0.38, off=0.05, stop=1.0),          # how a stroke begins and ends. rise: seconds until the bow is at full speed; first: how firmly it takes hold of the string,
+             short=dict(rise=0.012, first=0.75, then=0.45, off=0.035, stop=0.8),        # then: how firmly it goes on; off: seconds for it to leave; stop: how much of the written length it plays;
+             # slows: a hard pull spends itself, and the bow loses most of its speed in about this many seconds. lifts: its weight stays on until this share of `off` is left,
+             # because a bow that is too light for its speed makes the string slip twice in a cycle, which buzzes
+             bite=dict(rise=0.02, first=1.4, then=0.42, off=0.09, stop=0.85, slows=0.15, lifts=0.25))
+WOUND = 0.2          # the two low strings are wrapped in metal, which wears out their high overtones; without it they buzz
+FADES = 0.2          # a bow that is slowing down lets the corner of the wave go round, so the sound darkens as it dies
+SHAKY = 0.12          # how much the bow arm trembles
+def on_string(pitches):
+    """the string a hand near the nut would use: the highest one that has all the notes"""
+    return max([s for s in OPEN if s <= min(pitches)] or [OPEN[0]])
+def stroke(notes, vel, up, style, r, vibrato=1.0, who='violin', fingered=False):
+    """one movement of the bow. notes: [(pitch, seconds)], more than one if they are slurred; vel: 0 to 1; up: the bow goes the other way. fingered: no open strings, except the lowest: the hand takes the note on the string below. -> what bow() needs, and how the string dies away"""
+    down = LOWER[who]; notes = [(p + down, d) for p, d in notes]; S = SHAPE[style] | OWN[who].get(style, {}); D = sum(d for _, d in notes); play = D * S['stop'] if len(notes) == 1 else D; ring_ = 0.5 * RINGS[who]; n = int((play + ring_) * FS); t = np.arange(n) / FS; open_ = len(notes) == 1 and notes[0][0] in OPEN and notes[0][0] < 76 and not (fingered and notes[0][0] > OPEN[0])
+    drift = lambda rate: wander(r, n // UP + 1, rate).repeat(UP)[:n]; some = lambda x: x * r.uniform(0.85, 1.18)          # no two strokes alike, and no hand quite steady
+    rise, off = min(some(S['rise']) * SLOW[who], play * 0.35), min(some(S['off']), play * 0.3); go = np.clip(t / rise, 0.04, 1) * np.clip((play - t) / off, 0, 1) ** 0.6; top = 0.10 * 6 ** vel          # m/s
+    first = max(some(S['first']), 1.1) if min(p for p, _ in notes) < OPEN[1] else some(S['first'])          # the thick string needs a firmer start, or it takes too long to catch
+    if 'slows' in S: go *= 0.3 + 0.7 * np.exp(-(t - rise).clip(0) / some(S['slows']))
+    swell = 1 + (0.16 * np.sin(np.pi * np.clip(t / play, 0, 1)) - 0.08 if play > 0.4 else 0.0) + 0.10 * drift(3.0) + SHAKY * drift(12.0)
+    then = S['then'] + (0.12 * np.interp(min(p for p, _ in notes), (62, 69), (1, 0)) if 'slows' in S else 0)          # the low strings need more weight to keep going as the bow slows
+    press = (then + 0.12 * (vel - 0.5) + (first - then) * np.exp(-t / 0.03 / SLOW[who])) * np.clip((play - t) / (off * S.get('lifts', 1)), 0, 1) * (1 + 0.06 * drift(4.0) + SHAKY * drift(14.0))
+    st = np.zeros(n); at = 0.0; since = np.zeros(n)          # semitones; seconds since the finger came down
+    for i, (p, d) in enumerate(notes):
+        k = int(at * FS); st[k:] = p + (0 if open_ else r.normal(0, 0.03)); since[k:] = t[k:] - at; at += d          # never exactly in tune
+        if i: swell *= 1 - 0.22 * np.exp(-((t - t[k]) / 0.014) ** 2)          # a finger landing disturbs the string for a moment
+    if len(notes) > 1: k = int(0.018 * FS); st = np.convolve(np.r_[np.full(k, st[0]), st], np.ones(k) / k, 'full')[k:k + n]          # and takes a moment to come down
+    rate = 5.6 + 0.5 * drift(1.5); deep = 0 if open_ else vibrato * 14 * (1 + 0.35 * drift(1.2)) * np.clip((since - 0.16) / 0.35, 0, 1) * (0.8 + 0.4 * vel); shake = deep * (np.sin(2 * np.pi * np.cumsum(rate) / FS + r.uniform(0, 6.28)) - 0.35)
+    return dict(hz=440 * 2 ** ((st - down - 69) / 12 + (shake + 2 * drift(2.0) + 1.5 * drift(10.0)) / 1200), speed=(-1 if up else 1) * top * go * swell, press=press, where=0.125 - 0.035 * vel, dull=np.clip((0.40 if open_ else 0.52) + WOUND * np.interp(st, (55, 62, 69), (1, 0.75, 0)) + FADES * (1 - go.clip(0, 1)) * (t > rise), 0, 0.86), seed=int(r.integers(1 << 30)), rosin=ROSIN * GRAINY[who], who=who, play=play, begins=0.03 * SLOW[who],
+                open=open_, fade=np.interp(st, range(55, 101), [even(q, who) for q in range(55, 101)]) * np.exp(-(t - play).clip(0) / ((0.3 if open_ else 0.10) * RINGS[who])) * np.clip((n - np.arange(n)) / (0.03 * FS), 0, 1))
+def hush(done, when):
+    """when: seconds after the start of a finished stroke() at which the next note begins on the same string, which ends this one. Without it, low notes a step apart ring into each other and partly cancel"""
+    late = np.arange(len(done['fade'])) / FS - when; done['fade'] = done['fade'] * np.exp(-late.clip(0) / 0.02)
+def hush_all(strokes_):
+    """[(start in seconds, pitches, stroke)] of one player, in order: every note is ended by the next one on its string"""
+    where = [on_string([p + LOWER[s['who']] for p in ps]) for _, ps, s in strokes_]
+    for i, (at, _, s) in enumerate(strokes_):
+        for j in range(i + 1, len(strokes_)):
+            if strokes_[j][0] - at > len(s['fade']) / FS: break
+            if where[j] == where[i]: hush(s, strokes_[j][0] - at); break
+def catches(x, s):
+    """how long the string takes to catch, in ms: until every cycle is much like the one before, as far as the first note of the stroke goes"""
+    n = min(len(x), int(min(0.8 * s['play'], 0.6) * SR)); P = SR / s['hz'][:n * UP:UP]; at = np.arange(n) - P; back = np.interp(at, np.arange(n), x[:n]); k = max(3, int(3 * P[0])); near = lambda y: np.convolve(y, np.ones(k), 'same')
+    alike = near(x[:n] * back) / np.sqrt(near(x[:n] ** 2) * near(back * back) + 1e-12); bad = np.where(alike[:max(1, n - k)] < 0.93)[0]; return 1000 * (bad[-1] if len(bad) else 0) / SR
+TAKES = ((1.25, 1), (0.8, 2), (1.0, 3), (1.5, 4), (0.65, 5))          # how firmly to start instead, and which other grains of rosin
+def strokes(todo, some=32):
+    """plays many strokes from stroke(). One that is slow to catch is scratchy, so it is played again with a slightly different start, as a player would when practising, and the best is kept. -> what each does to the bridge, at SR"""
+    out = play(todo, some); late = [catches(x, s) for x, s in zip(out, todo)]; fair = [30 + 3000 / s['hz'][0] for s in todo]          # ms: low strings may take longer
+    for firm, other in TAKES:
+        ids = [i for i in range(len(todo)) if late[i] > fair[i]]
+        if not ids: break
+        again = []
+        for i in ids: s = todo[i]; n = len(s['press']); again.append(s | dict(seed=s['seed'] + other, press=s['press'] * (1 + (firm - 1) * np.exp(-np.arange(n) / FS / (2 * s['begins'])))))
+        for i, s, x in zip(ids, again, play(again, some)):
+            ms = catches(x, s)
+            if ms < late[i]: out[i], late[i] = x, ms
+    return out
+def play(todo, some):
+    out = [None] * len(todo); order = sorted(range(len(todo)), key=lambda i: len(todo[i]['hz']))
+    for a in range(0, len(order), some):
+        ids = order[a:a + some]; n = max(len(todo[i]['hz']) for i in ids); full = lambda k, edge: np.stack([np.pad(todo[i][k], (0, n - len(todo[i][k])), **edge) for i in ids])
+        y, _ = bow(full('hz', dict(mode='edge')), full('speed', {}), full('press', {}), np.array([todo[i]['where'] for i in ids]), full('dull', dict(mode='edge')), [todo[i]['seed'] for i in ids], [todo[i]['rosin'] for i in ids])
+        for i, x in zip(ids, y): x = x[:len(todo[i]['hz'])] * todo[i]['fade']; N = 1 << int(np.ceil(np.log2(len(x)))); X = np.fft.rfft(x, N); out[i] = (np.fft.irfft(X[:N // UP // 2 + 1], N // UP) / UP)[:len(x) // UP]
+    return out
+
+# ---------- the body ----------
+BODY = dict(violin=dict(big=(275, 405, 465, 545, 650), rings=(14, 25, 32, 32, 18), loud=(1.5, 0.7, 1.7, 1.8, 1.3), sign=(1, -1, 1, -1, -1), small=(620, 13000), hills=((2500, 0.55, 1.5), (1000, 0.35, 0.35)), seed=163,
+                        top=((3200, 4000, 5000, 6400, 8000, 10000), (0, 2, 9, 12, 4, 1))),
+            viola=dict(big=(226, 340, 385, 450, 540), rings=(14, 25, 31, 31, 18), loud=(1.4, 0.7, 1.6, 1.7, 1.3), sign=(1, -1, 1, -1, -1), small=(515, 11500), hills=((2000, 0.55, 1.4), (830, 0.35, 0.4)), seed=179,
+                       top=((2700, 3400, 4300, 5500, 7000, 9500), (0, 2, 7, 9, 3, 0))),
+            cello=dict(big=(98, 144, 176, 203, 240), rings=(14, 22, 28, 28, 18), loud=(1.0, 0.8, 1.2, 1.2, 1.2), sign=(1, -1, 1, -1, -1), small=(235, 9000), hills=((1050, 0.6, 1.1), (430, 0.45, 0.5), (2100, 0.35, 0.5)), seed=173,
+                       top=((1900, 2400, 3200, 4500, 6400, 9000), (0, 3, 7, 6, 2, 0))))
+# big: the air in the box and four slow movements of the wood, Hz; rings: how sharply each is tuned; small: the range of the many little ones; hills: (Hz, octaves wide, how much) where they are strongest, the first being
+# the rocking of the bridge; top: dB at each of these Hz for the highest overtones. The violin's follows measurements of two old Italian violins; the viola's and the cello's are worked out from their size, not measured
+_BODY = {}
+def open_strings(who):
+    """the four strings, tapped at the bridge: those that are not being played ring along, most of all when the note is one of theirs or an overtone of it"""
+    r = np.random.default_rng(167); c, lam = [], []
+    for p in OPEN: k = np.arange(1, 30); f = k * 440 * 2 ** ((p - LOWER[who] - 69 + r.normal(0, 0.03)) / 12); fade = 5.0 + 3e-3 * f; lam.append(2j * np.pi * f - fade); c.append(np.exp(6.28j * r.random(len(f))) * np.sqrt(fade) / k ** 0.3)
+    y = ring(np.concatenate(c), np.concatenate(lam), int(1.6 * SR)); return y / np.sqrt((y ** 2).sum())
+ANSWER = 0.07          # how much of it there is, against the string that is played
+def body(x, stirs=None, who='violin', edge=0.0):
+    """mono bridge force -> stereo. stirs: the part of it that makes the other strings ring, if not all: a string does not answer itself, so open notes are left out. The air in the box and four slow movements of the wood carry the low notes; above them hundreds of small resonances, strongest around 2.5 kHz, where the bridge itself rocks.
+    Each overtone meets its own few resonances, so vibrato makes them shimmer against each other. edge: dB more or less where the bridge rocks"""
+    key = (who, edge) if edge else who
+    if key not in _BODY:
+        B = BODY[who]; r = np.random.default_rng(B['seed']); n = int(0.25 * SR); f = np.r_[np.array(B['big'], float), np.sort(np.exp(r.uniform(np.log(B['small'][0]), np.log(B['small'][1]), 420)))]; q = np.r_[B['rings'], r.uniform(22, 45, 420)]
+        loud = 0.55 + sum(much * np.exp(-(np.log2(f / hz) / wide) ** 2) for hz, wide, much in B['hills']); loud = loud * 10 ** (np.interp(np.log2(f), np.log2(B['top'][0]), B['top'][1]) / 20); loud = loud * 10 ** (edge / 20 * np.exp(-(np.log2(f / B['hills'][0][0]) / 0.8) ** 2)); loud[:5] = B['loud']; lam = -np.pi * f / q
+        size = loud * np.sqrt(f) * np.r_[np.ones(5), np.full(420, 0.42)]; both = np.r_[B['sign'], r.normal(0, 1, 420)]; out = []
+        for c in (0, 1): own = np.r_[both[:5], 0.85 * both[5:] + 0.5 * r.normal(0, 1, 420)]; out.append(ring(size * own * -1j, 2j * np.pi * f + lam, n))
+        both = np.stack(out, 1); _BODY[key] = both / np.sqrt((both ** 2).sum(0).mean())
+    x = x + ANSWER * conv(x if stirs is None else stirs, open_strings(who)); return np.stack([conv(x, _BODY[key][:, c]) for c in (0, 1)], 1)
+def even(p, who='violin'):
+    """a gain that takes out most of the difference in loudness between pitches: the body answers some much more than others, and a player makes up for it. p counts as on a violin"""
+    def level(q):
+        body(np.zeros(8), who=who); H = np.abs(np.fft.rfft(_BODY[who].mean(1), 1 << 16)); f = np.fft.rfftfreq(1 << 16, 1 / SR); k = np.arange(1, 25); q = q - LOWER[who]
+        return np.sqrt(sum(((np.interp(440 * 2 ** ((q + c - 69) / 12) * k, f, H) / k) ** 2 * a_weight(440 * 2 ** ((q - 69) / 12) * k) ** 2).sum() for c in (-0.15, 0, 0.15)))
+    if who not in _LEVEL: _LEVEL[who] = {q: level(q) for q in range(55, 101)}
+    return (np.median(list(_LEVEL[who].values())) / _LEVEL[who][int(np.clip(p, 55, 100))]) ** 0.7
+_LEVEL = {}

@@ -98,6 +98,21 @@ Strength matters more here than on other instruments: 0.5 is soft and mellow, 1 
 
 For swing at a fast tempo, let a sixteenth in the file be an eighth note of the music, with `swing 62` to `66`, so a line holds two bars. Bars of three then take six sixteenths, and eight of them fill three lines. In drum patterns, steps `0 .52 1.02` are a triplet at `swing 64`.
 
+## Strings
+
+`violin1` to `violin4`, `viola` and `cello` are bowed, and each plays one tune. Only they can use these:
+
+- **A slur** is notes in brackets, played in one stroke of the bow: `(e5- d5-)`. It has to begin and end in the same bar. Every note outside brackets gets a stroke to itself, down and up by turns.
+- **A trill** names the note above it first: `f5~e5---` begins on f5 and shakes between the two, coming to rest on e5.
+- **A hard pull** is `^e4-`: it bites, and then fades as the bow slows. For short, heavy notes; on a long one it dies away.
+- The rest follows from the length: notes shorter than 0.35 seconds are detached, longer ones are sustained with vibrato, and a note longer than three seconds is played with several strokes.
+- `[parts]` `viola players 2` is two people on the part, each with their own hands and tuning. Two sound like a pair, four or more like a section, and every player adds to the time it takes to render.
+- `[parts]` `violin1 edge -6` takes 6 dB off the hard, bright tone around 2.5 kHz that a violin has up close (for the cello, around 1 kHz). One violin alone is good without it; when several play together, about -6 sounds more like a group in a room.
+
+`continuo` is a small organ for the chords over a bass line. It plays a tune in which `+` joins the notes of a chord, as on the piano, so chords can change on any beat. `pedal` can play the bass itself; with `[parts]` `pedal transpose -12` it sounds an octave below the cello, as a double bass would.
+
+The bar is always 16 sixteenths. `songs/rv522.song` has all of this but the hard pulls.
+
 ## Drums
 
 - **`[drums name]`**: one level of the kit, a line per voice: `kick = 0 4 8 12 @.9`. Steps run from 0 to 15, and 2.5 is halfway to step 3. `7:.6` is a softer hit, `/` starts the next bar, `-` is an empty bar, and `@` scales the whole line. The voices are `kick snare clap hat open crash swell knock`, the hand drums `drum-low drum-high drum-slap`, `shaker`, and for a big kit `tom-high tom-mid tom-low ride`. `foot` is the hi-hat closed with the pedal, and `rim` the stick knocked on the snare's hoop (it shares the level of `snare`).
@@ -134,6 +149,8 @@ The tune runs until the bars run out, and a note still sounding there is cut off
 | `glock1`, `glock2` | A tune, sounding an octave above what is written |
 | `rhodes`, `kalimba`, `flute`, `bass`, `pedal` | A tune |
 | `piano`, `piano-left` | The two hands of one grand piano: tunes that can have chords in them; see [Piano](#piano) |
+| `violin1` to `violin4`, `viola`, `cello` | A tune with a bow, by one player or several; see [Strings](#strings) |
+| `continuo` | Chords on a small organ, written as a tune |
 | `guitar1`, `guitar2`, `guitar3` | A tune on electric guitar: left, right, and one played twice for both sides |
 | `feedback` | A tune of long notes that swell out of nothing |
 | `organ` | A progression, held for a bar at a time |
@@ -155,7 +172,7 @@ The tune runs until the bars run out, and a note still sounding there is cut off
 | Section | Example | Meaning |
 |---|---|---|
 | `[levels loudness]` | `glock1 -28   bass -20` | How loud each part is while it plays. **Use this in a new song**; see [Levels](#levels) |
-| `[levels]` | `glock -15   bass -5` | The older kind: the loudest moment of each part. Every part that plays needs one: `glock organ pedal bass rhodes stabs kalimba flute pad air`, and for the drums `kick snare clap hat open cymbal knock hands shaker`. `rhodes` covers its tune and its chords; `hands` covers the three hand drums. For a band, also `guitar1 guitar2 guitar3 guitar-wall feedback strings toms ride`. Also `piano` and `foot` |
+| `[levels]` | `glock -15   bass -5` | The older kind: the loudest moment of each part. Every part that plays needs one: `glock organ pedal bass rhodes stabs kalimba flute pad air`, and for the drums `kick snare clap hat open cymbal knock hands shaker`. `rhodes` covers its tune and its chords; `hands` covers the three hand drums. For a band, also `guitar1 guitar2 guitar3 guitar-wall feedback strings toms ride`. Also `piano` and `foot`, and every part under [Strings](#strings) |
 | `[moves]` | `organ 57 -8, 60 -2` | Fader moves: dB at each bar, with a straight line between. Bars can be fractions: `27.5` is the middle of bar 27, so a swell can peak on any beat. With `[levels loudness]` it also works on the drums, by the names in `[levels]`, or `drums` for the whole kit |
 | `[filter]` | `organ hz 57 500, 72 2200` | How bright a part is at each bar: everything above that many Hz fades away. For any part, any drum by its name in `[levels]`, `drums`, or `mix` for the whole track (it leaves `crackle` and `hiss` alone). About 800 is muffled, 2500 mellow, 8000 only a little dull. `octaves` instead of `hz` counts octaves above 100 Hz. Closing a filter also makes the part quieter |
 | `[amp]` | `guitar1 1 4, 89 4, 112 16` | How hard a guitar is driven at each bar, in dB: 0 is clean, 15 breaks up, 30 roars |
@@ -203,6 +220,8 @@ For a jazz kit beside a piano at -20: `kick -25`, `snare -22`, `toms -21`, `ride
 
 For a band, against the same kick: `guitar1 -19`, `guitar2 -30`, `guitar3 -19`, `guitar-wall -15`, `strings -19`, `feedback -27`.
 
+For a string orchestra: soloists `violin1` and `violin2` -20, `violin3`, `violin4` and `viola` -24, `cello` -21, `pedal` -27, `continuo` -28.
+
 With the older `[levels]`, a level is the height of the part's loudest moment. Both glockenspiels and the struck chords share `glock`, and the Rhodes tune and chords share `rhodes`, so making one passage louder with `[moves]` lowers the rest of them.
 
 ## Ranges
@@ -218,6 +237,8 @@ The notes each part has played in finished tracks, as written in the file. They 
 | `bass` | `e1` to `c3` | | `strings` | `a2` to `c#6` |
 | `pedal` | `c#2` to `c#3` | | `feedback` | `b4` to `f#5` |
 | `organ`, `pad`, `rhodes-chords` | `d#3` to `g4` | | `stabs` | `g3` to `f#5` |
+| `violin1` to `violin4` | `a3` to `d6` | | `viola` | `e3` to `c5` |
+| `cello` | `e2` to `f4` | | `continuo` | `b3` to `e5` |
 | `piano` | `a3` to `g#6` | | `piano-left` | `d1` to `d4` |
 
 A bass note below about `d2` is hard to hear on small speakers.
@@ -229,6 +250,8 @@ A bass note below about `d2` is hard to hear on small speakers.
 | `glock1`, `glock2`, `glock-chords` | Steel bars, hard mallets; bright, and ringing for seconds |
 | `rhodes` | Electric stage piano, warm, with a slow sway from side to side |
 | `piano`, `piano-left` | A grand piano, seen from the player's side: low notes to the left. Brighter the harder it is struck |
+| `violin1` to `violin4`, `viola`, `cello` | Bowed strings, one player each: the bow really grips and slips, so soft and hard differ in kind. For a soft bed of strings use `strings` |
+| `continuo` | A small pipe organ, brighter than `organ` |
 | `kalimba` | Plucked metal tongues; short and woody |
 | `flute` | Breathy, with vibrato on long notes |
 | `organ`, `pedal` | Soft pipes, steady; the pedal is its low register |
