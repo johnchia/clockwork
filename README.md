@@ -48,3 +48,9 @@ Clockwork Tag was first made for music boxes, and grew over twelve numbered take
 The deep house version began as a remix of it. The groove, bass and chords came first; the original tune was too busy for them, so it got new tunes. The two versions lived on separate branches until the notes moved out of the Python code and into song files.
 
 The code was written by Claude, who measured the result but cannot hear it.
+
+## License
+
+- The engine and its documentation, which is everything outside `songs/`, are under the [MIT License](LICENSE).
+- The tracks in `songs/`, and the audio, pictures and MIDI files made from them, are © 2026 John Chia under [CC BY 4.0](songs/LICENSE): share and remix them, even commercially, but give credit.
+- Songs you write with the engine are yours.
