@@ -3,7 +3,7 @@
 import struct
 import numpy as np
 from . import render as Y
-from .song import BUILD, SONG
+from .song import BUILD, LOWER, SONG
 from .groove import drum_events
 PPQ = 480; T = PPQ // 4                                     # T = ticks per sixteenth
 def vlq(n):
@@ -23,7 +23,7 @@ class Part:
         for b in range(1, Y.NB + 1):
             pos = 0
             for (p, d), w, (chord, crushed) in zip(SONG.line(part, b) or (), *((SONG.strengths(part, b), SONG.hand(part, b)) if SONG.line(part, b) else ((), ()))):
-                for q in (*chord, p) if p is not None else (): self.note(at(b, pos), at(b, pos + d), q + up, (vel + (4 if pos % 4 == 0 else 0)) * w ** 0.7 + 3 * Y.fader('piano' if part == 'piano-left' else part, b))
+                for q in (*chord, p) if p is not None else (): self.note(at(b, pos), at(b, pos + d), q + up, (vel + (4 if pos % 4 == 0 else 0)) * w ** 0.7 + 3 * Y.fader(LOWER.get(part, part), b))
                 for i, q in enumerate(crushed): t = at(b, pos) - 40 * (len(crushed) - i); self.note(max(0, t), max(0, t) + 55, q + up, vel * 0.7 * w ** 0.7)
                 pos += d
 END = Y.NB + 1; AFTER = SONG.slow_down[1] if SONG.slow_down else 1.0; steps_after = None if Y.T16 is None else Y.T16[Y.NB * SONG.bar + 1] - Y.T16[Y.NB * SONG.bar]      # how much slower it goes after the last bar
@@ -35,7 +35,7 @@ howl.line('feedback', 78)
 grand = Part('Piano', next((ch for ch, part in ((0, 'rhodes'), (12, 'rhodes-chords'), (6, 'bass')) if part not in SONG.layout), 0), 0); grand.line('piano-left', 78); grand.line('piano', 78)
 OWNERS = {0: ('rhodes',), 1: ('glock1',), 2: ('glock2',), 3: ('organ', 'strings'), 4: ('pedal',), 5: ('stabs', 'guitar-wall'), 6: ('bass',), 7: ('glock-chords',), 8: ('kalimba',), 10: ('flute',), 11: ('pad',), 12: ('rhodes-chords',), 13: ('guitar1',), 14: ('guitar2',), 15: ('guitar3',)}
 free = [ch for ch, own in OWNERS.items() if not any(p in SONG.layout for p in own + (('piano', 'feedback') if ch in (0, 2, 4, 6, 7, 8, 12, 14, 15) else ()))]; bowed = []          # the strings and their organ take channels that nothing else in the song uses
-for i, (part, nm, program) in enumerate((('violin1', 'Violin 1', 40), ('violin2', 'Violin 2', 40), ('violin3', 'Violin 3', 40), ('violin4', 'Violin 4', 40), ('viola', 'Viola', 41), ('cello', 'Cello', 42), ('continuo', 'Organ continuo', 19))): bowed.append(Part(nm, free[i % len(free)] if free else 0, program)); bowed[-1].line(part, 82)
+for i, (part, nm, program) in enumerate((('violin1', 'Violin 1', 40), ('violin2', 'Violin 2', 40), ('violin3', 'Violin 3', 40), ('violin4', 'Violin 4', 40), ('viola', 'Viola', 41), ('cello', 'Cello', 42), ('continuo', 'Organ continuo', 19), ('bowed-guitar', 'Bowed guitar', 29), ('bowed-guitar-low', 'Bowed guitar, low strings', 29), ('voice', 'Voice', 53), ('choir', 'Choir', 52))): bowed.append(Part(nm, free[i % len(free)] if free else 0, program)); bowed[-1].line(part, 82)
 for i, g in enumerate(guitars): g.line('guitar%d' % (i + 1), 84)
 keys.line('rhodes', 84); song.line('glock1', 88, Y.SOUNDS_UP); answers.line('glock2', 72, Y.SOUNDS_UP); pedal.line('pedal', 80); bass.line('bass', 92)
 for b in range(1, END):

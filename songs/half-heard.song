@@ -1,0 +1,716 @@
+title    Half-Heard
+about    A guitar played with a cello bow, strings, and a singer whose words are in no language.
+artist   Claude & John Chia
+bars     166
+tempo    66
+tail     11
+
+# It holds still, then takes four minutes to climb, a little faster all the time, and drops back when the drums stop.
+[time]
+tempo 1 66, 60 66, 84 69, 108 73, 132 73, 133 66
+
+[chords]
+E   = e2 b2 g#3 b3
+C#m = c#2 g#2 e3 g#3
+A   = a2 e3 g#3 c#4
+B   = b2 f#3 b3 d#4
+F#m = f#2 c#3 a3 c#4
+wE   = e2 b2 e3 g#3
+wC#m = c#3 g#3 c#4
+wA   = a2 e3 a3
+wB   = b2 f#3 b3
+# The guitar's tune is played in pairs, and the second time it goes another way.
+[progression tune]
+E E C#m E A E A B
+[progression again]
+E E E C#m A E A B
+[progression song]
+E B C#m A E E B A  A E A E A B C#m A  E E
+[progression lost]
+C#m C#m A A F#m F#m B B
+[progression wall-tune]
+wE wE wC#m wE wA wE wA wB
+[progression wall-again]
+wE wE wE wC#m wA wE wA wB
+[progression wall-song]
+wE wB wC#m wA wE wE wB wA  wA wE wA wE wA wB wC#m wA
+[rhythm held]
+0:16
+[rhythm pushing]
+0:8 8:4 12:4 @ .8
+[rhythm driving]
+0:4 4:2 6:2 8:4 12:2 14:2
+
+# ---------- the guitar and its bow ----------
+
+# A slur is one stroke of the bow, and a leap inside it goes to another string.
+[tune bow]
+(b3*9:.8 e4*7:.8)
+(f#4*5 g#4*11)
+(e4*8 d#4*8) @.9
+b3*16 @.8
+(c#4*8 e4*8) @.95
+(g#4*5 b4*11)
+(a4*5 g#4*5 e4*6)
+f#4*16 @.8
+[tune bow-again]
+(b3*9 e4*7) @.85
+(f#4*5 g#4*11)
+(b4*8 g#4*8)
+(c#5*6 b4*10)
+(a4*5 g#4*5 e4*6) @.95
+(g#4*8 e4*8) @.9
+(c#4*8 e4*8) @.9
+f#4*16 @.8
+
+[tune strings-low]
+e2+b2*16 @.5
+e2+b2*16 @.55
+e2+b2*16 @.6
+[tune under-bow]                # both times through the tune
+e2+b2*16 @.6
+e2+b2*16 @.6
+c#3+g#3*16 @.5
+e2+b2*16 @.6
+a2+e3*16 @.6
+e2+b2*16 @.6
+a2+e3*16 @.6
+b2+f#3*16 @.55
+e2+b2*16 @.6
+e2+b2*16 @.6
+e2+b2*16 @.6
+c#3+g#3*16 @.5
+a2+e3*16 @.6
+e2+b2*16 @.6
+a2+e3*16 @.6
+b2+f#3*16 @.55
+[tune under-voice]
+e2+b2*16 @.5
+b2+f#3*16 @.45
+c#3+g#3*16 @.45
+a2+e3*16 @.5
+e2+b2*16 @.5
+e2+b2*16 @.5
+b2+f#3*16 @.45
+a2+e3*16 @.5
+a2+e3*16 @.5
+e2+b2*16 @.5
+a2+e3*16 @.55
+e2+b2*16 @.55
+a2+e3*16 @.55
+b2+f#3*16 @.5
+c#3+g#3*16 @.5
+a2+e3*16 @.5
+e2+b2*16 @.55
+e2+b2*16 @.5
+
+# What the guitar says when the voice is resting.
+[tune roots]
+e2*16
+b2*16
+c#3*16
+a2*16
+e2*16
+g#2*16
+b2*16
+a2*16
+a2*16
+e2*16
+a2*16
+e2*16
+a2*16
+b2*16
+c#3*16
+a2*16
+e2*16
+e2*16
+
+[tune roots-tune]
+e2*16
+e2*16
+c#2*16
+e2*16
+a2*16
+e2*16
+a2*16
+b2*16
+
+[tune roots-again]
+e2*16
+e2*16
+g#2*16
+c#2*16
+a2*16
+e2*16
+a2*16
+b2*16
+
+[tune roots-lost]
+c#2*16
+c#2*16
+a2*16
+a2*16
+f#2*16
+f#2*16
+b2*16
+b2*16
+
+[tune answers]
+r*16
+r*16
+r*16
+(e4*8 c#4*8) @.6
+r*16
+r*16
+r*16
+(e4*6 c#4*10) @.65
+r*16
+r*8 (g#4*8) @.6
+r*16
+r*16
+r*16
+r*8 (f#4*8) @.55
+r*16
+r*16
+(b3*6 e4*10) @.6
+g#4*16 @.55
+
+[tune low-lost]
+c#3+g#3*16 @.6
+c#3+g#3*16 @.5
+a2+e3*16 @.6
+a2+e3*16 @.5
+f#2+c#3*16 @.6
+f#2+c#3*16 @.5
+b2+f#3*16 @.6
+b2+f#3*16 @.65
+[tune low-end]
+e2+b2*16 @.5
+e2+b2*16 @.5
+a2+e3*16 @.45
+a2+e3*16 @.4
+e2+b2*16 @.45
+e2+b2*16 @.4
+e2+b2*16 @.35
+e2+b2*16 @.3
+
+# ---------- the voice ----------
+
+[tune song]
+b4*6:.8 e5*10
+d#5*12 b4*4:.85
+g#4*12:.8 r*4
+r*16
+b4*6:.8 e5*10
+g#5*10:1.1 f#5*6
+e5*4 d#5*12:.9
+---- r*12
+c#5*6:.8 d#5*6:.9 b4*4
+------------ r*4
+e5*8:.95 f#5*8:1.05
+(g#5*12:1.15 f#5*4:1.05)
+(e5*6 c#5*10:.9)
+b4*12:.85 r*4
+g#4*6:.75 b4*10:.85
+e5*16:.9
+-------- r*8
+silent
+[words song]
+la u  ne vo  li>u
+he lo  na>i ya  me lu
+o ni va>u
+e ya  lo
+ha>o
+ni
+u la
+ne
+
+# Between the verses: pieces of the song, as if she had forgotten how it goes.
+[tune lost]
+g#4*6:.8 b4*10
+(a4*4 g#4*8) r*4 @.8
+r*16
+e5*4 d#5*4 c#5*8:.85
+a4*6:.8 c#5*10
+r*16
+f#4*8:.8 b4*8
+d#5*12 r*4 @.9
+[words lost]
+la nu  ha  ye lu ho  u ne  va li  o
+
+# Over the climb: a few long calls.
+[tune calls]
+r*8 b4*8
+e5*16
+---- r*12
+r*4 g#5*12 @.95
+(e5*8 c#5*8) @.95
+b4*12 r*4
+r*4 c#5*4 e5*8
+f#5*8 d#5*8
+[words calls]
+ha lo na>i ya lu ne lo va u
+
+[tune last]
+r*16
+r*8 b4*8:.75
+e5*12:.8 r*4
+r*16
+r*16
+g#4*6:.7 b4*10:.75
+-------- r*8
+silent
+[words last]
+la u  ne vo>u
+
+# The choir: eight people, a note of the chord each.
+[tune choir-tune]
+e3+b3+g#4*16
+e3+b3+g#4*16
+c#3+g#3+e4*16
+e3+b3+g#4*16
+c#3+a3+e4*16
+e3+b3+g#4*16
+c#3+a3+e4*16
+d#3+b3+f#4*16
+[tune choir-again]
+e3+b3+g#4*16
+e3+b3+g#4*16
+e3+b3+g#4*16
+e3+g#3+c#4*16
+c#3+a3+e4*16
+e3+b3+g#4*16
+c#3+a3+e4*16
+d#3+b3+f#4*16
+[tune choir-song]
+e3+b3+g#4*16
+d#3+b3+f#4*16
+c#3+g#3+e4*16
+c#3+g#3+e4*16
+e3+b3+g#4*16
+e3+b3+g#4*16
+d#3+b3+f#4*16
+c#3+g#3+e4*16
+c#3+g#3+e4*16
+e3+b3+g#4*16
+c#3+g#3+e4*16
+e3+b3+g#4*16
+c#3+g#3+e4*16
+d#3+b3+f#4*16
+c#3+g#3+e4*16
+c#3+g#3+e4*16
+e3+b3+g#4*16
+e3+b3+g#4*16
+[words choir-song]
+u u u u u u u u u u u u u u u u u u
+
+# ---------- the string orchestra ----------
+
+# The first violins play the singer's tune. These are the others, under it.
+[tune second]
+g#4*16
+f#4*16
+e4*16
+(a4*8 c#5*8)
+g#4*16
+b4*16
+b4*16
+(a4*8 c#5*4 b4*4)
+a4*16
+g#4*16
+c#5*16
+b4*16
+a4*16
+f#4*16
+e4*16
+a4*16
+g#4*16
+b4*16
+
+[tune third]
+e4*16
+d#4*16
+c#4*16
+(e4*8 a4*8)
+e4*16
+e4*16
+(f#4*8 d#4*8)
+c#4*16
+e4*16
+(e4*8 b3*8)
+e4*16
+e4*16
+c#4*16
+(d#4*8 b3*8)
+g#3*16
+(c#4*8 e4*8)
+e4*16
+e4*16
+
+[tune bottom]
+e2*16
+b2*16
+c#3*16
+a2*16
+e3*16
+g#2*16
+b2*16
+a2*16
+a2*16
+e2*16
+a2*16
+g#2*16
+a2*16
+b2*16
+c#3*16
+a2*16
+e2*16
+e2*16
+
+# Over the climb.
+[tune rising]
+b5*16
+g#5*16
+(e5*8 g#5*8)
+e5*16
+c#6*16
+b5*16
+(a5*8 c#6*8)
+(d#6*8 f#6*8)
+[tune inner]
+g#4*16
+b4*16
+g#4*16
+(g#4*8 e4*8)
+a4*16
+g#4*16
+(e4*8 a4*8)
+(f#4*8 b4*8)
+[tune inner-low]
+e4*16
+e4*16
+e4*16
+e4*16
+c#4*16
+b3*16
+c#4*16
+d#4*16
+[tune lost-high]
+g#4*16
+(e4*8 g#4*8)
+a4*16
+(c#5*8 a4*8)
+a4*16
+(c#5*8 a4*8)
+b4*16
+(b4*8 d#5*8)
+[tune lost-low]
+c#4*16
+c#4*16
+e4*16
+e4*16
+c#4*16
+c#4*16
+d#4*16
+f#4*16
+[tune far-off]
+r*16
+g#5*16
+----------------
+r*16
+e5*16
+----------------
+r*16
+f#5*16
+
+# ---------- around them ----------
+
+[tune drops]
+r- e4- g#4- b4- r- g#4- e4- r-
+r- f#4- b4- r- r- d#4- f#4- r-
+r- c#4- e4- g#4- r- e4- c#4- r-
+r- g#4- c#5- r- r- e4- g#4- r-
+r- e4- g#4- b4- r- g#4- e4- r-
+r- g#4- b4- r- r- e4- g#4- r-
+r- d#4- f#4- b4- r- f#4- d#4- r-
+r- g#4- c#5- r- r- e4- g#4- r-
+r- e4- g#4- c#5- r- g#4- e4- r-
+r- g#4- b4- r- r- e4- g#4- r-
+r- e4- g#4- c#5- r- g#4- e4- r-
+r- g#4- b4- r- r- e4- g#4- r-
+r- e4- g#4- c#5- r- g#4- e4- r-
+r- f#4- b4- r- r- d#4- f#4- r-
+r- c#4- e4- g#4- r- e4- c#4- r-
+r- g#4- c#5- r- r- e4- g#4- r-
+r- e4- g#4- b4- r- g#4- e4- r-
+r*16
+[tune drops-strings]              # the same without the G sharps that would rub against the violins
+r- e4- g#4- b4- r- g#4- e4- r-
+r- f#4- b4- r- r- d#4- f#4- r-
+r- c#4- e4- g#4- r- e4- c#4- r-
+r- b4- c#5- r- r- e4- b4- r-
+r- e4- g#4- b4- r- g#4- e4- r-
+r- g#4- b4- r- r- e4- g#4- r-
+r- d#4- f#4- b4- r- f#4- d#4- r-
+r- b4- c#5- r- r- e4- b4- r-
+r- e4- b4- c#5- r- b4- e4- r-
+r- g#4- b4- r- r- e4- g#4- r-
+r- e4- b4- c#5- r- b4- e4- r-
+r- g#4- b4- r- r- e4- g#4- r-
+r- e4- b4- c#5- r- b4- e4- r-
+r- f#4- b4- r- r- d#4- f#4- r-
+r- c#4- e4- g#4- r- e4- c#4- r-
+r- b4- c#5- r- r- e4- b4- r-
+r- e4- g#4- b4- r- g#4- e4- r-
+r*16
+[tune piano-low]
+e2+b2*16
+b1+f#2*16
+c#2+g#2*16
+a1+e2*16
+e2+b2*16
+g#2+b2*16
+b1+f#2*16
+a1+e2*16
+a1+e2*16
+e2+b2*16
+a1+e2*16
+e2+b2*16
+a1+e2*16
+b1+f#2*16
+c#2+g#2*16
+a1+e2*16
+e2+b2*16
+e1+e2*16
+
+[tune bells]
+r*16
+r*16
+r*8 g#4*4 e5*4
+r*4 c#5*4 b4*4 e5*4
+r*16
+r*16
+r*16
+r*4 e5*4 c#5*4 b4*4
+r*16
+r*8 b4*4 g#4*4
+r*16
+r*16
+r*16
+r*8 f#4*4 b4*4
+r*16
+r*8 c#5*4 e5*4
+r*8 b4*4 e5*4
+g#5*16
+
+[tune bells-song]
+b4*6 e5*10
+d#5*12 b4*4
+g#4*8 c#5*4 e5*4
+r*4 c#5*4 b4*4 e5*4
+b4*6 e5*10
+g#5*10 f#5*6
+e5*4 d#5*12
+r*4 e5*4 c#5*4 b4*4
+c#5*6 d#5*6 b4*4
+r*8 b4*4 g#4*4
+e5*8 f#5*8
+g#5*12 f#5*4
+e5*6 c#5*10
+b4*8 f#5*4 b4*4
+g#4*6 b4*10
+e5*16
+[tune bells-end]
+r*8 b4*4 e5*4
+g#5*16
+r*16
+r*8 e5*4 c#5*4
+r*8 b4*4 g#4*4
+e5*16
+r*16
+g#5*16
+[tune pulse]
+e1- e1- e1- e1- e1- e1- e1- e1-
+e1- e1- e1- e1- e1- e1- b1- e1-
+c#2- c#2- c#2- c#2- c#2- c#2- c#2- c#2-
+e1- e1- e1- e1- e1- e1- g#1- g#1-
+a1- a1- a1- a1- a1- a1- a1- a1-
+e1- e1- e1- e1- e1- e1- g#1- g#1-
+a1- a1- a1- a1- a1- a1- a1- a1-
+b1- b1- b1- b1- b1- b1- f#1- b1-
+[tune pulse-again]
+e1- e1- e1- e1- e1- e1- e1- e1-
+e1- e1- e1- e1- e1- e1- b1- e1-
+g#1- g#1- g#1- g#1- g#1- g#1- g#1- g#1-
+c#2- c#2- c#2- c#2- c#2- c#2- b1- b1-
+a1- a1- a1- a1- a1- a1- a1- a1-
+e1- e1- e1- e1- e1- e1- g#1- g#1-
+a1- a1- a1- a1- a1- a1- a1- a1-
+b1- b1- b1- b1- b1- b1- f#1- b1-
+[tune pulse-song]
+e1- e1- e1- e1- e1- e1- e1- e1-
+b1- b1- b1- b1- b1- b1- b1- b1-
+c#2- c#2- c#2- c#2- c#2- c#2- c#2- c#2-
+a1- a1- a1- a1- a1- a1- a1- a1-
+e1- e1- e1- e1- e1- e1- e1- e1-
+g#1- g#1- g#1- g#1- g#1- g#1- g#1- g#1-
+b1- b1- b1- b1- b1- b1- b1- b1-
+a1- a1- a1- a1- a1- a1- a1- a1-
+a1- a1- a1- a1- a1- a1- a1- a1-
+e1- e1- e1- e1- e1- e1- e1- e1-
+a1- a1- a1- a1- a1- a1- a1- a1-
+g#1- g#1- g#1- g#1- g#1- g#1- g#1- g#1-
+a1- a1- a1- a1- a1- a1- a1- a1-
+b1- b1- b1- b1- b1- b1- b1- b1-
+c#2- c#2- c#2- c#2- c#2- c#2- c#2- c#2-
+a1- a1- a1- a1- a1- a1- a1- a1-
+[tune ground]
+e1*16
+e1*16
+c#2*16
+e1*16
+a1*16
+e1*16
+a1*16
+b1*16
+
+# ---------- the drums ----------
+
+[drums heart]
+kick     = 0 3:.6 @.35
+[drums walking]
+kick     = 0 3:.6 8:.5 @.45
+tom-low  = 6:.6 14:.8 / 6:.6 12:.6 14:.8 @.4
+[drums half]
+kick     = 0 7:.5 10:.7 / 0 6:.5 10:.8 @.6
+snare    = 8 @.5
+ride     = 0 4:.7 8 12:.7 @.7
+[drums half-more]
+kick     = 0 7:.5 10:.7 / 0 6:.5 10:.8 14:.5 @.7
+snare    = 8 / 8 15:.4 @.65
+ride     = 0 4:.7 6:.4 8 12:.7 14:.4 @.85
+tom-low  = - / - / - / 13:.7 14 @.6
+[drums toms]
+kick     = 0 6:.6 8 14:.6 / 0 3:.6 6 8 @.8
+tom-low  = 2:.6 3 6 10:.6 11 14 / 2:.6 3 6 10 11 @.7
+tom-mid  = 7:.7 9:.5 15:.7 / 5:.5 7:.7 13 14:.7 @.7
+snare    = 4:.6 12 @.7
+[drums climb]
+kick     = 0 4 8 12 @.8
+snare    = 0 2:.6 4 6:.6 8 10:.6 12 14:.6 / 0 2:.6 4 6:.6 8 10:.6 12 14:.6 / 0:.6 1:.45 2:.55 3:.45 4:.65 5:.5 6:.6 7:.5 8:.7 9:.5 10:.6 11:.5 12:.7 13:.55 14:.65 15:.55 / 0:.75 1:.55 2:.65 3:.6 4:.75 5:.6 6:.7 7:.6 8:.85 9:.65 10:.8 11:.7 12:.9 13:.75 14:1 15:.9 @.75
+tom-low  = - / - / - / 8 10 12 13 14 15 @.8
+[drums full]
+kick     = 0 6:.7 8 14:.7 / 0 3:.6 6:.8 8 @.95
+snare    = 4 12 / 4 12 15:.5 / 4 12 / 4 7:.4 12 14:.6 @.9
+ride     = 0 2:.6 4 6:.6 8 10:.6 12 14:.6 @.85
+crash    = 0 / - / 0:.6 / - @.85
+tom-high = - / - / - / - / - / - / - / 8 8.5:.7 9:.8
+tom-mid  = - / - / - / - / - / - / - / 10 10.5:.7 11:.8
+tom-low  = - / - / - / 13:.8 14 15 / - / - / - / 13 14 15 @.9
+# The last hit. After it the drums don't come back.
+[drums stop]
+kick     = 0
+tom-low  = 0
+crash    = 0:.7
+crash    = 0:.7
+
+# ---------- who plays when ----------
+
+[layout]
+harmony           3-10 tune, 11-18 again, 19-36 song, 37-52 song, 53-60 lost, 61-68 tune, 69-76 again, 77-84 tune, 85-92 again, 93-100 tune, 101-108 again, 109-116 tune, 117-132 song, 133-150 song, 151-158 tune
+bowed-guitar-low  1-3 strings-low, 4-18 under-bow from 2, 19-36 under-voice, 53-60 low-lost, 61-76 under-bow, 77-84 under-bow, 85-92 under-bow from 9, 93-108 under-bow, 109-116 under-bow, 151-158 under-bow, 159-166 low-end
+bowed-guitar      3-10 bow, 11-18 bow-again, 19-36 answers, 61-68 bow, 69-76 bow-again, 77-84 bow, 85-92 bow-again up 12, 93-100 bow up 12, 101-108 bow-again up 12, 109-116 bow up 12, 117-132 answers up 12, 133-150 answers, 151-158 bow
+organ             11-18 again, 19-36 song, 37-52 song, 53-60 lost, 133-150 song, 151-158 tune
+pedal             19-36 roots, 37-52 roots, 53-60 roots-lost, 109-116 roots-tune, 117-132 roots, 133-150 roots
+voice             19-36 song, 53-60 lost, 69-76 calls, 85-92 calls, 101-108 calls, 117-132 song, 133-150 song, 159-166 last
+choir             77-84 choir-tune, 85-92 choir-again, 93-100 choir-tune, 101-108 choir-again, 109-116 choir-tune, 117-132 choir-song, 133-150 choir-song
+piano             19-36 drops, 37-52 drops-strings, 133-150 drops-strings
+piano-left        19-36 piano-low, 37-52 piano-low, 133-150 piano-low
+glock1            19-36 bells, 117-132 bells-song, 133-150 bells, 159-166 bells-end
+violin1           37-52 song, 53-60 lost-high, 77-84 rising, 85-92 rising, 93-100 rising, 101-108 rising, 109-116 bow up 24, 117-132 song up 12, 133-150 second up 12
+violin2           37-52 second, 69-76 inner, 77-84 inner, 85-108 inner, 109-116 bow up 12, 117-132 song, 133-150 second
+viola             37-52 third, 53-60 lost-low, 61-108 inner-low, 109-116 inner, 117-132 second, 133-150 third
+cello             37-52 bottom, 53-60 roots-lost, 61-68 roots-tune, 69-76 roots-again, 77-84 roots-tune, 85-92 roots-again, 93-100 roots-tune, 101-108 roots-again, 109-116 roots-tune, 117-132 bottom, 133-150 bottom
+bass              61-68 ground, 69-76 pulse-again, 77-84 pulse, 85-92 pulse-again, 93-100 pulse, 101-108 pulse-again, 109-116 pulse, 117-132 pulse-song
+guitar-wall       85-92 wall-again/held, 93-100 wall-tune/pushing, 101-108 wall-again/driving, 109-116 wall-tune/driving, 117-132 wall-song/driving
+feedback          53-60 far-off
+air               1-166 on
+drums             61-68 heart, 69-76 walking, 77-84 half, 85-92 half-more, 93-104 toms, 105-108 climb, 109-132 full, 133 stop
+crash             85 93 101 @.6
+swell             77 109 @.7
+
+[sections]
+1-18     the bow alone
+19-36    a voice
+37-52    the strings take it up
+53-60    lost
+61-84    heartbeat
+85-108   the climb
+109-132  everybody *
+133-150  the voice is left
+151-166  the bow again
+
+# ---------- the sound ----------
+
+[parts]
+bowed-guitar players 2
+violin1      players 4
+violin2      players 4
+viola        players 3
+cello        players 2
+guitar-wall  sound overdrive
+air          sound hum
+bass         sound picked
+kick         sound live
+snare        sound live
+crash        sound bloom
+crash        ring 1.7
+ride         sound jazz
+drums        timing 5
+
+# dB into the amp: 0 is clean, 15 breaks up, 30 roars
+[amp]
+bowed-guitar 1 18, 10 24, 18 24, 19 12, 60 12, 61 18, 84 24, 109 28, 132 28, 133 8, 150 8, 151 16
+guitar-wall  85 6, 100 10, 109 16, 132 17
+
+[sustain]
+19-52   16
+133-150 16
+
+[levels loudness]
+bowed-guitar -15   voice -17   choir -20    guitar-wall -14
+violin1 -17        violin2 -18 viola -20    cello -18
+organ -27          pedal -26   piano -27    glock1 -29
+bass -17           feedback -31             air -48
+kick -17           snare -17   toms -19     ride -29        cymbal -20
+
+[moves]
+bowed-guitar 1 -16, 3 -11, 10 -9, 17.5 -8, 19 -14, 52 -13, 61 -11, 76 -9, 84 -8, 108 -4, 109 -2, 116.9 -2, 118 -3, 132 -3, 133 -14, 150 -13, 151 -9, 158 -10, 166 -16
+voice        19 -2, 36 -2, 53 -5, 60 -4, 69 -4, 92 -1, 108 2, 116.9 2, 117 5, 132 5, 133 -1, 145 -3, 150 -4, 159 -5
+choir        77 -8, 92 -5, 108 -1, 109 1, 117 3, 132 3, 133 -12, 150 -14
+violin1      37 -8, 52 -6, 53 -13, 60 -12, 77 -10, 92 -7, 108 -3, 109 -2, 116.9 -2, 117 1, 132 1, 133 -15, 150 -18
+violin2      37 -9, 52 -7, 69 -11, 84 -8, 108 -3, 109 -1, 117 1, 132 1, 133 -11, 150 -14
+viola        37 -8, 52 -6, 53 -11, 61 -11, 84 -7, 108 -3, 109 0, 132 0, 133 -10, 150 -13
+cello        37 -8, 52 -6, 53 -10, 61 -9, 84 -6, 108 -2, 109 -1, 117 1, 132 1, 133 -9, 150 -13
+organ        11 -9, 18 -1, 36 -2, 53 -3, 60 -2, 133 -4, 150 -5, 158 -14
+pedal        19 -5, 60 -4, 109 0, 132 0, 133 -5, 150 -6
+piano        19 -3, 36 -3, 37 -5, 52 -5, 133 -3, 150 -4
+glock1       19 -4, 36 -4, 117 7, 132 7, 133 -3, 166 -6
+bass         61 -11, 76 -8, 84 -6, 108 -2, 109 0
+guitar-wall  85 -13, 100 -7, 108 -4, 109 -2, 116.9 -2, 117 1, 132 1
+drums        61 -5, 84 -3, 108 -2, 109 -1.5, 116.9 -1.5, 117 0
+air          1 0, 18 -2, 60 -4, 109 -4, 133 -2, 151 2
+
+[echo]
+bowed-guitar -12   glock1 -12
+
+# The voice stays much drier than the rest: with more of this its long notes beat against their own echo, like a phaser.
+[reverb]
+seconds 9
+bowed-guitar -4   voice -13   choir -6   piano -8   glock1 -6   organ -10   feedback -3
+violin1 -8   violin2 -8   viola -9   cello -11   guitar-wall -16   snare -15   toms -15   cymbal -17
+
+[picture]
+11   THE BOW  Bars 11-18: a guitar played with a cello bow, over its own open strings
+19   THE VOICE  Bars 19-26: a singer in no language
+117  EVERYBODY  Bars 117-124: the singer's tune, with everything behind it

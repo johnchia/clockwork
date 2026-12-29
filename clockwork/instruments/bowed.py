@@ -81,20 +81,24 @@ def hush_all(strokes_):
         for j in range(i + 1, len(strokes_)):
             if strokes_[j][0] - at > len(s['fade']) / FS: break
             if where[j] == where[i]: hush(s, strokes_[j][0] - at); break
+def _near(y, k):
+    """the sum of the k samples around each one, as np.convolve(y, np.ones(k), 'same') gives it, but quick for long notes"""
+    if len(y) < k: return np.convolve(y, np.ones(k), 'same')
+    c = np.r_[0.0, np.cumsum(y)]; last = np.arange(len(y)) + (k - 1) // 2 + 1; return c[np.minimum(last, len(y))] - c[np.maximum(last - k, 0)]
 def catches(x, s):
     """how long the string takes to catch, in ms: until every cycle is much like the one before, as far as the first note of the stroke goes"""
-    n = min(len(x), int(min(0.8 * s['play'], 0.6) * SR)); P = SR / s['hz'][:n * UP:UP]; at = np.arange(n) - P; back = np.interp(at, np.arange(n), x[:n]); k = max(3, int(3 * P[0])); near = lambda y: np.convolve(y, np.ones(k), 'same')
+    n = min(len(x), int(min(0.8 * s['play'], 0.6) * SR)); P = SR / s['hz'][:n * UP:UP]; at = np.arange(n) - P; back = np.interp(at, np.arange(n), x[:n]); k = max(3, int(3 * P[0])); near = lambda y: _near(y, k)
     alike = near(x[:n] * back) / np.sqrt(near(x[:n] ** 2) * near(back * back) + 1e-12); bad = np.where(alike[:max(1, n - k)] < 0.93)[0]; return 1000 * (bad[-1] if len(bad) else 0) / SR
 def whistles(x, s):
     """how long, in ms, the string sounds an octave or a twelfth too high, which happens now and then when the bow is quick for its weight: its cycle then repeats within itself"""
-    n = min(len(x), int(s['play'] * SR)); P = SR / s['hz'][:n * UP:UP]; near = lambda y: np.convolve(y, np.ones(k), 'same'); k = max(3, int(3 * P[0])); long = 0.0
+    n = min(len(x), int(s['play'] * SR)); P = SR / s['hz'][:n * UP:UP]; k = max(3, int(3 * P[0])); near = lambda y: _near(y, k); long = 0.0
     for part in (2, 3): back = np.interp(np.arange(n) - P / part, np.arange(n), x[:n]); long = max(long, 1000 / SR * (near(x[:n] * back) / np.sqrt(near(x[:n] ** 2) * near(back * back) + 1e-12) > 0.9)[k:max(k, n - k)].sum())
     return long
 TAKES = ((1.25, 1), (0.8, 2), (1.0, 3), (1.5, 4), (0.65, 5), (1.15, 6), (0.9, 7), (1.35, 8), (0.75, 9))          # how firmly to start instead, and which other grains of rosin
-def strokes(todo, some=32):
+def strokes(todo, some=32, tries=9):
     """plays many strokes from stroke(). One that is slow to catch is scratchy, and one can slip into the octave, so it is played again with a slightly different start, as a player would when practising, and the best is kept. -> what each does to the bridge, at SR"""
-    wait = lambda x, s: catches(x, s) + (1000 if whistles(x, s) > min(90, 600 * s['play']) else 0); out = play(todo, some); late = [wait(x, s) for x, s in zip(out, todo)]; fair = [30 + 3000 / s['hz'][0] for s in todo]          # ms: low strings may take longer
-    for firm, other in TAKES:
+    wait = lambda x, s: catches(x, s) + (1000 if whistles(x, s) > s.get('slips', min(90, 600 * s['play'])) else 0); out = play(todo, some); late = [wait(x, s) for x, s in zip(out, todo)]; fair = [s.get('patience', 30 + 3000 / s['hz'][0]) for s in todo]          # ms: low strings may take longer
+    for firm, other in TAKES[:tries]:
         ids = [i for i in range(len(todo)) if late[i] > fair[i]]
         if not ids: break
         again = []

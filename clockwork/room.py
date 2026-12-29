@@ -52,7 +52,9 @@ PLACES = dict(
     viola=   ((6.2, 7.0, 1.2),        -12.0,  -8.0),
     cello=   ((4.1, 6.4, 0.7),        -14.0, -11.0),
     continuo=((4.5, 9.0, 1.8),        -11.0,  -9.0),
-    bass=    ((4.5, 6.0, 0.6),        -30.0, -40.0))      # next to nothing: low notes stay clean
+    voice=   ((4.5, 4.4, 1.6),        -15.0, -11.0),
+    choir=   ((4.5, 9.0, 1.8),        -11.0,  -8.0),
+    bass=    ((4.5, 6.0, 0.6),        -30.0, -40.0)) | {'bowed-guitar': ((3.6, 6.0, 0.8), -14.0, -11.0)}      # next to nothing: low notes stay clean
 def early(place, bounces=3):
     """-> stereo impulse response of the reflections only, timed from the direct sound's arrival, at unit energy"""
     n = int(0.09 * SR); by_order = np.zeros((bounces + 1, n, 2)); ears = np.array(EARS); direct = np.linalg.norm(np.array(place) - ears)

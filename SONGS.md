@@ -115,6 +115,31 @@ For swing at a fast tempo, let a sixteenth in the file be an eighth note of the 
 
 The three movements in `songs/rv522.song`, `rv522-2.song` and `rv522-3.song` have all of this but the hard pulls.
 
+### A bowed guitar
+
+`bowed-guitar` and `bowed-guitar-low` are an electric guitar played with a cello bow: usually a tune and the open strings under it. They are played by the same people through the same amp, so they share one level and one fader, under the name `bowed-guitar`. Slurs work as on the violin, and a leap inside one goes to another string while the old one rings on. The notes of a chord such as `e2+b2*16` sound together. The bow creeps in, so notes shorter than a second hardly speak. `[amp]` sets how hard the amp is driven (12 is nearly clean, 24 is thick), and `[parts]` `bowed-guitar players 2` adds a second, steadier player with a cleaner amp.
+
+## Voices
+
+`voice` is a singer, and `choir` eight of them. They sing a tune, and `[words NAME]` gives the tune of the same name its syllables:
+
+```
+[tune song]
+b4*6 e5*10
+(d#5*8 b4*8)
+
+[words song]
+la u  ne
+```
+
+- **A syllable** is any of the soft consonants `m n l v w y h`, then a vowel, `a e i o u` as in Italian. `li>u` begins on one vowel and turns into another. There are no hard consonants, so think of a language of your own, not of English.
+- Every note takes the next syllable, except that **a slurred note** carries the last vowel on. Line breaks and spaces in `[words]` don't matter; the number has to fit. Without `[words]` everything is sung on "a".
+- Notes that touch are joined in one breath. Leave a rest of a quarter note or so for a breath, about every ten seconds.
+- **The choir** can sing chords, `e3+b3+g#4*16`, which are shared out among its singers. `[parts]` `choir players 4` changes how many there are; `voice players 2` is the singer doubled.
+- Keep the `[reverb]` of a solo voice low (-13 or so). When it comes close to the level of the voice, long notes beat against their own echo, like a phaser.
+
+`songs/half-heard.song` has a singer, a choir and a bowed guitar.
+
 ## Drums
 
 - **`[drums name]`**: one level of the kit, a line per voice: `kick = 0 4 8 12 @.9`. Steps run from 0 to 15, and 2.5 is halfway to step 3. `7:.6` is a softer hit, `/` starts the next bar, `-` is an empty bar, and `@` scales the whole line. The voices are `kick snare clap hat open crash swell knock`, the hand drums `drum-low drum-high drum-slap`, `shaker`, and for a big kit `tom-high tom-mid tom-low ride`. `foot` is the hi-hat closed with the pedal, and `rim` the stick knocked on the snare's hoop (it shares the level of `snare`).
@@ -152,6 +177,8 @@ The tune runs until the bars run out, and a note still sounding there is cut off
 | `rhodes`, `kalimba`, `flute`, `bass`, `pedal` | A tune |
 | `piano`, `piano-left` | The two hands of one grand piano: tunes that can have chords in them; see [Piano](#piano) |
 | `violin1` to `violin4`, `viola`, `cello` | A tune with a bow, by one player or several; see [Strings](#strings) |
+| `bowed-guitar`, `bowed-guitar-low` | Tunes that can have chords, played with a bow on an electric guitar; see [A bowed guitar](#a-bowed-guitar) |
+| `voice`, `choir` | A tune with `[words]`; see [Voices](#voices) |
 | `continuo` | Chords on a small organ, written as a tune |
 | `guitar1`, `guitar2`, `guitar3` | A tune on electric guitar: left, right, and one played twice for both sides |
 | `feedback` | A tune of long notes that swell out of nothing |
@@ -240,6 +267,8 @@ The notes each part has played in finished tracks, as written in the file. They 
 | `bass` | `e1` to `c3` | | `strings` | `a2` to `c#6` |
 | `pedal` | `c#2` to `c#3` | | `feedback` | `b4` to `f#5` |
 | `organ`, `pad`, `rhodes-chords` | `d#3` to `g4` | | `stabs` | `g3` to `f#5` |
+| `voice` | `g3` to `b5` | | `choir` | `a2` to `g5` |
+| `bowed-guitar` | `b3` to `b4` | | `bowed-guitar-low` | `e2` to `f#3` |
 | `violin1` to `violin4` | `a3` to `d6` | | `viola` | `e3` to `c5` |
 | `cello` | `e2` to `f4` | | `continuo` | `b3` to `e5` |
 | `piano` | `a3` to `g#6` | | `piano-left` | `d1` to `d4` |
@@ -254,6 +283,8 @@ A bass note below about `d2` is hard to hear on small speakers.
 | `rhodes` | Electric stage piano, warm, with a slow sway from side to side |
 | `piano`, `piano-left` | A grand piano, seen from the player's side: low notes to the left. Brighter the harder it is struck |
 | `violin1` to `violin4`, `viola`, `cello` | Bowed strings, one player each: the bow really grips and slips, so soft and hard differ in kind. For a soft bed of strings use `strings` |
+| `bowed-guitar` | A cello bow on steel strings through a guitar amp: rough, slow to speak, close to feedback |
+| `voice`, `choir` | Soft, breathy singing. The vowels were set from measurements of real singers, but it is nobody's voice |
 | `continuo` | A small pipe organ, brighter than `organ` |
 | `kalimba` | Plucked metal tongues; short and woody |
 | `flute` | Breathy, with vibrato on long notes |

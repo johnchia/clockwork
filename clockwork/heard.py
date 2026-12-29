@@ -2,6 +2,7 @@
 # band along the ear's own scale. 100 would be a part playing alone. The limits come from one listener's verdicts on eight versions of parts in the
 # crescendo of Load-Bearing: bells at 0.7 and 2.8 and strings at 4.1 were not heard, an arpeggio at 5.5 was not but bells at 5.5 were 'perfect',
 # bells at 7.2 'could be quieter', strings and arpeggio at 7.7 and 7.9 were heard. So between LOST and FAINT it depends on the part; trust an ear over this.
+# Half-Heard: a voice at 8.3 over the full band 'works for me'; one crash left to ring alone, at 13.0, 'could be a bit quieter'.
 import json, multiprocessing, wave
 import numpy as np
 from .song import BUILD, MELODIC, SONG

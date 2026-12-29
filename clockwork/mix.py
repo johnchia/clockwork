@@ -3,16 +3,16 @@
 import json, wave
 import numpy as np
 from . import room
-from .song import BOWED, BUILD, SONG
+from .song import BOWED, BUILD, SINGERS, SONG
 from .render import S16, by_bar
 from .dsp import SR, a_weight, at_once, crew, db, hp, loudness, lp, lufs, pk999
-def load(): return {k: v.astype(np.float64) for k, v in np.load(BUILD / 'stems.npz').items()}
+def load(): return {k: v if SONG.by_loudness else v.astype(np.float64) for k, v in np.load(BUILD / 'stems.npz').items()}          # by loudness they stay small until each is wanted: a long song with many parts would not fit in memory
 KIT_DRIVE = SONG.drive     # move this down by as many dB as the kit goes up (and the reverse), to keep the same amount of saturation
 WET = SONG.room             # dB: the whole room up or down; where things stand and how much room each one gets is in room.py
 STEM = {'glock': 'bells', 'glock1': 'lead', 'glock2': 'follow', 'glock-chords': 'chords', 'rhodes': 'keys', 'hat': 'hats', 'open': 'openhat', 'knock': 'far', 'guitar-wall': 'wall', 'rhodes-chords': 'keychords'}      # the song file's names, where they differ from the stems'
 FADERS = {STEM.get(k, k): v for k, v in SONG.levels.items()}     # target peak of each group, dBFS before the trim
 NAME = {v: k for k, v in STEM.items()}
-BELLS = () if SONG.by_loudness else ('lead', 'follow', 'chords'); KIT = ('kick', 'snare', 'clap', 'hats', 'openhat', 'cymbal', 'hands', 'shaker', 'toms', 'ride', 'foot'); HELD = ('bells', 'organ', 'pedal', 'bass', 'keys', 'stabs', 'kalimba', 'flute', 'pad', 'air', 'guitar1', 'guitar2', 'guitar3', 'wall', 'strings', 'feedback', 'hiss', 'piano', *BOWED, 'continuo')
+BELLS = () if SONG.by_loudness else ('lead', 'follow', 'chords'); KIT = ('kick', 'snare', 'clap', 'hats', 'openhat', 'cymbal', 'hands', 'shaker', 'toms', 'ride', 'foot'); HELD = ('bells', 'organ', 'pedal', 'bass', 'keys', 'stabs', 'kalimba', 'flute', 'pad', 'air', 'guitar1', 'guitar2', 'guitar3', 'wall', 'strings', 'feedback', 'hiss', 'piano', *BOWED, 'continuo', 'bowed-guitar', *SINGERS)
 WORN = ('crackle', 'hiss')          # they lie over the finished sound: no room, no wobble, no filter on the mix
 BUILT_IN = ('organ', 'stabs', 'pad', 'strings')          # their [filter] is part of how render.py plays them
 ECHO = {STEM.get(k, k): v for k, v in SONG.echo.items()}; ECHO_BACK = 0.42      # dB of each part sent to the echo, and how much of each repeat comes round again
@@ -57,14 +57,14 @@ def tape(x):
     return x
 def by_ear(groups, g):
     """[levels loudness]: each part is measured as it was played, set to its level, and only then moved by its fader. So a fader move changes nothing but the bars it covers"""
-    def one(k): v = 10 ** ((FADERS[k] - loudness(groups[k])) / 20); return v, on_desk(k, groups[k] * v)
+    def one(k): x = groups[k].astype(np.float64); v = 10 ** ((FADERS[k] - loudness(x)) / 20); return v, on_desk(k, x * v)
     names = list(groups)
     for k, (v, x) in zip(names, at_once(one, names, crew(len(groups[names[0]]), 6))): g[k] = v; groups[k] = x
 def mix(out=BUILD / 'mix.wav', peak_db=-1.5 - SONG.quieter):
     s = load(); g = {}
     groups = {k: x for k, x in s.items() if k not in BELLS}
     if any(k in s for k in BELLS): groups['bells'] = sum(s[k] for k in BELLS if k in s)
-    if SONG.by_loudness: by_ear(groups, g)
+    if SONG.by_loudness: by_ear(groups, g); s = dict.fromkeys(s)          # from here on only their names are needed
     for k, x in groups.items() if not SONG.by_loudness else ():
         ref = pk999(x) if k in HELD else np.abs(x).max(); g[k] = 10 ** (FADERS[k] / 20) / ref if ref > 0 else 0.0; groups[k] = on_desk(k, x * g[k])
     kit = sum(groups[k] for k in KIT if k in groups)
@@ -99,7 +99,9 @@ if __name__ == '__main__':
     print('levels in bars %d-%d: A-weighted (50 ms windows, 95th percentile of sounding windows), peak, rms' % (a, b))
     for k in [k for k in BELLS if k in s] + [k for k in groups if k != 'bells']:
         if np.abs((s if k in BELLS else groups)[k][sl]).max() < 1e-4: continue          # silent here
-        x = (s[k][sl] * g['bells'] if k in BELLS else groups[k][sl]) * trim; v = aw_st(x.mean(1)); print('  %-12s %6.1f %6.1f %6.1f' % ({'kitbus': 'all drums'}.get(k, NAME.get(k, k)), db(np.percentile(v[v > 1e-5], 95)), db(np.abs(x).max()), rms(x)))
+        x = (s[k][sl] * g['bells'] if k in BELLS else groups[k][sl]) * trim; v = aw_st(x.mean(1))
+        if v.max() <= 1e-5: continue          # only the end of a note from before
+        print('  %-12s %6.1f %6.1f %6.1f' % ({'kitbus': 'all drums'}.get(k, NAME.get(k, k)), db(np.percentile(v[v > 1e-5], 95)), db(np.abs(x).max()), rms(x)))
     print('by section: master rms and peak, dBFS')
     for nm, a, b in SONG.sections: x = m[sec(a, b)]; print('  %3d-%-3d %-24s %6.1f %6.1f' % (a, b, nm, rms(x), db(np.abs(x).max())))
     seg = m[sl].mean(1); N = 1 << 21; X = np.abs(np.fft.rfft(seg, N)) ** 2; f = np.fft.rfftfreq(N, 1 / SR)

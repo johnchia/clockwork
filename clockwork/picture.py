@@ -3,14 +3,14 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from . import render as Y
 from .groove import drum_events
-from .song import BUILD, SONG
+from .song import BUILD, LOWER, SONG
 out = BUILD / 'score.png'
 def _font(path, sz):                 # the fonts of the machine this was made on; anywhere else, Pillow's built-in font
     try: return ImageFont.truetype(path, sz)
     except OSError: return ImageFont.load_default(sz)
 F = lambda sz, w='Regular': _font('/usr/share/fonts/opentype/inter/Inter-%s.otf' % w, sz)
 W, M = 1800, 70; BG = '#fbf8f1'; PLUM, TEAL = (138, 82, 128), (58, 138, 134); RED, BLUE, GREY, GREEN, DARK, OCHRE = (200, 85, 61), (42, 111, 151), (176, 168, 150), (94, 140, 106), (70, 62, 52), (196, 142, 40)
-STRINGS = (('violin1', 'violin 1', RED), ('violin2', 'violin 2', TEAL), ('violin3', 'violin 3', PLUM), ('violin4', 'violin 4', PLUM), ('viola', 'viola', OCHRE), ('cello', 'cello', GREEN), ('continuo', 'organ continuo', GREY))
+STRINGS = (('violin1', 'violin 1', RED), ('violin2', 'violin 2', TEAL), ('violin3', 'violin 3', PLUM), ('violin4', 'violin 4', PLUM), ('viola', 'viola', OCHRE), ('cello', 'cello', GREEN), ('continuo', 'organ continuo', GREY), ('voice', 'voice', RED), ('choir', 'choir', RED), ('bowed-guitar', 'bowed guitar', TEAL), ('bowed-guitar-low', 'bowed guitar, low', TEAL))
 PANELS = SONG.pictures or [(SONG.fullest[1], 'Bars %d-%d' % (SONG.fullest[1], min(SONG.bars, SONG.fullest[1] + 7)))]; UP = Y.SOUNDS_UP
 def notes_in(b):
     """-> (step, length, pitch as it sounds, colour) for every note of bar b but the drums"""
@@ -19,7 +19,7 @@ def notes_in(b):
     chord, rhythm, _ = SONG.stabs(b, 'guitar-wall') or SONG.stabs(b) or ((), (), 1.0)
     for pos, du in rhythm:
         for p in chord: yield pos, du, p, GREY
-    for part, col, up in (('pedal', DARK, 0), ('bass', GREEN, 0), ('rhodes', RED, 0), ('glock1', BLUE, UP), ('glock2', BLUE, UP), ('kalimba', OCHRE, 0), ('flute', PLUM, 0), ('guitar2', TEAL, 0), ('guitar1', RED, 0), ('guitar3', PLUM, 0), ('piano-left', TEAL, 0), ('piano', RED, 0), ('continuo', GREY, 0), ('cello', GREEN, 0), ('viola', OCHRE, 0), ('violin4', PLUM, 0), ('violin3', PLUM, 0), ('violin2', TEAL, 0), ('violin1', RED, 0)):
+    for part, col, up in (('pedal', DARK, 0), ('bass', GREEN, 0), ('rhodes', RED, 0), ('glock1', BLUE, UP), ('glock2', BLUE, UP), ('kalimba', OCHRE, 0), ('flute', PLUM, 0), ('guitar2', TEAL, 0), ('guitar1', RED, 0), ('guitar3', PLUM, 0), ('piano-left', TEAL, 0), ('piano', RED, 0), ('continuo', GREY, 0), ('cello', GREEN, 0), ('viola', OCHRE, 0), ('violin4', PLUM, 0), ('violin3', PLUM, 0), ('violin2', TEAL, 0), ('violin1', RED, 0), ('bowed-guitar-low', TEAL, 0), ('bowed-guitar', TEAL, 0), ('choir', GREY, 0), ('voice', RED, 0)):
         pos = 0
         for (p, du), (chord, _) in zip(SONG.line(part, b) or (), SONG.hand(part, b) if SONG.line(part, b) else ()):
             for q in (*chord, p) if p is not None else (): yield pos, du, q + up, col
@@ -53,7 +53,7 @@ LX = M + 230; cw = (W - M - LX) / SONG.bars; at_x = [LX + (a - 1) * cw for _, a,
 high = rows([(x, d.textlength(nm, font=F(15))) for x, (nm, *_) in zip(at_x, SONG.sections)], 4, lambda i: i % 2); low = rows([(x, max(d.textlength('0:00', font=F(17)), d.textlength('bar %d' % a, font=F(15)))) for x, (_, a, _) in zip(at_x, SONG.sections)], 4); more = 22 * max(0, max(high) - 1)
 y1 = y + 150 + more; LX = M + 230; cw = (W - M - LX) / SONG.bars; rh = 40
 d.text((M, y1 - 104 - more), 'PLAYED  When each part sounds (paler = the fader is down). One column is one bar.', font=F(22, 'Medium'), fill='#333')
-def level(part, b): return float(np.clip(1 + Y.fader('piano' if part == 'piano-left' else part, b + 0.5) / 14, 0.25, 1))
+def level(part, b): return float(np.clip(1 + Y.fader(LOWER.get(part, part), b + 0.5) / 14, 0.25, 1))
 hits = np.bincount([int(g // SONG.bar) + 1 for g, _, _ in drum_events() if g // SONG.bar < SONG.bars], minlength=SONG.bars + 1)
 ROWS = [(lab, col, lambda b, part=part, get=get: get(part, b) and level(part, b)) for part, lab, col, get in (
     ('piano', 'piano, right hand', RED, SONG.line), ('piano-left', 'piano, left hand', TEAL, SONG.line), ('rhodes', 'Rhodes', RED, SONG.line), ('glock1', 'glockenspiel 1', BLUE, SONG.line), ('glock2', 'glockenspiel 2', BLUE, SONG.line), ('glock-chords', 'struck chords', BLUE, SONG.chord),

@@ -11,6 +11,7 @@ Music written as text files. Each file in `songs/` is the whole source of one tr
 | songs/rv522.song | Vivaldi's Concerto in A minor for two violins, RV 522: the first movement, for bowed strings and organ, read from the first edition |
 | songs/rv522-2.song | The slow second movement |
 | songs/rv522-3.song | The third movement |
+| songs/half-heard.song | Half-Heard: slow, wide post-rock for a guitar played with a cello bow, strings, and a singer whose words are in no language |
 | songs/clockwork-tag.song | Clockwork Tag: two glockenspiels, organ and a light drum kit, 98 BPM |
 | songs/deep-house.song | Clockwork Tag (deep house): Rhodes, glockenspiel, chord stabs, bass and drums, 120 BPM |
 | songs/load-bearing.song | Load-Bearing: post-rock for guitars, strings and a live kit, 72 BPM |
@@ -24,7 +25,7 @@ To write a new one, see [SONGS.md](SONGS.md). It describes the format and has a 
 
 - Python 3 with numpy and Pillow
 - ffmpeg on the PATH (used to read the loudness and to encode mp4, mp3 and m4a)
-- free memory: the mix holds every part at once, which takes about 8 GB for a five-minute track and 21 GB for Load-Bearing, the longest
+- free memory: the mix holds every part at once, which takes about 8 GB for a five-minute track and over 20 GB for Load-Bearing and Half-Heard, the longest
 
 Only tried on Linux. The score picture uses the Inter font if it is installed and Pillow's built-in font otherwise.
 
@@ -61,3 +62,7 @@ The code was written by Claude, who measured the result but cannot hear it.
 - The engine and its documentation, which is everything outside `songs/`, are under the [MIT License](LICENSE).
 - The tracks in `songs/`, and the audio, pictures and MIDI files made from them, are © 2026 John Chia under [CC BY 4.0](songs/LICENSE): share and remix them, even commercially, but give credit.
 - Songs you write with the engine are yours.
+
+## Thanks
+
+The singing voice was set from measurements of [VocalSet](https://zenodo.org/records/1442513) (Wilkins, Seetharaman, Wahl and Pardo, 2018, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)): how strong the overtones and the breath are on each vowel. None of its audio is here, and the voice is no one singer's.
