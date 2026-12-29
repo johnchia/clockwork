@@ -42,8 +42,16 @@ def written(y0, heading, first):
     return y0 + PH
 y = 170
 for first, heading in PANELS: y = written(y + 80, heading, first)
-y1 = y + 150; LX = M + 230; cw = (W - M - LX) / SONG.bars; rh = 40
-d.text((M, y1 - 104), 'PLAYED  When each part sounds (paler = the fader is down). One column is one bar.', font=F(22, 'Medium'), fill='#333')
+def rows(texts, gap, first=lambda i: 0):
+    """(x, width) of each label -> the row each one goes in, so that none is written over another. first: the row to try first"""
+    full, out = {}, []
+    for i, (x, wide) in enumerate(texts):
+        free = [k for k in (first(i), *range(len(texts) + 2)) if full.get(k, -1e9) <= x]; out.append(free[0]); full[free[0]] = x + wide + gap
+    return out
+LX = M + 230; cw = (W - M - LX) / SONG.bars; at_x = [LX + (a - 1) * cw for _, a, _ in SONG.sections]
+high = rows([(x, d.textlength(nm, font=F(15))) for x, (nm, *_) in zip(at_x, SONG.sections)], 4, lambda i: i % 2); low = rows([(x, max(d.textlength('0:00', font=F(17)), d.textlength('bar %d' % a, font=F(15)))) for x, (_, a, _) in zip(at_x, SONG.sections)], 4); more = 22 * max(0, max(high) - 1)
+y1 = y + 150 + more; LX = M + 230; cw = (W - M - LX) / SONG.bars; rh = 40
+d.text((M, y1 - 104 - more), 'PLAYED  When each part sounds (paler = the fader is down). One column is one bar.', font=F(22, 'Medium'), fill='#333')
 def level(part, b): return float(np.clip(1 + Y.fader('piano' if part == 'piano-left' else part, b + 0.5) / 14, 0.25, 1))
 hits = np.bincount([int(g // 16) + 1 for g, _, _ in drum_events() if g // 16 < SONG.bars], minlength=SONG.bars + 1)
 ROWS = [(lab, col, lambda b, part=part, get=get: get(part, b) and level(part, b)) for part, lab, col, get in (
@@ -59,6 +67,6 @@ for r, (lab, col, fn) in enumerate(ROWS):
         if a: d.rectangle((LX + (b - 1) * cw, yy, LX + b * cw - 1, yy + rh), fill=tuple(int(255 - (255 - v) * a) for v in col))
 yb = y1 + len(ROWS) * (rh + 8)
 for i, (nm, a, b) in enumerate(SONG.sections):
-    x = LX + (a - 1) * cw; t = Y.tt(a, 0); d.line((x, y1 - 10, x, yb + 4), fill='#bdb5a3'); d.text((x + 2, yb + 8), '%d:%02d' % (t // 60, t % 60), font=F(17), fill='#666'); d.text((x + 2, yb + 30), 'bar %d' % a, font=F(15), fill='#999')
-    d.text((x + 3, y1 - 62 + 22 * (i % 2)), nm, font=F(15), fill='#555')
-im = im.crop((0, 0, W, int(yb + 80))); im.save(out); print(out.name, im.size)
+    x = LX + (a - 1) * cw; t = Y.tt(a, 0); d.line((x, y1 - 10, x, yb + 4), fill='#bdb5a3'); low_y = yb + 46 * low[i]; d.text((x + 2, low_y + 8), '%d:%02d' % (t // 60, t % 60), font=F(17), fill='#666'); d.text((x + 2, low_y + 30), 'bar %d' % a, font=F(15), fill='#999')
+    d.text((x + 3, y1 - 62 - more + 22 * high[i]), nm, font=F(15), fill='#555')
+im = im.crop((0, 0, W, int(yb + 80 + 46 * max(low)))); im.save(out); print(out.name, im.size)

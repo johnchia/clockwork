@@ -164,8 +164,9 @@ class Song:
             if len(w) < 2: raise SongError('expected "bars name", found "%s"' % item.strip())
             a, z = span(w[0]); what, start = w[1], 1 if part != 'drums' else None          # drum patterns count from bar 1 of the song, unless the layout says from where
             if z > self.need_bars(): raise SongError('bar %d is past the end (the song has %d bars)' % (z, self.bars))
-            if len(w) == 4 and w[2] == 'from': start = whole(w[3])
-            elif len(w) != 2: raise SongError('did not understand "%s"' % ' '.join(w[2:]))
+            extra = dict(zip(w[2::2], w[3::2])); known = ('from', 'after', 'up', 'down') if part in MELODIC else ('from',)
+            if len(w) % 2 or len(extra) != len(w) // 2 - 1 or not set(extra) <= set(known): raise SongError('did not understand "%s"; after the name can come %s, each with a whole number' % (' '.join(w[2:]), ', '.join(known)))
+            if 'from' in extra: start = whole(extra['from'])
             for thing in what.split('/') if part not in BEDS else ():
                 known = self.drums if part == 'drums' else self.tunes if part in MELODIC else self.progressions if thing == what.split('/')[0] else self.rhythms
                 if thing not in known: raise SongError('there is no %s called "%s"' % ('drum level' if part == 'drums' else 'tune' if part in MELODIC else 'progression or rhythm', thing))
@@ -173,7 +174,31 @@ class Song:
             if part in MELODIC and not part.startswith('piano') and any(c or g for m in self.more[what] or () for c, g in m or ()): raise SongError('"%s" has chords (+) or crushed notes (>), which only the piano plays' % what)
             if part in BEDS and what != 'on': raise SongError('%s is just "on"' % part)
             if any(a <= y and x <= z for x, y, *_ in out): raise SongError('bars %s are already taken in this part' % w[0])
+            if {'after', 'up', 'down'} & set(extra):
+                late, up = whole(extra.get('after', '0')), whole(extra.get('up', '0')) - whole(extra.get('down', '0'))
+                if late >= 16 * (z - a + 1): raise SongError('"after %d" is in sixteenths, and bars %s have only %d' % (late, w[0], 16 * (z - a + 1)))
+                what, start = self.shifted(what, start, z - a + 1, late, up), 1
             out.append((a, z, what, start))
+    def shifted(self, tune, start, count, late, up):
+        """writes out a tune for `count` bars, from its bar `start`, beginning `late` sixteenths into the first and moved by `up` semitones -> the name of the new tune"""
+        new = '%s from %d for %d after %d up %d' % (tune, start, count, late, up); bars = self.tunes[tune]
+        if new in self.tunes: return new
+        found = []          # (where it starts, pitch, length, strength, what the hand adds)
+        for i in range(count):
+            j = (start - 1 + i) % len(bars); at = 16 * i + late
+            for (p, d), w, (chord, crushed) in zip(bars[j] or (), self.strong[tune][j] or (), self.more[tune][j] or ()):
+                if p is not None and at < 16 * count: found.append((at, p + up, d, w, (tuple(q + up for q in chord), tuple(q + up for q in crushed))))
+                at += d
+        out, strong, more, carried = [], [], [], {}; still, until = None, 0          # the note that runs over the barline, and where it ends
+        for b in range(count):
+            here = [f for f in found if 16 * b <= f[0] < 16 * b + 16]; at = 16 * b; bar = []
+            if until > at: carried[b] = still
+            for s, p, d, w, m in here:
+                if s > at: bar.append(((None, s - at), 1.0, ((), ())))
+                bar.append(((p, d), w, m)); at = s + d; still, until = p, at
+            if at < 16 * b + 16: bar.append(((None, 16 * b + 16 - at), 1.0, ((), ())))
+            quiet = not here and b not in carried; out.append(None if quiet else [x[0] for x in bar]); strong.append(None if quiet else [x[1] for x in bar]); more.append(None if quiet else [x[2] for x in bar])
+        self.tunes[new], self.strong[new], self.more[new], self.carried[new] = out, strong, more, carried; return new
     def read_parts(self, line, _):
         w = line.split()
         if len(w) != 3: raise SongError('expected "part setting value"')
@@ -231,7 +256,7 @@ class Song:
         a, z = span(w); full = nm.endswith('*'); nm = nm.rstrip('* ').strip(); self.sections.append((nm, a, z))
         if full: self.fullest = (nm, a, z)
     def read_ending(self, line, _):
-        w = line.split(); who = self.known(w[0], ('glock1', 'glock2', 'glock-chords', 'rhodes', 'bass')); o = dict(who=who, level=0.0, hard=0.6, start=0.0, step=0.0, widen=0.0, length=4.0, gain=1.0); i = 1
+        w = line.split(); who = self.known(w[0], ('glock1', 'glock2', 'glock-chords', 'rhodes', 'bass', 'kalimba')); o = dict(who=who, level=0.0, hard=0.6, start=0.0, step=0.0, widen=0.0, length=4.0, gain=1.0); i = 1
         while i < len(w) and w[i] != 'notes':
             if w[i] not in o or w[i] == 'who' or i + 1 == len(w): raise SongError('did not understand "%s"' % w[i])
             o[w[i]] = number(w[i + 1]); i += 2
@@ -337,6 +362,33 @@ def strangers():
         for found, why in ((late, 'the same progression, but at a different place in it'), (lost, 'notes that are not in it')):
             if found: b = min(found); out.append('%s against harmony in bars %s: %s (bar %d plays %s, harmony says %s)' % (part, stretches(sorted(found)), why, b, *found[b]))
     return out
+def voices():
+    """how each pair of tunes gets on: where they stand a half step apart (or that and some octaves), and where both move the same way into an octave or a fifth from another one"""
+    lines = {}
+    for part in [p for p in MELODIC if p in SONG.layout and p not in ('pedal', 'feedback')]:
+        sound = lines[part] = {}; up = 12 if part.startswith('glock') else 0          # the glockenspiel sounds an octave above what is written
+        for b in range(1, SONG.bars + 1):
+            at = 16 * (b - 1)
+            for p, d in SONG.line(part, b) or ():
+                if p is not None: sound.update({s: (p + up, at) for s in range(at, at + d)})
+                at += d
+    out = []; names = list(lines)
+    for i, one in enumerate(names):
+        for two in names[i + 1:]:
+            x, y = lines[one], lines[two]; together = sorted(set(x) & set(y)); meet = []          # every pair of notes that sound together: (when, for how long, pitches)
+            for s in together:
+                k = (x[s], y[s])
+                if meet and meet[-1][1] == k and meet[-1][0] + meet[-1][2] == s: meet[-1][2] += 1
+                else: meet.append([s, k, 1])
+            if len(together) < 16: continue
+            grate = [s for s, ((p, _), (q, _)), long in meet if (max(p, q) - min(p, q)) % 12 == 1 and (long > 1 or s % 4 == 0)]; same = 0; moves = 0; parallel = []
+            for (s, ((p, _), (q, _)), long), (t, ((p2, _), (q2, _)), _) in zip(meet, meet[1:]):
+                if s + long == t and p != p2 and q != q2:
+                    moves += 1; same += p2 - p == q2 - q
+                    if (p - q) % 12 == (p2 - q2) % 12 and (p - q) % 12 in (0, 5, 7) and (p2 - p) * (q2 - q) > 0 and ((p - q) % 12 != 5 or p < q) and ((p - q) % 12 != 7 or p > q): parallel.append(t)
+            where = lambda at: '%d in bars %s' % (len(at), stretches(sorted({s // 16 + 1 for s in at}))) if at else 'none'
+            out.append('%s with %s, %.3g bars together. Half-step clashes: %s. %s' % (one, two, len(together) / 16, where(grate), 'One doubles the other' if moves > 7 and same > 0.8 * moves else 'Parallel octaves or fifths: ' + where(parallel)))
+    return out
 if __name__ == '__main__':
     bad = 0
     for b in range(1, SONG.bars + 1):
@@ -348,3 +400,4 @@ if __name__ == '__main__':
                 if p is not None and d > 1 and p % 12 not in pcs and (p - 1) % 12 in pcs: bad += 1; print('  bar %d: %s has %s, a half step above %s in %s' % (b, part, name(p), NAMES[(p - 1) % 12], c))
     print('%s reads cleanly: %d bars at %g BPM. Longer notes a half step above a chord note, which can grate: %d' % (SONG.path, SONG.bars, SONG.tempo, bad))
     for line in strangers(): print('  check: ' + line)
+    for line in voices(): print('  ' + line)

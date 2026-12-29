@@ -120,6 +120,15 @@ After the steps, a line can also say:
 
 **`[layout]`** gives each part its bars: `rhodes 25-56 hook, 65-72 song`. A tune, progression or rhythm starts at its beginning in the first of those bars, and goes round until they run out. `from 5` starts it at its fifth bar instead. So `pad 1-16 round` and `stabs 5-16 round/busy` with an eight-bar progression are out of step: the stabs need `from 5`. Only drum patterns count from bar 1 of the song, unless you say `from 1` there too. A part can have several lines, but it plays one tune at a time, so there is no duet of two flutes.
 
+After the name of a tune can also come `after 6`, which starts it six sixteenths into the first bar, and `up 12` or `down 12`, which move it by semitones for those bars only. They go together, in any order, also with `from`. So a canon needs one tune, written once:
+
+```
+flute    9-24 theme
+kalimba  9-16 theme after 8 up 12, 17-24 theme after 8
+```
+
+The tune runs until the bars run out, and a note still sounding there is cut off. To move a part for the whole song, use `transpose` in `[parts]`.
+
 | Part | Plays |
 |---|---|
 | `glock1`, `glock2` | A tune, sounding an octave above what is written |
@@ -137,7 +146,7 @@ After the steps, a line can also say:
 | `fills` | `every 8`, or bar numbers |
 | `crash`, `swell` | Bar numbers, and `@.7` for strength. A swell is a cymbal played backwards that arrives on the first beat |
 
-**`[ending]`** is optional. Without it the piece ends with its last bar, which can stop, fade with `[moves]` or hold a note; most songs here have one, so use it only if the piece asks for it. It is a last chord after the final bar, for `glock1`, `glock2`, `glock-chords`, `rhodes` or `bass`: the part, its settings, then `notes`. `start` is seconds to wait, `step` seconds between notes, `widen` makes each gap larger than the last, `hard` is how hard it is struck (0 to 1). `level` (dB) is for the glockenspiels; `gain` (a multiplier) and `length` (seconds) are for the Rhodes and bass.
+**`[ending]`** is optional. Without it the piece ends with its last bar, which can stop, fade with `[moves]` or hold a note; most songs here have one, so use it only if the piece asks for it. It is a last chord after the final bar, for `glock1`, `glock2`, `glock-chords`, `rhodes`, `kalimba` or `bass`: the part, its settings, then `notes`. `start` is seconds to wait, `step` seconds between notes, `widen` makes each gap larger than the last, `hard` is how hard it is struck (0 to 1). `level` (dB) is for the glockenspiels; `gain` (a multiplier) and `length` (seconds) are for the Rhodes, kalimba and bass.
 
 **`[sections]`** names stretches of bars for the picture and the reports, the bars first: `1-8 intro`, `9-24 verse *`. The one ending in `*` is where levels are read; without a star, the longest.
 
@@ -246,7 +255,9 @@ For a worn, lo-fi sound, combine a little `wobble`, `crackle`, and filters on th
 - **`clockwork.heard`** says how much of each part can still be heard under the others, section by section. Below 3 it is probably lost; 3 to 6 is faint, which is fine for a background but not for a tune; a part that carries a section is usually above 10. If a tune is low, moving it to an octave that is less crowded, or lowering what covers it, often helps more than turning it up. The limits come from one listener, so an ear overrules them. Those numbers assume a full-range speaker; the last line names parts that nearly vanish on a phone or a laptop.
 - **`clockwork.checks`** reads up to eight bars of each tune back from the finished file, from the first bar where no other tune or stab covers it. It stops early where one does, and says so if a tune is never alone. It also gives the loudest moment and the level of every bar, to see the shape of the whole.
 
-The first report compares tunes with chords, not with each other, so check two independent lines yourself for clashes and parallel octaves.
+The first report also compares every two tunes that play at the same time for a bar or more, in total: `flute with bass, 26 bars together. Half-step clashes: none. Parallel octaves or fifths: 1 in bars 51`. A half-step clash is two notes a half step apart, or that and some octaves, that last longer than a sixteenth or fall on a beat. Parallel octaves or fifths are places where both tunes move the same way from one octave or fifth to another, so that they stop sounding like two voices. That matters between two independent tunes; between a tune and the bass, or in rock guitars, it is often what you want. None of this is an error.
+
+A build plays only the parts again that have changed since the last one, and says which. Moving one note, or a fader, leaves the other parts alone; a change of tempo, swing or length means playing everything again.
 
 After a change to `[levels]` or `[echo]`, `[reverb]` and `[mix]` alone, `clockwork.render` can be skipped; with `[levels loudness]` also after `[moves]`, and after `[filter]` on anything but `organ stabs pad strings`.
 

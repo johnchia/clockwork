@@ -15,7 +15,7 @@ Run from the repository root. Every step takes the song file as its argument. Wo
 ```sh
 sh build.sh songs/deep-house.song                      # everything, including mp4/mp3/m4a; without an argument, every song
 
-python3 -m clockwork.song songs/deep-house.song        # only reads the file: errors with line numbers, long notes that clash with their chord (should be 0)
+python3 -m clockwork.song songs/deep-house.song        # only reads the file: errors with line numbers, long notes that clash with their chord (should be 0), and every pair of tunes against each other
 python3 -m clockwork.render songs/deep-house.song      # notes -> stems.npz (about 1 GB), bell_events.npy, bar_times.npy
 python3 -m clockwork.mix songs/deep-house.song         # stems -> mix.wav, prints measured levels
 python3 -m clockwork.heard songs/deep-house.song       # which parts can be heard in each section; needs the mix
@@ -25,7 +25,7 @@ python3 -m clockwork.export_midi songs/deep-house.song # score.mid
 ```
 
 - To judge an audio change, `render`, `mix`, `heard` and `checks` are enough. After a change to `[levels]`, `[echo]`, `[mix]`, `mix.py` or `room.py` alone, skip `render`.
-- Never run `render` and `mix` of the same song at the same time: the mix reads what the render writes. Different songs can run side by side, but a full-length mix needs about 8 GB of memory, and `load-bearing` 21 GB, so give that one the machine to itself. `render` runs the slow parts in separate processes (`side_by_side`); the bells stay in the main one because they share `bells.rng`.
+- Never run `render` and `mix` of the same song at the same time: the mix reads what the render writes. Different songs can run side by side, but a full-length mix needs about 8 GB of memory, and `load-bearing` 21 GB, so give that one the machine to itself. `render` plays each part (`job_list`) in a process of its own, and only those that changed (see **Kept parts**).
 - There is no test suite or linter. The regression check is comparing step output with `reference/<song name>/*.log`; update those logs when a change to the sound is intended. The build is deterministic, so for a pure refactor every song's `mix.wav`, `score.mid` and `score.png` should be byte-identical before and after.
 - An engine change affects every song, so check all of them. A new sound or behaviour that only one track wants should be a setting in the song file whose default leaves the others alone.
 - The result can't be auditioned from here, so report what was measured and leave judgements of sound to the user.
@@ -39,6 +39,12 @@ python3 -m clockwork.export_midi songs/deep-house.song # score.mid
 **Names differ inside the engine.** In song files: `glock1`, `glock2`, `glock-chords`, `rhodes`, `hat`, `open`, `knock`. As stems (the mix and audibility reports use the song files' names, the render report the stems'): `lead`, `follow`, `chords`, `keys`, `hats`, `openhat`, `far`. `rhodes-chords` is mixed into `keys`, and the three hand drums into `hands`. The maps are `PART` in `render.py` and `STEM` in `mix.py`; drum voices are translated by `Song.voice`.
 
 **Time.** Positions are sixteenths; `render.tg` and `render.tt` turn them into seconds and apply the swing (`shuffle`) and the slow-down to everything. A tune with notes only on even sixteenths is not affected by the swing. `[time]` (tempo changes and pauses) goes into the same clock, `T16`. A note held over a barline is kept in the bar where it starts, longer than the bar; the bars it runs through begin with a rest, and `SONG.held` says what is still sounding there.
+
+**Kept parts** (`kept.py`). `render.py` stores each job's stems in `build/<song name>/kept/` and reuses them. What a job depends on is not listed anywhere: it sees `SONG` through `kept.Watched`, which records every question and the answer, and the stems are reused if all the answers are still the same. What does not go through `SONG` is in `BASIS`: the clock, the events it is given, the numpy version, and the source of `render.py`, `dsp.py`, `guitars.py` and the job's files in `FAMILY`. So a job must read the song through `SONG` inside its render function, not from a module global set at import, and a new instrument file has to be in `FAMILY`. To play everything again, delete `kept/`.
+
+**Threads.** `dsp.at_once` runs independent pieces of work side by side and returns them in order. Add the results up in that order and draw random numbers before it, so the output stays the same to the last bit.
+
+**`after`, `up` and `down`** in the layout are done when the file is read: `Song.shifted` writes the moved tune out as a new one, so nothing after `song.py` knows about them.
 
 **Levels are set in several places that interact:**
 - `[moves]` moves parts over time by bar; `LAYER_DB` (render) balances the glockenspiel layers.

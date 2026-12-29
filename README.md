@@ -37,6 +37,7 @@ Only tried on Linux. The score picture uses the Inter font if it is installed an
 | clockwork/instruments/ | The sound of each instrument, one file per family: glockenspiel, organ, Rhodes, chord stabs, bass, drums, kalimba, pad, flute, hand drums, shaker, air, grand piano, jazz kit |
 | clockwork/guitars.py | Electric guitar strings, and the amps they go through |
 | clockwork/render.py | Plays the notes on the instruments, one sound file per part |
+| clockwork/kept.py | Keeps each part's sound between builds, so that only what changed is played again |
 | clockwork/mix.py | The mixing desk: levels, echo, long reverb, drum saturation and room |
 | clockwork/room.py | The room: where each instrument stands (`PLACES`), its reflections, and the shared tail |
 | clockwork/dsp.py | Filters, envelopes, loudness |

@@ -1,7 +1,7 @@
 # The grand piano, worked out from its mechanism: a felt hammer meets the strings, the strings pull on each other through the bridge, and the bridge shakes a wooden board, which is all we hear.
 # piano_note gives the force of one key's strings on the bridge. piano_body turns everything the bridge gets into sound, so all the notes share one board, and with the pedal down, all the strings.
 import numpy as np
-from ..dsp import SR, conv, lp, bp, ring
+from ..dsp import SR, at_once, conv, lp, bp, ring
 
 # Close to the measured pianos in the literature on hammers and strings (Chaigne and Askenfelt), with somewhat harder felt, and guesses at the two ends. Between these keys everything is interpolated on a log scale.
 _KEYS = (21, 36, 60, 96, 108)
@@ -48,16 +48,20 @@ def strings(p, vel):
     push = np.sin(np.pi * k * x0) * np.sinc(k * 0.009 / L) * (-1.0) ** k * f0 / f * k          # the force of an overtone on the bridge, for the same blow
     return (part * push[:, None]).ravel(), lam.ravel(), np.repeat(k, N)
 _TONES = {}
-def piano_note(p, dur, vel, r):
-    """one key. dur: when the damper comes down, in seconds. -> what its strings do to the bridge; piano_body makes that audible"""
+def lasts(p, dur, vel=0.6):
+    """how many samples a note takes, damper and all"""
     if p not in _TONES: _TONES[p] = strings(p, vel)
-    c, lam, k = _TONES[p]; F = blow(p, vel); dt = 1 / (UP * SR); t = np.arange(len(F)) * dt; free = p >= 90          # the top strings have no dampers
-    life = min(14.0, 7.5 / -lam.real.max()); n = int(min(life, life if free else dur + 1.2) * SR); held = n if free else min(n, max(1, int(dur * SR)))
+    life = min(14.0, 7.5 / -_TONES[p][1].real.max()); return int(min(life, life if p >= 90 else dur + 1.2) * SR)
+def thud(p, dur, r): return r.normal(0, 1, min(lasts(p, dur), int(0.09 * SR)))          # the noise in the first moment of a note
+def piano_note(p, dur, vel, noise):
+    """one key. noise: from thud(), drawn beforehand so that the keys can be played side by side. dur: when the damper comes down, in seconds. -> what its strings do to the bridge; piano_body makes that audible"""
+    n = lasts(p, dur, vel); c, lam, k = _TONES[p]; F = blow(p, vel); dt = 1 / (UP * SR); t = np.arange(len(F)) * dt; free = p >= 90          # the top strings have no dampers
+    held = n if free else min(n, max(1, int(dur * SR)))
     taken = np.exp(-lam[:, None] * t) * F * dt; first = -(-len(F) // UP); so_far = np.add.accumulate(taken, 1)[:, ::UP]; u = np.arange(so_far.shape[1]) / SR          # every tone is driven by the blow itself, from its first instant
     full = c * taken.sum(1); out = ring(full * -1j, lam, held); j = min(first, held); out[:j] = (-1j * c[:, None] * so_far * np.exp(np.outer(lam, u))).sum(0).real[:j]
     if held < n:          # the damper: felt on the string, which hardly touches an overtone that is still at that spot
         grip = 6.9 / (0.16 * 2 ** ((60 - p) / 20)) * (0.3 + 1.4 * np.sin(np.pi * k * 0.12) ** 2) + 3; out = np.r_[out, ring(-1j * full * np.exp(lam * held / SR), lam - grip, n - held)]
-    size = np.abs(out[:int(0.03 * SR)]).max(); m = min(n, int(0.09 * SR)); u = np.arange(m) / SR; nz = r.normal(0, 1, m); knock = lp(nz, 700 + 1500 * vel) * np.exp(-u / 0.004); bed = bp(nz, 130, 1.0) * np.exp(-u / 0.022)          # the hammer's wood, and the key reaching its bed
+    size = np.abs(out[:int(0.03 * SR)]).max(); m = min(n, int(0.09 * SR)); u = np.arange(m) / SR; nz = noise; knock = lp(nz, 700 + 1500 * vel) * np.exp(-u / 0.004); bed = bp(nz, 130, 1.0) * np.exp(-u / 0.022)          # the hammer's wood, and the key reaching its bed
     out[:m] += size * (0.05 + 0.09 * vel) * (knock / np.abs(knock).max() + 0.8 * bed / np.abs(bed).max()) * np.minimum(1, u / 0.0008)
     j = min(n, int(0.02 * SR)); out[-j:] *= np.linspace(1, 0, j); return out
 
@@ -86,9 +90,10 @@ ANSWER = 0.05          # how much of it there is, against the notes themselves
 def piano_body(dry, pedal):
     """dry: (samples, zones), the force on each part of the bridge. pedal: [(down, up)] in samples. -> stereo"""
     n = len(dry); out = np.zeros((n, 2)); dry = dry.copy(); answer = open_strings() if pedal else None; both = dry.sum(1)
-    for a, z in pedal:
-        z = min(z, n); e = min(n, z + int(0.5 * SR))
-        if a < z and both[a:z].any(): x = np.zeros(e - a); x[:z - a] = both[a:z]; y = ANSWER * conv(x, answer); y[z - a:] *= np.exp(-np.arange(e - z) / SR / 0.09); dry[a:e] += y[:, None] / len(ZONES) ** 0.5
-    for z, irs in enumerate(board()):
-        for c in (0, 1): out[:, c] += conv(dry[:, z], irs[c])
+    def ringing(span):
+        a, z = span; z = min(z, n); e = min(n, z + int(0.5 * SR))
+        if a < z and both[a:z].any(): x = np.zeros(e - a); x[:z - a] = both[a:z]; y = ANSWER * conv(x, answer); y[z - a:] *= np.exp(-np.arange(e - z) / SR / 0.09); return a, e, y
+    for a, e, y in filter(None, at_once(ringing, pedal)): dry[a:e] += y[:, None] / len(ZONES) ** 0.5
+    each = [(z, c) for z in range(len(ZONES)) for c in (0, 1)]; wood = board()
+    for (z, c), y in zip(each, at_once(lambda zc: conv(dry[:, zc[0]], wood[zc[0]][zc[1]]), each, 4)): out[:, c] += y
     return out

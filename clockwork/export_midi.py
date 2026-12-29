@@ -50,7 +50,7 @@ for b in range(1, END):
     chord, rhythm, strength = SONG.stabs(b) or ((), (), 1.0)
     for pos, d in rhythm:
         for p in chord: stabs.note(at(b, pos), at(b, pos + d) - 20, p, 72 + 3 * Y.fader('stabs', b + 0.5) - 33 * (1 - strength))
-for part, names, up, vel in ((keys, 'rhodes', 0, 78), (song, 'glock1', Y.SOUNDS_UP, 78), (answers, 'glock2', Y.SOUNDS_UP, 78), (struck, 'glock-chords', Y.SOUNDS_UP, 84), (bass, 'bass', 0, 80)):      # the last chord
+for part, names, up, vel in ((keys, 'rhodes', 0, 78), (song, 'glock1', Y.SOUNDS_UP, 78), (answers, 'glock2', Y.SOUNDS_UP, 78), (struck, 'glock-chords', Y.SOUNDS_UP, 84), (bass, 'bass', 0, 80), (kalimba, 'kalimba', 0, 78)):      # the last chord
     for t, p, o in Y.ending(names): part.note(at(END, 0) + int(round((t - Y.tt(END, 0)) / (Y.S16 * AFTER if Y.T16 is None else steps_after) * T)), at(END + 3, 0), p + up, vel)
 GMD = {'kick': 36, 'snare': 38, 'clap': 39, 'ch': 42, 'oh': 46, 'crash': 49, 'far': 41, 'drum-low': 64, 'drum-high': 63, 'drum-slap': 62, 'shaker': 70, 'tom-high': 48, 'tom-mid': 45, 'tom-low': 41, 'ride': 51, 'foot': 44, 'rim': 37}      # a swell is a cymbal backwards, which MIDI has no note for
 for g, v, vel in drum_events():

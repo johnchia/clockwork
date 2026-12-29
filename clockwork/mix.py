@@ -5,7 +5,7 @@ import numpy as np
 from . import room
 from .song import BUILD, SONG
 from .render import S16, by_bar
-from .dsp import SR, a_weight, db, hp, loudness, lp, lufs, pk999
+from .dsp import SR, a_weight, at_once, crew, db, hp, loudness, lp, lufs, pk999
 def load(): return {k: v.astype(np.float64) for k, v in np.load(BUILD / 'stems.npz').items()}
 KIT_DRIVE = SONG.drive     # move this down by as many dB as the kit goes up (and the reverse), to keep the same amount of saturation
 WET = SONG.room             # dB: the whole room up or down; where things stand and how much room each one gets is in room.py
@@ -21,7 +21,9 @@ def aw_st(x, w=0.05):
     k = int(w * SR); y = y[:len(y) // k * k].reshape(-1, k); return np.sqrt((y ** 2).mean(1))
 def echo(x):
     """repeats three sixteenths apart, crossing from side to side, each one duller than the last"""
-    step = int(round(3 * S16 * SR)); out = np.zeros((len(x), 2)); y = hp(lp(x, 3500), 350)
+    step = int(round(3 * S16 * SR)); out = np.zeros((len(x), 2))
+    if not x.any(): return out
+    y = hp(lp(x, 3500), 350)
     for i in range(1, 8):
         a = i * step
         if a >= len(x): break
@@ -36,7 +38,7 @@ def closing(x, points):
     hz = np.clip(by_bar(points, len(x)), 60, 20000); step = np.log2(hz) * 3; out = np.zeros(x.shape)
     for k in range(int(np.floor(step.min())), int(np.ceil(step.max())) + 1):
         near = np.clip(1 - np.abs(step - k), 0, 1)
-        if near.any(): out += np.stack([lp(x[:, c], 2 ** (k / 3)) for c in (0, 1)], 1) * near[:, None]
+        if near.any(): out += np.stack(at_once(lambda c: lp(x[:, c], 2 ** (k / 3)), (0, 1)), 1) * near[:, None]
     return out
 def cutoffs(name): unit, pts = SONG.filters[name]; return [(b, 100 * 2 ** v if unit == 'octaves' else v) for b, v in pts]
 def on_desk(k, x):
@@ -55,8 +57,9 @@ def tape(x):
     return x
 def by_ear(groups, g):
     """[levels loudness]: each part is measured as it was played, set to its level, and only then moved by its fader. So a fader move changes nothing but the bars it covers"""
-    for k, x in groups.items():
-        g[k] = 10 ** ((FADERS[k] - loudness(x)) / 20); groups[k] = on_desk(k, x * g[k])
+    def one(k): v = 10 ** ((FADERS[k] - loudness(groups[k])) / 20); return v, on_desk(k, groups[k] * v)
+    names = list(groups)
+    for k, (v, x) in zip(names, at_once(one, names, crew(len(groups[names[0]]), 6))): g[k] = v; groups[k] = x
 def mix(out=BUILD / 'mix.wav', peak_db=-1.5):
     s = load(); g = {}
     groups = {k: x for k, x in s.items() if k not in BELLS}
@@ -79,11 +82,11 @@ def mix(out=BUILD / 'mix.wav', peak_db=-1.5):
         groups['reverb'] = np.zeros_like(dry); room.add_room(groups['reverb'], sent, room.long_tail(SONG.reverb_seconds), 1 << 20); dry = dry + groups['reverb']
     late = room.tail(); wet = np.zeros_like(dry)
     for k, x in parts.items(): room.add_room(wet, x, room.response({'keychords': 'keys'}.get(k, k), late, WET))
-    m = dry + wet; m = np.stack([hp(m[:, c], 28) for c in (0, 1)], 1)
+    m = dry + wet; m = np.stack(at_once(lambda c: hp(m[:, c], 28), (0, 1)), 1)
     m = tape(m) + sum(groups[k] for k in WORN if k in groups)
     def tp(x):
         N = 1 << int(np.ceil(np.log2(len(x)))); X = np.fft.rfft(x, N); Y = np.zeros(2 * N + 1, complex); Y[:len(X)] = X; return np.abs(np.fft.irfft(Y, 4 * N) * 4).max()
-    trim = 10 ** (peak_db / 20) / max(tp(m[:, 0]), tp(m[:, 1])); m *= trim
+    trim = 10 ** (peak_db / 20) / max(at_once(lambda c: tp(m[:, c]), (0, 1), crew(len(m), 6))); m *= trim
     d = (np.random.default_rng(1).random(m.shape) - np.random.default_rng(2).random(m.shape)) / 32768
     pcm = np.clip(np.round((m + d) * 32767), -32768, 32767).astype('<i2')
     w = wave.open(str(out), 'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes()); w.close()

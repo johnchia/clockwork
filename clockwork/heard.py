@@ -5,18 +5,18 @@
 import json, multiprocessing, wave
 import numpy as np
 from .song import BUILD, MELODIC, SONG
-from .dsp import SR, a_weight, hp, loudness
+from .dsp import SR, a_weight, crew, curve, gated, k_weight
 from .groove import drum_events
 from .mix import NAME, WORN, on_desk, tape
 LOST, FAINT = 3.0, 6.0
 N, HOP = 4096, 2048
 F = np.fft.rfftfreq(N, 1 / SR); BAND = 21.4 * np.log10(1 + 0.00437 * F); E = np.arange(1, 40)      # 39 bands, each about as wide as the ear can tell apart
-INTO = np.array([(BAND >= e - 0.5) & (BAND < e + 0.5) for e in E], float).T * (a_weight(F) ** 2)[:, None]
+EDGES = np.searchsorted(BAND, np.r_[E - 0.5, E[-1] + 0.5]); WEIGHT = a_weight(F) ** 2
 SPREAD = np.array([[10 ** (-(10 * (heard - by) if heard >= by else 27 * (by - heard)) / 10) for heard in E] for by in E])      # a sound also covers its neighbours, mostly the higher ones
 def bands(x):
     k = (len(x) - N) // HOP; out = np.zeros((max(k, 0), len(E))); w = np.hanning(N)
     for c in (0, 1):
-        for a in range(0, k, 512): out[a:a + 512] += np.abs(np.fft.rfft(x[np.arange(a, min(k, a + 512))[:, None] * HOP + np.arange(N), c] * w, axis=1)) ** 2 @ INTO
+        for a in range(0, k, 512): X = np.fft.rfft(x[np.arange(a, min(k, a + 512))[:, None] * HOP + np.arange(N), c] * w, axis=1); out[a:a + 512] += np.add.reduceat((X.real ** 2 + X.imag ** 2) * WEIGHT, EDGES, axis=1)[:, :-1]
     return out / N / N * 8
 def left(part, whole):
     """per cent of the part's loudness that the rest leaves over, in its better moments; None if it hardly plays"""
@@ -35,16 +35,21 @@ def written(name, a, b):
     if name in HITS: return any(a <= b1 <= b for b1 in HITS[name])
     if not any(p in SONG.layout for p in own): return b == SONG.bars          # it only plays in the ending
     return any(x <= b and a <= y and any(SONG.line(p, k) for k in range(max(a, x), min(b, y) + 1)) if p in MELODIC else x <= b and a <= y for p in own for x, y, *_ in SONG.layout.get(p, ()))
-def small(x): return np.stack([hp(hp(x[:, c], 200), 200) for c in (0, 1)], 1)          # roughly what a phone or a laptop plays
+def both(x):
+    """loudness as it is, and on something that plays little below 200 Hz, as a phone or a laptop"""
+    M = 1 << int(np.ceil(np.log2(len(x)))); f = np.fft.rfftfreq(M, 1 / SR); k = k_weight(f); thin = curve('hp', 200, 0.707, f) ** 2; full, less = 0.0, 0.0
+    for c in (0, 1): X = np.fft.rfft(x[:, c], M) * k; full = full + np.fft.irfft(X, M)[:len(x)] ** 2; less = less + np.fft.irfft(X * thin, M)[:len(x)] ** 2
+    return gated(full), gated(less)
 def one(k):
     with np.load(BUILD / 'stems.npz') as z: x = z[k]
     x = on_desk(k, x * np.float32(GAINS[k])); x = x if k in WORN else tape(x); w = wave.open(str(BUILD / 'mix.wav')); bt = np.load(BUILD / 'bar_times.npy'); row = []
     for _, a, b in SONG.sections:
         i, j = int(bt[a - 1] * SR), int(bt[b] * SR); w.setpos(i); row.append(None if not written(NAME.get(k, k), a, b) else left(x[i:j].astype(np.float64), np.frombuffer(w.readframes(j - i), '<i2').reshape(-1, 2) / 32768))
-    lost = loudness(x) - loudness(small(x)); return NAME.get(k, k), row, lost, loudness(small(x))
+    full, less = both(x); return NAME.get(k, k), row, full - less, less
 if __name__ == '__main__':
     GAINS = json.loads((BUILD / 'gains.json').read_text())
-    with multiprocessing.get_context('fork').Pool(4) as pool: rows = pool.map(one, GAINS, chunksize=1)
+    with wave.open(str(BUILD / 'mix.wav')) as w: LENGTH = w.getnframes()
+    with multiprocessing.get_context('fork').Pool(min(len(GAINS), crew(LENGTH, 9))) as pool: rows = pool.map(one, GAINS, chunksize=1)
     print('what can be heard: per cent of each part\'s loudness left by the others. Below %g it is probably lost, from %g to %g faint (fine for a background)' % (LOST, LOST, FAINT))
     print(' ' * 14 + ''.join('%9s' % ('%d-%d' % (a, b)) for _, a, b in SONG.sections))
     for name, row, *_ in rows: print('  %-12s' % name + ''.join('        .' if v is None else '%8.1f%s' % (v, '!' if v < LOST else '?' if v < FAINT else ' ') for v in row))

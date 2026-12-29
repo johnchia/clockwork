@@ -1,7 +1,7 @@
 # The room every instrument stands in: a wooden recital room. The first reflections off its walls, floor and ceiling are worked out
 # from where each instrument stands, so near things sound near and far things far; after them comes one tail shared by everything.
 import numpy as np
-from .dsp import SR, env, hp, lp
+from .dsp import SR, at_once, env, hp, lp
 SIZE = (9.0, 11.0, 4.5)                  # metres: width, depth, height
 EARS = (4.5, 2.2, 1.5)                   # where the listener is, facing down the room
 TAIL = 0.95                              # seconds for the tail to fall 60 dB (the highs go sooner)
@@ -82,5 +82,7 @@ def long_tail(seconds, seed=5):
 def add_room(out, x, ir, BLOCK=BLOCK):
     """adds mono x, heard through a stereo ir, to out. Done in blocks, which is fast and light on memory."""
     H = np.fft.rfft(ir, 2 * BLOCK, axis=0); assert len(ir) <= BLOCK
-    for a in range(0, len(x), BLOCK):
-        y = np.fft.irfft(np.fft.rfft(x[a:a + BLOCK], 2 * BLOCK)[:, None] * H, 2 * BLOCK, axis=0)[:len(out) - a]; out[a:a + len(y)] += y
+    if not x.any(): return
+    at = range(0, len(x), BLOCK); some = 32 if BLOCK < 1 << 19 else 4          # a few blocks at a time, so that a long song doesn't fill the memory
+    for i in range(0, len(at), some):
+        for a, y in zip(at[i:i + some], at_once(lambda a: np.fft.irfft(np.fft.rfft(x[a:a + BLOCK], 2 * BLOCK)[:, None] * H, 2 * BLOCK, axis=0)[:len(out) - a], at[i:i + some])): out[a:a + len(y)] += y

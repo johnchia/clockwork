@@ -1,7 +1,20 @@
 # Shared sound tools: filters, envelopes, levels, convolution. numpy only, plus ffmpeg to read loudness.
-import subprocess
+import os, subprocess
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 SR = 44100
+def crew(n, each):
+    """how many to run at once: as many as there are cores, and as fit in the free memory at `each` arrays of n stereo samples"""
+    try: room = os.sysconf('SC_AVPHYS_PAGES') * os.sysconf('SC_PAGE_SIZE')
+    except (ValueError, OSError): room = 8e9
+    try: room = max(room, 1024 * int(next(l for l in open('/proc/meminfo') if l.startswith('MemAvailable')).split()[1]))
+    except (OSError, StopIteration): pass
+    return int(np.clip(room * 0.6 / (max(n, 1) * 16 * each), 1, max(1, (os.cpu_count() or 2) - 2)))
+def at_once(fn, items, workers=8):
+    """[fn(x) for x in items], several at a time: numpy's transforms leave the other threads free to run. The order, and so every last bit of a sum over the results, stays the same"""
+    items = list(items)
+    if workers < 2 or len(items) < 2: return [fn(x) for x in items]
+    with ThreadPoolExecutor(min(workers, len(items))) as pool: return list(pool.map(fn, items))
 
 def biquad(x, b, a, pad=0.25):
     """exact causal biquad through the frequency domain (zero padded so the tail does not wrap)"""
@@ -16,6 +29,9 @@ def _rbj(kind, f, q, gain=0.0):
     elif kind == 'bp': b = [al, 0, -al]; a = [1 + al, -2 * c, 1 - al]
     elif kind == 'pk': b = [1 + al * A, -2 * c, 1 - al * A]; a = [1 + al / A, -2 * c, 1 - al / A]
     return b, a
+def curve(kind, f, q, freqs):
+    """what lp, hp, bp or pk do at each of these frequencies, as complex gains"""
+    b, a = _rbj(kind, f, q); z = np.exp(-2j * np.pi * freqs / SR); return (b[0] + b[1] * z + b[2] * z * z) / (a[0] + a[1] * z + a[2] * z * z)
 def lp(x, f, q=0.707): return biquad(x, *_rbj('lp', f, q))
 def hp(x, f, q=0.707): return biquad(x, *_rbj('hp', f, q))
 def bp(x, f, q=1.0): return biquad(x, *_rbj('bp', f, q))
@@ -42,7 +58,10 @@ def k_weight(f):
 def loudness(x):
     """how loud a stereo part is while it plays, in LUFS: rests and quiet passages more than 10 dB down don't count"""
     N = 1 << int(np.ceil(np.log2(len(x)))); k = k_weight(np.fft.rfftfreq(N, 1 / SR)); p = sum(np.fft.irfft(np.fft.rfft(x[:, c], N) * k, N)[:len(x)] ** 2 for c in (0, 1))
-    hop, c = int(0.1 * SR), np.r_[0, np.cumsum(p)]; a = np.arange(0, max(1, len(x) - 4 * hop), hop); b = (c[np.minimum(a + 4 * hop, len(x))] - c[a]) / (4 * hop); b = b[b > b.max() * 1e-7]
+    return gated(p)
+def gated(p):
+    """LUFS from the K-weighted power at every sample"""
+    hop, c = int(0.1 * SR), np.r_[0, np.cumsum(p)]; a = np.arange(0, max(1, len(p) - 4 * hop), hop); b = (c[np.minimum(a + 4 * hop, len(p))] - c[a]) / (4 * hop); b = b[b > b.max() * 1e-7]
     return -0.691 + 10 * np.log10(b[b > 0.1 * b.mean()].mean()) if len(b) else -np.inf
 def db(v): return 20 * np.log10(v + 1e-30)
 def conv(x, ir):
