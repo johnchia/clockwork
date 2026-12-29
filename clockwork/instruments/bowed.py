@@ -45,16 +45,19 @@ SHAKY = 0.12          # how much the bow arm trembles
 def on_string(pitches):
     """the string a hand near the nut would use: the highest one that has all the notes"""
     return max([s for s in OPEN if s <= min(pitches)] or [OPEN[0]])
-def stroke(notes, vel, up, style, r, vibrato=1.0, who='violin', fingered=False):
-    """one movement of the bow. notes: [(pitch, seconds)], more than one if they are slurred; vel: 0 to 1; up: the bow goes the other way. fingered: no open strings, except the lowest: the hand takes the note on the string below. -> what bow() needs, and how the string dies away"""
+def stroke(notes, vel, up, style, r, vibrato=1.0, who='violin', fingered=False, before=0.0, after=0.0):
+    """one movement of the bow. notes: [(pitch, seconds)], more than one if they are slurred; vel: 0 to 1; up: the bow goes the other way. fingered: no open strings, except the lowest: the hand takes the note on the string below. before, after: seconds that the same stroke has already spent, or will go on to spend, on another string. -> what bow() needs, and how the string dies away"""
     down = LOWER[who]; notes = [(p + down, d) for p, d in notes]; S = SHAPE[style] | OWN[who].get(style, {}); D = sum(d for _, d in notes); play = D * S['stop'] if len(notes) == 1 else D; ring_ = 0.5 * RINGS[who]; n = int((play + ring_) * FS); t = np.arange(n) / FS; open_ = len(notes) == 1 and notes[0][0] in OPEN and notes[0][0] < 76 and not (fingered and notes[0][0] > OPEN[0])
     drift = lambda rate: wander(r, n // UP + 1, rate).repeat(UP)[:n]; some = lambda x: x * r.uniform(0.85, 1.18)          # no two strokes alike, and no hand quite steady
-    rise, off = min(some(S['rise']) * SLOW[who], play * 0.35), min(some(S['off']), play * 0.3); go = np.clip(t / rise, 0.04, 1) * np.clip((play - t) / off, 0, 1) ** 0.6; top = 0.10 * 6 ** vel; still = go          # m/s
+    rise, off = min(some(S['rise']) * SLOW[who], play * 0.35), min(some(S['off']), play * 0.3)
+    if before: rise = min(rise, 0.008 * SLOW[who])          # rolling over to the next string, the bow is already moving
+    if after: off = min(off, 0.015)
+    go = np.clip(t / rise, 0.04, 1) * np.clip((play - t) / off, 0, 1) ** 0.6; whole = before + play + after; top = 0.10 * 6 ** vel; still = go          # m/s
     first = max(some(S['first']), 1.1) if min(p for p, _ in notes) < OPEN[1] else some(S['first'])          # the thick string needs a firmer start, or it takes too long to catch
     if 'slows' in S: still = go = go * (0.3 + 0.7 * np.exp(-(t - rise).clip(0) / some(S['slows'])))
-    swell = 1 + (0.16 * np.sin(np.pi * np.clip(t / play, 0, 1)) - 0.08 if play > 0.4 else 0.0) + 0.10 * drift(3.0) + SHAKY * drift(12.0)
+    swell = 1 + (0.16 * np.sin(np.pi * np.clip((t + before) / whole, 0, 1)) - 0.08 if whole > 0.4 else 0.0) + 0.10 * drift(3.0) + SHAKY * drift(12.0)
     if style != 'bite':          # the bow is never still: a long note swells and dies back, a short one leans on its beginning, and each is played at its own place on the string
-        u = np.clip(t / play, 0, 1); lean = 0.62 + 0.62 * np.sin(np.pi * np.clip(u * 1.02 + 0.02, 0, 1) ** 0.8) if play > 0.4 else 1.12 - 0.5 * u * r.uniform(0.6, 1.4); go = go * lean; weight = 1 - 0.28 * (lean - 1) + 0.10 * np.interp(t, np.linspace(0, play, 6), r.normal(0, 1, 6))
+        u = np.clip((t + before) / whole, 0, 1); lean = 0.62 + 0.62 * np.sin(np.pi * np.clip(u * 1.02 + 0.02, 0, 1) ** 0.8) if whole > 0.4 else 1.12 - 0.5 * u * r.uniform(0.6, 1.4); go = go * lean; weight = 1 - 0.28 * (lean - 1) + 0.10 * np.interp(t, np.linspace(0, play, 6), r.normal(0, 1, 6))
     else: weight = 1.0
     where = 0.125 - 0.035 * vel; where = float(np.clip(where * np.exp(r.normal(0, 0.22)), 0.065, 0.17)) if style != 'bite' else where
     then = S['then'] + (0.12 * np.interp(min(p for p, _ in notes), (62, 69), (1, 0)) if 'slows' in S else 0)          # the low strings need more weight to keep going as the bow slows

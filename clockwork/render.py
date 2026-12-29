@@ -226,7 +226,7 @@ def render_line(part, n, play, pan, jitter):
         even = a_rms(np.r_[play(p, 0.4, 0.65, np.random.default_rng(0))[:int(0.4 * SR)], np.zeros(SR)]); y = play(p, o['length'], o['hard'], np.random.default_rng([50, p])) / even * 0.1 * o['gain']; a = int(t * SR); y = y[:n - a]; out[a:a + len(y)] += y
     return np.stack([out * np.cos((pan + 1) * np.pi / 4), out * np.sin((pan + 1) * np.pi / 4)], 1)
 BOW = dict(violin1=('violin', -0.22), violin2=('violin', 0.22), violin3=('violin', -0.6), violin4=('violin', 0.6), viola=('viola', 0.4), cello=('cello', -0.1))          # which instrument, and where it sits
-QUICK, SHAKE, BOWFUL = 0.35, 0.075, 3.0          # seconds: a note shorter than QUICK gets a short stroke if it has a bow to itself; SHAKE is one note of a trill
+QUICK, SHAKE, BOWFUL, LEAP = 0.35, 0.075, 5.0, 3          # seconds: a note shorter than QUICK gets a short stroke if it has a bow to itself; SHAKE is one note of a trill; a slurred step of LEAP semitones or more is played on two strings
 def bow_strokes(part):
     """the notes of a part, gathered into movements of the bow -> [(where: sixteenths from bar 1, [(pitch, sixteenths, upper note of its trill)], strength, hard)]"""
     out = []
@@ -250,14 +250,21 @@ def render_bowed(part, n):
     tops = [max(p for p, *_ in notes) for _, notes, *_ in plan]; near = [np.mean([q for (h, *_), q in zip(plan, tops) if abs(h - g) <= 32]) for g, *_ in plan]          # the phrase leans towards its high notes, and notes off the beat are lighter
     lean = [(1 + 0.035 * np.clip(q - m, -6, 6)) * (1 if g % 4 == 0 else 0.78 if g % 2 else 0.9) for (g, *_), q, m in zip(plan, tops, near)]
     for k in range(SONG.players.get(part, 1)):          # each player has a hand, an ear and a chair of their own
-        todo = []; up = False; free = -1; r = np.random.default_rng([167, sum(map(ord, part)) + ord(part[-1]) * 997, k]); off = 0.05 * r.normal() if k else 0.0; late = 0.006 * r.uniform(0, 1) if k else 0.0
+        todo = []; up = False; free = -1; r = np.random.default_rng([167, sum(map(ord, part)) + ord(part[-1]) * 997, k]); off = 0.05 * r.normal() if k else 0.0; late = 0.006 * r.uniform(0, 1) if k else 0.0; mood = 0.009 * np.interp(np.arange(16 * NB + 17), np.arange(0, 16 * NB + 33, 16), np.random.default_rng([179, sum(map(ord, part)) + ord(part[-1]) * 997, k]).uniform(-1, 1, NB + 3))          # nobody is quite with the others: now a little ahead, now a little behind
         for (g, notes, w, hard), more in zip(plan, lean):
             up = False if g > free and g % 16 == 0 else not up          # down on the first beat if there is time to come back, and otherwise there and back
             one = np.random.default_rng([173, sum(map(ord, part)) + ord(part[-1]) * 997, k, int(round(16 * g))]); at = g; line = []
             for p, d, upper in notes: long = tg(at + d) - tg(at); line += [(q + off, s) for q, s in (trill(p, upper, long) if upper is not None else [(p, long)])]; at += d
             long = tg(at) - tg(g); style = 'bite' if hard else 'short' if len(notes) == 1 and long < QUICK and notes[0][2] is None else 'sing'
             force = (0.62 if g % 4 == 0 else 0.54) * w * one.uniform(0.94, 1.06) * more * np.exp(one.normal(0, 0.10)) * 10 ** (played(part, 1 + g / 16) / 40)
-            s = stroke([(q, s) for q, s in line] if k else [(int(q), s) for q, s in line], float(np.clip(force, 0.08, 0.95)), up, style, one, who=who, fingered=style != 'short'); todo.append((max(0.0, tg(g) + late + one.normal(0, 0.005)), [q for q, _ in line], s)); free = at
+            start = tg(g) + late + mood[int(g)] + one.normal(0, 0.006); legs = [[]]; gone = 0.0; place = None          # legs: what one stroke plays on each string in turn
+            for q, sec in line:
+                if legs[-1] and abs(q - legs[-1][-1][0]) >= LEAP: legs.append([])
+                legs[-1].append((q if k else int(q), sec))
+            for i, leg in enumerate(legs):
+                here = sum(sec for _, sec in leg); s = stroke(leg, float(np.clip(force, 0.08, 0.95)), up, 'sing' if len(legs) > 1 else style, one, who=who, fingered=style != 'short', before=gone, after=long - gone - here if i < len(legs) - 1 else 0.0); place = s['where'] = place or s['where']
+                todo.append((max(0.0, start + gone), [q for q, _ in leg], s)); gone += here
+            free = at
         hush_all(todo); dry = np.zeros(n); stirs = np.zeros(n)
         for (t, _, s), y in zip(todo, strokes([s for *_, s in todo], 96)):
             a = int(t * SR); y = y[:n - a]; dry[a:a + len(y)] += y

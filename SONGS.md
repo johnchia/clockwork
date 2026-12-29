@@ -102,10 +102,10 @@ For swing at a fast tempo, let a sixteenth in the file be an eighth note of the 
 
 `violin1` to `violin4`, `viola` and `cello` are bowed, and each plays one tune. Only they can use these:
 
-- **A slur** is notes in brackets, played in one stroke of the bow: `(e5- d5-)`. It has to begin and end in the same bar. Every note outside brackets gets a stroke to itself, down and up by turns.
+- **A slur** is notes in brackets, played in one stroke of the bow: `(e5- d5-)`. A leap of a minor third or more inside it is played by rolling the bow over to another string. It has to begin and end in the same bar. Every note outside brackets gets a stroke to itself, down and up by turns.
 - **A trill** names the note above it first: `f5~e5---` begins on f5 and shakes between the two, coming to rest on e5.
 - **A hard pull** is `^e4-`: it bites, and then fades as the bow slows. For short, heavy notes; on a long one it dies away.
-- The rest follows from the length: notes shorter than 0.35 seconds are detached, longer ones are sustained with vibrato, and a note longer than three seconds is played with several strokes.
+- The rest follows from the length: notes shorter than 0.35 seconds are detached, longer ones are sustained with vibrato, and a note longer than five seconds is played with several strokes.
 - `[parts]` `viola players 2` is two people on the part, each with their own hands and tuning. Two sound like a pair, four or more like a section, and every player adds to the time it takes to render.
 - `[parts]` `violin1 edge -6` takes 6 dB off the hard, bright tone around 2.5 kHz that a violin has up close (for the cello, around 1 kHz). For several playing together in a room, a `[filter]` such as `violin1 hz 1 6000` takes off the very highest overtones, as distance does.
 
