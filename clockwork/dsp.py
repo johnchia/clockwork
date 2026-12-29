@@ -25,6 +25,7 @@ def fade_in(x, ms):
     k = int(ms * SR / 1000); x[:k] *= np.linspace(0, 1, k) ** 2; return x
 def fade_out(x, ms):
     k = min(len(x), int(ms * SR / 1000)); x[-k:] *= np.linspace(1, 0, k); return x
+def fade_both(x, ms): k = int(ms * SR / 1000); x[-k:] *= np.linspace(1, 0, k)[:, None]; return x
 def a_weight(f):
     f2 = f * f; ra = 12194.0 ** 2 * f2 * f2 / ((f2 + 20.6 ** 2) * np.sqrt((f2 + 107.7 ** 2) * (f2 + 737.9 ** 2)) * (f2 + 12194.0 ** 2) + 1e-30); return ra * 1.2589
 def a_rms(x):
@@ -50,3 +51,10 @@ def pk999(x): return np.percentile(np.abs(x[np.abs(x) > 1e-4]), 99.9)
 def lufs(fn):
     r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', fn, '-af', 'ebur128=peak=true', '-f', 'null', '-'], capture_output=True, text=True).stderr
     tail = r[r.rfind('Summary:'):]; return ' '.join(tail.split()).split(' [out#')[0]
+def ring(c, lam, n, block=1024):
+    """the sum of c * exp(lam * t) over n samples, for many complex tones at once"""
+    k = -(-n // block); return ((c * np.exp(np.outer(np.arange(k) * block / SR, lam))) @ np.exp(np.outer(lam, np.arange(block) / SR))).real.ravel()[:n]
+def wander(r, n, rate):
+    """a slow random drift, about -1 to 1: a new random target every 1/rate seconds, joined smoothly"""
+    k = int(n / SR * rate) + 3; pts = r.uniform(-1, 1, k); x = np.arange(n) / SR * rate; i = x.astype(int); u = x - i; u = u * u * (3 - 2 * u)
+    return pts[i] * (1 - u) + pts[i + 1] * u

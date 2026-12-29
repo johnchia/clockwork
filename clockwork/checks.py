@@ -2,7 +2,7 @@
 import sys, wave
 import numpy as np
 from .song import BUILD, SONG
-from .instruments import SOUNDS_UP
+from .instruments.bells import SOUNDS_UP
 from .render import tt
 from .dsp import SR, db, lufs
 from .notation import name

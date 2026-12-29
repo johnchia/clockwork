@@ -27,10 +27,11 @@ def left(part, whole):
     P = P[on] @ SPREAD; M = bands(whole - part)[on] @ SPREAD; a, q = 0.23, 1e-10
     return 100 * np.percentile(((P + M + q) ** a - (M + q) ** a).sum(1) / ((P + q) ** a - q ** a).sum(1), 75)
 HITS = {}          # the bars in which each drum is struck
-for at, v, _ in drum_events(): HITS.setdefault({'ch': 'hat', 'oh': 'open', 'far': 'knock', 'crash': 'cymbal', 'swell': 'cymbal'}.get(v, 'hands' if v.startswith('drum-') else 'toms' if v.startswith('tom-') else v), set()).add(int(at // 16) + 1)
+for at, v, _ in drum_events(): HITS.setdefault({'ch': 'hat', 'oh': 'open', 'far': 'knock', 'crash': 'cymbal', 'swell': 'cymbal'}.get(v, 'snare' if v == 'rim' else 'hands' if v.startswith('drum-') else 'toms' if v.startswith('tom-') else v), set()).add(int(at // 16) + 1)
 def written(name, a, b):
     """is this part meant to play in bars a to b? Without this, a note ringing on from the bars before would be reported as lost"""
-    own = {'rhodes': ('rhodes', 'rhodes-chords')}.get(name, (name,)) if not SONG.by_loudness else (name,)
+    if name == 'piano': own = ('piano', 'piano-left')
+    else: own = {'rhodes': ('rhodes', 'rhodes-chords')}.get(name, (name,)) if not SONG.by_loudness else (name,)
     if name in HITS: return any(a <= b1 <= b for b1 in HITS[name])
     if not any(p in SONG.layout for p in own): return b == SONG.bars          # it only plays in the ending
     return any(x <= b and a <= y and any(SONG.line(p, k) for k in range(max(a, x), min(b, y) + 1)) if p in MELODIC else x <= b and a <= y for p in own for x, y, *_ in SONG.layout.get(p, ()))

@@ -9,11 +9,13 @@ def midi(tok):
     return PC[m.group(1)] + {'#': 1, 'b': -1, 'n': 0, '': 0}[m.group(2)] + 12 * (int(m.group(3)) + 1)
 def name(p): return 'r' if p is None else NAMES[p % 12] + str(p // 12 - 1)
 def parse(s): return parse_strong(s)[0]
-def parse_strong(s):
-    """-> list of (pitch or None, dur16), and the strength of each: c5---:.6 is a quarter note at 0.6 of the usual"""
-    out, strong = [], []
+def parse_strong(s): return parse_hand(s)[:2]
+def parse_hand(s):
+    """-> list of (pitch or None, dur16), the strength of each: c5---:.6 is a quarter note at 0.6 of the usual, and what a pianist's hand adds to it: (the other notes of
+    the chord, the notes crushed in before it). c4+e4+g4 is a chord, which goes by its highest note; d#5>e5 slips off d#5 onto e5"""
+    out, strong, more = [], [], []
     for tok in s.replace('|', ' ').split():
-        if not tok.strip('-') and not out: out.append((None, len(tok))); strong.append(1.0); continue          # at the start of a bar they hold on the last note of the bar before: song.py lengthens it
+        if not tok.strip('-') and not out: out.append((None, len(tok))); strong.append(1.0); more.append(((), ())); continue          # at the start of a bar they hold on the last note of the bar before: song.py lengthens it
         if not tok.strip('-') and out: out[-1] = (out[-1][0], out[-1][1] + len(tok)); continue          # dashes on their own carry the last note on, across a | too
         tok, _, w = tok.partition(':')
         if w.endswith('-'): raise ValueError(tok + ':' + w + ' (the strength comes after the dashes: c5---:.6)')
@@ -21,8 +23,9 @@ def parse_strong(s):
         strong.append(float(w) if w else 1.0); d = 1 + len(tok) - len(tok.rstrip('-')); t = tok.rstrip('-')
         m = re.fullmatch(r'(.+)\*(\d+)', t)          # d2*14: fourteen sixteenths, the same as d2 and thirteen dashes
         if m: t, d = m[1], int(m[2])
-        out.append((None if t == 'r' else midi(t), d))
-    return out, strong
+        *crushed, t = t.split('>'); chord = [None] if t == 'r' and not crushed else sorted(midi(x) for x in t.split('+'))
+        out.append((chord[-1], d)); more.append((tuple(chord[:-1]), tuple(midi(x) for x in crushed)))
+    return out, strong, more
 def dur(ev): return sum(d for _, d in ev)
 def tr(ev, steps, scale):
     """diatonic transposition by scale steps; scale = list of 7 pitch classes (tonic first). Notes outside the scale raise."""

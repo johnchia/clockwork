@@ -1,0 +1,25 @@
+master trim -3.7 dB; sample peak -1.50 dBFS; samples at full scale: 0
+Summary: Integrated loudness: I: -20.4 LUFS Threshold: -30.8 LUFS Loudness range: LRA: 10.6 LU Threshold: -40.8 LUFS LRA low: -27.3 LUFS LRA high: -16.7 LUFS True peak: Peak: -1.5 dBFS
+levels in bars 56-66: A-weighted (50 ms windows, 95th percentile of sounding windows), peak, rms
+  kick          -42.3   -8.5  -28.2
+  snare         -25.9   -7.8  -31.3
+  cymbal        -31.9  -13.5  -39.1
+  toms          -32.7   -8.8  -30.3
+  ride          -33.9  -12.8  -37.4
+  foot          -34.5  -15.8  -45.3
+  piano         -23.4   -5.5  -22.1
+  all drums     -26.3   -4.1  -24.4
+  reverb        -37.0  -17.4  -34.3
+by section: master rms and peak, dBFS
+    1-6   alone                     -28.7  -12.4
+    7-9   finding it                -27.8  -13.3
+   10-21  waltz                     -24.7   -7.1
+   22-29  swing                     -22.7   -4.6
+   30-45  trading                   -24.0   -3.4
+   46-53  stomp                     -21.9   -4.4
+   54-55  winding up                -21.6   -4.5
+   56-66  everything                -19.3   -1.5
+   67-70  is it over?               -28.8   -2.7
+octave bands there:   31    63   125   250   500    1k    2k    4k    8k   16k
+                   -23.1  -0.6  -0.7  -0.5   0.0  -4.6  -6.8  -9.1 -10.2 -19.8
+left -24.0 dB, right -22.8 dB; mono playback loses 1.1 dB
