@@ -51,7 +51,7 @@ def cells(s):
 class Song:
     def __init__(self, path):
         self.path = Path(path); self.slug = self.path.stem
-        self.about = []; self.title, self.tempo, self.swing, self.bars, self.lead_in, self.tail, self.slow_down = self.slug, 120.0, 0.5, None, 0.3, 6.0, None
+        self.about = []; self.artist = ''; self.title, self.tempo, self.swing, self.bars, self.lead_in, self.tail, self.slow_down = self.slug, 120.0, 0.5, None, 0.3, 6.0, None
         self.tunes, self.chords, self.progressions, self.rhythms, self.hits, self.drums = {}, {}, {}, {}, {}, {}
         self.layout, self.drum_layout, self.fills, self.once = {}, [], set(), []
         self.transpose, self.tuning, self.pan, self.sound = {}, {}, {}, {}; self.loose, self.quietest = 0.06, 0.03
@@ -82,6 +82,7 @@ class Song:
         k, _, v = line.partition(' '); v = v.strip()
         if k == 'title': self.title = v
         elif k == 'about': self.about.append(v)
+        elif k == 'artist': self.artist = v
         elif k == 'bars': self.bars = whole(v)
         elif k == 'swing':
             self.swing = number(v) / 100

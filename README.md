@@ -2,6 +2,8 @@
 
 Music written as text files. Each file in `songs/` is the whole source of one track: its notes, drums, layout and mix. Python reads it and computes every sound sample by sample, with no samples, synth plugins or MIDI in the chain.
 
+**Listen:** the finished tracks are in the [releases](https://github.com/johnchia/clockwork/releases/latest).
+
 | Song file | Track |
 | --- | --- |
 | songs/clockwork-tag.song | Clockwork Tag: two glockenspiels, organ and a light drum kit, 98 BPM |

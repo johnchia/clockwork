@@ -8,6 +8,7 @@ for SONG in "$@"; do
     echo "== $SONG"
     NAME=$(basename "$SONG" .song)
     TITLE=$(python3 -c 'from clockwork.song import SONG; print(SONG.title)' "$SONG")
+    ARTIST=$(python3 -c 'from clockwork.song import SONG; print(SONG.artist)' "$SONG")
     python3 -m clockwork.song "$SONG"          # reads the song file and says what is wrong with it, if anything
     python3 -m clockwork.render "$SONG"        # notes -> one sound file per part (stems.npz)
     python3 -m clockwork.mix "$SONG"           # parts -> mix.wav, with the levels it measured
@@ -15,5 +16,5 @@ for SONG in "$@"; do
     python3 -m clockwork.heard "$SONG"         # which parts can be heard, section by section
     python3 -m clockwork.picture "$SONG"       # score.png
     python3 -m clockwork.export_midi "$SONG"   # score.mid: the same notes as a MIDI file
-    mkdir -p build/out && sh clockwork/encode.sh "build/$NAME/mix.wav" "build/$NAME/score.png" "$TITLE" build/out
+    mkdir -p build/out && sh clockwork/encode.sh "build/$NAME/mix.wav" "build/$NAME/score.png" "$TITLE" build/out "$ARTIST"
 done
