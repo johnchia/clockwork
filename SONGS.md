@@ -1,6 +1,6 @@
 # Writing a song file
 
-A song file is the source of a track. Copy one from `songs/`, or start from the small one below, and build it with `sh build.sh songs/my-song.song`.
+A song file is the source of a track. Copy `songs/clocks.song`, or start from the small one below, and build it with `sh build.sh songs/my-song.song`. Take the structure from `clocks.song`, not the style: the tempo, instruments, harmony and form should come from the piece you want to write. The other songs in `songs/` set their levels the older way, plain `[levels]`, where turning one part up can turn others down. Borrow their drum patterns and tunes, but use `[levels loudness]`.
 To check a file without rendering it, which takes a second or two, run `python3 -m clockwork.song songs/my-song.song`. If something is wrong, it names the line. After a build, see [Reading the reports](#reading-the-reports).
 
 ```
@@ -122,7 +122,7 @@ After the steps, a line can also say:
 | `fills` | `every 8`, or bar numbers |
 | `crash`, `swell` | Bar numbers, and `@.7` for strength. A swell is a cymbal played backwards that arrives on the first beat |
 
-**`[ending]`** is a last chord after the final bar, for `glock1`, `glock2`, `glock-chords`, `rhodes` or `bass`: the part, its settings, then `notes`. `start` is seconds to wait, `step` seconds between notes, `widen` makes each gap larger than the last, `hard` is how hard it is struck (0 to 1). `level` (dB) is for the glockenspiels; `gain` (a multiplier) and `length` (seconds) are for the Rhodes and bass.
+**`[ending]`** is optional. Without it the piece ends with its last bar, which can stop, fade with `[moves]` or hold a note; most songs here have one, so use it only if the piece asks for it. It is a last chord after the final bar, for `glock1`, `glock2`, `glock-chords`, `rhodes` or `bass`: the part, its settings, then `notes`. `start` is seconds to wait, `step` seconds between notes, `widen` makes each gap larger than the last, `hard` is how hard it is struck (0 to 1). `level` (dB) is for the glockenspiels; `gain` (a multiplier) and `length` (seconds) are for the Rhodes and bass.
 
 **`[sections]`** names stretches of bars for the picture and the reports, the bars first: `1-8 intro`, `9-24 verse *`. The one ending in `*` is where levels are read; without a star, the longest.
 
