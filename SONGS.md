@@ -107,7 +107,7 @@ For swing at a fast tempo, let a sixteenth in the file be an eighth note of the 
 - **A hard pull** is `^e4-`: it bites, and then fades as the bow slows. For short, heavy notes; on a long one it dies away.
 - The rest follows from the length: notes shorter than 0.35 seconds are detached, longer ones are sustained with vibrato, and a note longer than three seconds is played with several strokes.
 - `[parts]` `viola players 2` is two people on the part, each with their own hands and tuning. Two sound like a pair, four or more like a section, and every player adds to the time it takes to render.
-- `[parts]` `violin1 edge -6` takes 6 dB off the hard, bright tone around 2.5 kHz that a violin has up close (for the cello, around 1 kHz). One violin alone is good without it; when several play together, about -6 sounds more like a group in a room.
+- `[parts]` `violin1 edge -6` takes 6 dB off the hard, bright tone around 2.5 kHz that a violin has up close (for the cello, around 1 kHz). For several playing together in a room, a `[filter]` such as `violin1 hz 1 6000` takes off the very highest overtones, as distance does.
 
 `continuo` is a small organ for the chords over a bass line. It plays a tune in which `+` joins the notes of a chord, as on the piano, so chords can change on any beat. `pedal` can play the bass itself; with `[parts]` `pedal transpose -12` it sounds an octave below the cello, as a double bass would.
 

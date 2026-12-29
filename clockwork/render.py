@@ -247,15 +247,17 @@ def trill(p, upper, seconds):
 def render_bowed(part, n):
     out = np.zeros((n, 2)); who, pan = BOW[part]; plan = bow_strokes(part)
     if not plan: return out
+    tops = [max(p for p, *_ in notes) for _, notes, *_ in plan]; near = [np.mean([q for (h, *_), q in zip(plan, tops) if abs(h - g) <= 32]) for g, *_ in plan]          # the phrase leans towards its high notes, and notes off the beat are lighter
+    lean = [(1 + 0.035 * np.clip(q - m, -6, 6)) * (1 if g % 4 == 0 else 0.78 if g % 2 else 0.9) for (g, *_), q, m in zip(plan, tops, near)]
     for k in range(SONG.players.get(part, 1)):          # each player has a hand, an ear and a chair of their own
         todo = []; up = False; free = -1; r = np.random.default_rng([167, sum(map(ord, part)) + ord(part[-1]) * 997, k]); off = 0.05 * r.normal() if k else 0.0; late = 0.006 * r.uniform(0, 1) if k else 0.0
-        for g, notes, w, hard in plan:
+        for (g, notes, w, hard), more in zip(plan, lean):
             up = False if g > free and g % 16 == 0 else not up          # down on the first beat if there is time to come back, and otherwise there and back
             one = np.random.default_rng([173, sum(map(ord, part)) + ord(part[-1]) * 997, k, int(round(16 * g))]); at = g; line = []
             for p, d, upper in notes: long = tg(at + d) - tg(at); line += [(q + off, s) for q, s in (trill(p, upper, long) if upper is not None else [(p, long)])]; at += d
             long = tg(at) - tg(g); style = 'bite' if hard else 'short' if len(notes) == 1 and long < QUICK and notes[0][2] is None else 'sing'
-            force = (0.62 if g % 4 == 0 else 0.54) * w * one.uniform(0.94, 1.06) * 10 ** (played(part, 1 + g / 16) / 40)
-            s = stroke([(q, s) for q, s in line] if k else [(int(q), s) for q, s in line], float(np.clip(force, 0.08, 1.0)), up, style, one, who=who, fingered=style != 'short'); todo.append((max(0.0, tg(g) + late + one.normal(0, 0.005)), [q for q, _ in line], s)); free = at
+            force = (0.62 if g % 4 == 0 else 0.54) * w * one.uniform(0.94, 1.06) * more * np.exp(one.normal(0, 0.10)) * 10 ** (played(part, 1 + g / 16) / 40)
+            s = stroke([(q, s) for q, s in line] if k else [(int(q), s) for q, s in line], float(np.clip(force, 0.08, 0.95)), up, style, one, who=who, fingered=style != 'short'); todo.append((max(0.0, tg(g) + late + one.normal(0, 0.005)), [q for q, _ in line], s)); free = at
         hush_all(todo); dry = np.zeros(n); stirs = np.zeros(n)
         for (t, _, s), y in zip(todo, strokes([s for *_, s in todo], 96)):
             a = int(t * SR); y = y[:n - a]; dry[a:a + len(y)] += y
