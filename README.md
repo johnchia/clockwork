@@ -39,7 +39,7 @@ Some were set from measurements of recordings: the voice, the crashes and rides,
 
 - Python 3 with numpy and Pillow
 - ffmpeg on the PATH (used to read the loudness and to encode mp4, mp3 and m4a)
-- free memory: the mix holds every part at once, which takes about 8 GB for a five-minute track and over 20 GB for Load-Bearing and Half-Heard, the longest
+- 8 GB of memory. With more it does more at the same time
 
 Only tried on Linux. The score picture uses the Inter font if it is installed and Pillow's built-in font otherwise.
 

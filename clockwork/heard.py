@@ -40,7 +40,8 @@ def written(name, a, b):
 def both(x):
     """loudness as it is, and on something that plays little below 200 Hz, as a phone or a laptop"""
     M = 1 << int(np.ceil(np.log2(len(x)))); f = np.fft.rfftfreq(M, 1 / SR); k = k_weight(f); thin = curve('hp', 200, 0.707, f) ** 2; full, less = 0.0, 0.0
-    for c in (0, 1): X = np.fft.rfft(x[:, c], M) * k; full = full + np.fft.irfft(X, M)[:len(x)] ** 2; less = less + np.fft.irfft(X * thin, M)[:len(x)] ** 2
+    del f
+    for c in (0, 1): X = np.fft.rfft(x[:, c], M) * k; full = full + np.fft.irfft(X, M)[:len(x)] ** 2; X *= thin; less = less + np.fft.irfft(X, M)[:len(x)] ** 2; del X
     return gated(full), gated(less)
 def one(k):
     with np.load(BUILD / 'stems.npz') as z: x = z[k]
@@ -51,7 +52,7 @@ def one(k):
 if __name__ == '__main__':
     GAINS = json.loads((BUILD / 'gains.json').read_text())
     with wave.open(str(BUILD / 'mix.wav')) as w: LENGTH = w.getnframes()
-    with multiprocessing.get_context('fork').Pool(min(len(GAINS), crew(LENGTH, 9))) as pool: rows = pool.map(one, GAINS, chunksize=1)
+    with multiprocessing.get_context('fork').Pool(min(len(GAINS), crew(LENGTH, 4.9))) as pool: rows = pool.map(one, GAINS, chunksize=1)
     print('what can be heard: per cent of each part\'s loudness left by the others. Below %g it is probably lost, from %g to %g faint (fine for a background)' % (LOST, LOST, FAINT))
     print(' ' * 14 + ''.join('%9s' % ('%d-%d' % (a, b)) for _, a, b in SONG.sections))
     for name, row, *_ in rows: print('  %-12s' % name + ''.join('        .' if v is None else '%8.1f%s' % (v, '!' if v < LOST else '?' if v < FAINT else ' ') for v in row))

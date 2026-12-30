@@ -3,25 +3,32 @@ import os, subprocess
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 SR = 44100
-def crew(n, each):
-    """how many to run at once: as many as there are cores, and as fit in the free memory at `each` arrays of n stereo samples"""
+def cores(): return len(os.sched_getaffinity(0)) if hasattr(os, 'sched_getaffinity') else os.cpu_count() or 2
+def free_memory():
+    """bytes that are free now. With $CLOCKWORK_MEMORY (in GB) set, never more than that: to leave room for other programs, or to try out how a smaller machine would do it"""
     try: room = os.sysconf('SC_AVPHYS_PAGES') * os.sysconf('SC_PAGE_SIZE')
     except (ValueError, OSError): room = 8e9
     try: room = max(room, 1024 * int(next(l for l in open('/proc/meminfo') if l.startswith('MemAvailable')).split()[1]))
     except (OSError, StopIteration): pass
-    return int(np.clip(room * 0.6 / (max(n, 1) * 16 * each), 1, max(1, (os.cpu_count() or 2) - 2)))
+    return min(room, float(os.environ.get('CLOCKWORK_MEMORY') or 1e9) * 1e9)
+def crew(n, each, spare=2):
+    """how many to run at once: as many as there are cores, less the spare ones, and as fit in the free memory at `each` arrays of n stereo samples"""
+    return int(np.clip(free_memory() * 0.6 / (max(n, 1) * 16 * each), 1, max(1, cores() - spare)))
 def at_once(fn, items, workers=8):
     """[fn(x) for x in items], several at a time: numpy's transforms leave the other threads free to run. The order, and so every last bit of a sum over the results, stays the same"""
     items = list(items)
     if workers < 2 or len(items) < 2: return [fn(x) for x in items]
     with ThreadPoolExecutor(min(workers, len(items))) as pool: return list(pool.map(fn, items))
 
+CHUNK = 1 << 16
 def biquad(x, b, a, pad=0.25):
-    """exact causal biquad through the frequency domain (zero padded so the tail does not wrap)"""
+    """exact causal biquad through the frequency domain (zero padded so the tail does not wrap). The spectrum is changed in place, a piece at a time: over a whole track each extra array is a quarter of a gigabyte"""
     n = len(x) + int(pad * SR); N = 1 << int(np.ceil(np.log2(n)))
-    X = np.fft.rfft(x, N); z = np.exp(-2j * np.pi * np.arange(len(X)) / N)
-    H = (b[0] + b[1] * z + b[2] * z * z) / (a[0] + a[1] * z + a[2] * z * z)
-    return np.fft.irfft(X * H, N)[:len(x)]
+    X = np.fft.rfft(x, N).astype(complex, copy=False)
+    for i in range(0, max(1, len(X) - 1), CHUNK):
+        j = i + CHUNK if i + CHUNK < len(X) - 1 else len(X); z = np.exp(-2j * np.pi * np.arange(i, j) / N)
+        X[i:j] *= (b[0] + b[1] * z + b[2] * z * z) / (a[0] + a[1] * z + a[2] * z * z)
+    return np.fft.irfft(X, N)[:len(x)]
 def _rbj(kind, f, q, gain=0.0):
     w = 2 * np.pi * f / SR; al = np.sin(w) / (2 * q); c = np.cos(w); A = 10 ** (gain / 40)
     if kind == 'lp': b = [(1 - c) / 2, 1 - c, (1 - c) / 2]; a = [1 + al, -2 * c, 1 - al]
@@ -65,7 +72,9 @@ def gated(p):
     return -0.691 + 10 * np.log10(b[b > 0.1 * b.mean()].mean()) if len(b) else -np.inf
 def db(v): return 20 * np.log10(v + 1e-30)
 def conv(x, ir):
-    n = len(x) + len(ir); N = 1 << int(np.ceil(np.log2(n))); return np.fft.irfft(np.fft.rfft(x, N) * np.fft.rfft(ir, N), N)[:len(x)]
+    n = len(x) + len(ir); N = 1 << int(np.ceil(np.log2(n)))
+    if x.dtype != float or ir.dtype != float: return np.fft.irfft(np.fft.rfft(x, N) * np.fft.rfft(ir, N), N)[:len(x)]
+    X = np.fft.rfft(x, N); X *= np.fft.rfft(ir, N); return np.fft.irfft(X, N)[:len(x)]          # in place, for the same reason
 def pk999(x): return np.percentile(np.abs(x[np.abs(x) > 1e-4]), 99.9)
 def lufs(fn):
     r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', fn, '-af', 'ebur128=peak=true', '-f', 'null', '-'], capture_output=True, text=True).stderr

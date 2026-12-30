@@ -1,7 +1,7 @@
 # The grand piano, worked out from its mechanism: a felt hammer meets the strings, the strings pull on each other through the bridge, and the bridge shakes a wooden board, which is all we hear.
 # piano_note gives the force of one key's strings on the bridge. piano_body turns everything the bridge gets into sound, so all the notes share one board, and with the pedal down, all the strings.
 import numpy as np
-from ..dsp import SR, at_once, conv, lp, bp, ring
+from ..dsp import SR, at_once, conv, crew, lp, bp, ring
 
 # Close to the measured pianos in the literature on hammers and strings (Chaigne and Askenfelt), with somewhat harder felt, and guesses at the two ends. Between these keys everything is interpolated on a log scale.
 _KEYS = (21, 36, 60, 96, 108)
@@ -88,12 +88,14 @@ def open_strings():
     y = ring(np.concatenate(c), np.concatenate(lam), int(3.5 * SR)); return y / np.sqrt((y ** 2).sum())
 ANSWER = 0.05          # how much of it there is, against the notes themselves
 def piano_body(dry, pedal):
-    """dry: (samples, zones), the force on each part of the bridge. pedal: [(down, up)] in samples. -> stereo"""
-    n = len(dry); out = np.zeros((n, 2)); dry = dry.copy(); answer = open_strings() if pedal else None; both = dry.sum(1)
+    """dry: (samples, zones), the force on each part of the bridge, to which this adds the other strings. pedal: [(down, up)] in samples. -> stereo"""
+    n = len(dry); out = np.zeros((n, 2)); answer = open_strings() if pedal else None; both = dry.sum(1)
     def ringing(span):
         a, z = span; z = min(z, n); e = min(n, z + int(0.5 * SR))
         if a < z and both[a:z].any(): x = np.zeros(e - a); x[:z - a] = both[a:z]; y = ANSWER * conv(x, answer); y[z - a:] *= np.exp(-np.arange(e - z) / SR / 0.09); return a, e, y
     for a, e, y in filter(None, at_once(ringing, pedal)): dry[a:e] += y[:, None] / len(ZONES) ** 0.5
     each = [(z, c) for z in range(len(ZONES)) for c in (0, 1)]; wood = board()
-    for (z, c), y in zip(each, at_once(lambda zc: conv(dry[:, zc[0]], wood[zc[0]][zc[1]]), each, 4)): out[:, c] += y
+    some = min(4, crew(n, 6))
+    for i in range(0, len(each), some):
+        for (z, c), y in zip(each[i:i + some], at_once(lambda zc: conv(dry[:, zc[0]], wood[zc[0]][zc[1]]), each[i:i + some])): out[:, c] += y
     return out

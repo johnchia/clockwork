@@ -4,7 +4,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from . import kept
 from .song import BOWED, BUILD, SINGERS, SONG
-from .dsp import SR, a_rms, at_once, conv, crew, db, fade_out, wander
+from .dsp import SR, a_rms, at_once, conv, cores, crew, db, fade_out, free_memory, wander
 from .groove import drum_events
 from .guitars import amp, grit, string
 from .instruments.bass import bass_note, picked_bass, sine_bass
@@ -253,24 +253,25 @@ def bowed_phrases(part):
         if abs(g - free) > 0.01: out.append([])
         out[-1].append((g, notes, w)); free = g + sum(d for _, d, _ in notes)
     return out
-def few_strokes(some): return strokes(some, 96, 2)
+def few_strokes(ids): return strokes([SOLO[i] for i in ids], 96, 2)
 def solo_strokes(todo, hands=3):
     """strokes() for the long pieces of a solo, in a few processes, each with pieces of like length"""
+    global SOLO; SOLO = todo          # the processes find it there, being copies of this one; sent to them, it would be in memory several times over
     order = sorted(range(len(todo)), key=lambda i: -len(todo[i]['press'])); shares = [order[k::hands] for k in range(hands) if order[k::hands]]; out = [None] * len(todo)
     with ProcessPoolExecutor(hands, multiprocessing.get_context('fork')) as pool:
-        for ids, got in zip(shares, pool.map(few_strokes, [[todo[i] for i in ids] for ids in shares])):
+        for ids, got in zip(shares, pool.map(few_strokes, shares)):
             for i, y in zip(ids, got): out[i] = y
     return out
 def render_solo(part, n):
     """a bowed part with `sound solo`: one player who carries the sound through each phrase"""
-    todo = []
+    todo = []; shelf = kept.Shelf(BUILD)
     for some in bowed_phrases(part):
         tops = [np.mean([p for p, *_ in notes]) for _, notes, _ in some]; bows = []
         for (g, notes, w), q in zip(some, tops):
             at = g; own = []
             for p, d, shake in notes: long = tg(at + d) - tg(at); own += trill(p, shake, long) if shake else [(int(p), long)]; at += d
             bows.append((own, float(np.clip(0.55 + 0.9 * (w - 0.9) + 0.02 * np.clip(q - np.mean(tops), -6, 6) + played(part, 1 + g / BAR) / 31, 0.12, 0.92))))
-        r = np.random.default_rng([191, sum(map(ord, part)), int(round(16 * some[0][0]))]); start = tg(some[0][0]); todo += [(max(0.0, start - 0.03 + x), s) for x, s in cut(line(bows, r, 'solo-' + BOW[part][0]))]          # a little early: the string takes a moment to speak
+        r = np.random.default_rng([191, sum(map(ord, part)), int(round(16 * some[0][0]))]); start = tg(some[0][0]); todo += [(max(0.0, start - 0.03 + x), s | {k: shelf.put(s[k]) for k in ('hz', 'speed', 'press', 'dull', 'fade')}) for x, s in cut(line(bows, r, 'solo-' + BOW[part][0]))]          # a little early: the string takes a moment to speak
     dry = np.zeros(n)
     for (t, _), y in zip(todo, solo_strokes([s for _, s in todo])): a = int(t * SR); y = y[:n - a]; dry[a:a + len(y)] += y
     pan = BOW[part][1]; return body(dry, None, 'solo-' + BOW[part][0], SONG.edge.get(part, 0.0)) * [np.cos((pan + 1) * np.pi / 4) * np.sqrt(2), np.sin((pan + 1) * np.pi / 4) * np.sqrt(2)]
@@ -290,7 +291,7 @@ def render_bowed(part, n):
     tops = [np.mean([p for p, *_ in notes]) for _, notes, *_ in plan]; near = [np.mean([q for (h, *_), q in zip(plan, tops) if abs(h - g) <= 32]) for g, *_ in plan]          # the phrase leans towards its high notes, and notes off the beat are lighter
     lean = [(1 + 0.022 * np.clip(q - m, -5, 5)) * (1 if g % 4 == 0 else 0.78 if g % 2 else 0.9) for (g, *_), q, m in zip(plan, tops, near)]
     for k in range(SONG.players.get(part, 1)):          # each player has a hand, an ear and a chair of their own
-        todo = []; up = False; free = -1; r = np.random.default_rng([167, sum(map(ord, part)) + ord(part[-1]) * 997, k]); off = 0.05 * r.normal() if k else 0.0; late = 0.006 * r.uniform(0, 1) if k else 0.0; mood = 0.009 * np.interp(np.arange(BAR * (NB + 1) + 1), np.arange(0, BAR * (NB + 2) + 1, BAR), np.random.default_rng([179, sum(map(ord, part)) + ord(part[-1]) * 997, k]).uniform(-1, 1, NB + 3))          # nobody is quite with the others: now a little ahead, now a little behind
+        shelf = kept.Shelf(BUILD); todo = []; up = False; free = -1; r = np.random.default_rng([167, sum(map(ord, part)) + ord(part[-1]) * 997, k]); off = 0.05 * r.normal() if k else 0.0; late = 0.006 * r.uniform(0, 1) if k else 0.0; mood = 0.009 * np.interp(np.arange(BAR * (NB + 1) + 1), np.arange(0, BAR * (NB + 2) + 1, BAR), np.random.default_rng([179, sum(map(ord, part)) + ord(part[-1]) * 997, k]).uniform(-1, 1, NB + 3))          # nobody is quite with the others: now a little ahead, now a little behind
         for (g, notes, w, hard), more in zip(plan, lean):
             up = False if g > free and g % BAR == 0 else not up          # down on the first beat if there is time to come back, and otherwise there and back
             one = np.random.default_rng([173, sum(map(ord, part)) + ord(part[-1]) * 997, k, int(round(16 * g))]); at = g; line = []
@@ -302,10 +303,12 @@ def render_bowed(part, n):
                 if legs[-1] and abs(q - legs[-1][-1][0]) >= LEAP: legs.append([])
                 legs[-1].append((q if k else int(q), sec))
             for i, leg in enumerate(legs):
-                here = sum(sec for _, sec in leg); s = stroke(leg, float(np.clip(force, 0.08, 0.95)), up, 'sing' if len(legs) > 1 else style, one, who=who, fingered=style != 'short', before=gone, after=long - gone - here if i < len(legs) - 1 else 0.0); place = s['where'] = place or s['where']
+                here = sum(sec for _, sec in leg); s = stroke(leg, float(np.clip(force, 0.08, 0.95)), up, 'sing' if len(legs) > 1 else style, one, who=who, fingered=style != 'short', before=gone, after=long - gone - here if i < len(legs) - 1 else 0.0); place = s['where'] = place or s['where']; s |= {k: shelf.put(s[k]) for k in ('hz', 'speed', 'press', 'dull')}          # a quarter of an hour of bowing is 2 GB of these
                 todo.append((max(0.0, start + gone), [q for q, _ in leg], s)); gone += here
             free = at
-        hush_all(todo); dry = np.zeros(n); stirs = np.zeros(n)
+        hush_all(todo)
+        for *_, s in todo: s['fade'] = shelf.put(s['fade'])
+        dry = np.zeros(n); stirs = np.zeros(n)
         for (t, _, s), y in zip(todo, strokes([s for *_, s in todo], 96)):
             a = int(t * SR); y = y[:n - a]; dry[a:a + len(y)] += y
             if not s['open']: stirs[a:a + len(y)] += y          # a string doesn't answer itself
@@ -407,12 +410,12 @@ def render_bowed_guitar(n):
     """one or two players. The first bows less steadily, through an amp as loud as [amp] says; the second is cleaner by 10 dB, and doubles the low strings more softly"""
     out = np.zeros((n, 2)); drive = SONG.amp.get('bowed-guitar', [(1, 6.0)]); two = SONG.players.get('bowed-guitar', 1) == 2; kind = SONG.sound.get('bowed-guitar', 'lead'); size = 1.0
     jobs = [(loud, part, k, unsteady, line) for k in range(1 + two) for loud, part, unsteady in ((1.0, 'bowed-guitar', 0.15 if k else 0.22), (0.4 if k else 1.0, 'bowed-guitar-low', 0.0)) for line in enumerate(bow_strokes(part))]; dis = np.zeros((2, n))
-    if jobs:          # those of about the same length together, in batches that take up to 3 GB each
+    if jobs:          # those of about the same length together, in batches that take up to 1.2 GB each
         order = sorted(range(len(jobs)), key=lambda j: tg(jobs[j][4][1][0] + sum(d for _, d, _ in jobs[j][4][1][1])) - tg(jobs[j][4][1][0])); batches = [order[a:a + 40] for a in range(0, len(order), 40)]; heard = {}
-        with ProcessPoolExecutor(min(len(batches), crew(1, 2e8)), multiprocessing.get_context('fork')) as pool:
+        with ProcessPoolExecutor(min(len(batches), crew(1, 0.8e8, 0)), multiprocessing.get_context('fork')) as pool:
             for ids, got in zip(batches, list(pool.map(bowed_batch, [[jobs[j] for j in ids] for ids in batches[::-1]]))[::-1]): heard.update(zip(ids, got))
         for j, (_, _, k, *_) in enumerate(jobs):
-            for t, x in heard[j]: add_note(dis[k], t, x)
+            for t, x in heard.pop(j): add_note(dis[k], t, x)
     for k in range(1 + two):
         di = dis[k]; size = 0.12 / max(1e-9, np.sqrt((di[np.abs(di) > 1e-6] ** 2).mean())) if not k and di.any() else size; level = by_bar(drive, n) - 10 * k
         y = (amp(di * size, level, 0.1 * k) if kind == 'lead' else grit(di * size, level, 0.1 * k, kind == 'fuzz')) * (0.5 if k else 0.7) * 10 ** (by_bar(written('bowed-guitar'), n) / 20); pan = (-0.3, 0.3)[k] if two else 0.0; out += y[:, None] * [np.cos((pan + 1) * np.pi / 4) * np.sqrt(2), np.sin((pan + 1) * np.pi / 4) * np.sqrt(2)]
@@ -449,7 +452,7 @@ def render_air(n, part='air', sound=None):
 
 # ---------- all the parts: played side by side, and only when something about them has changed ----------
 FAMILY = dict(bells='bells', held='organ bells', kit='drums cymbals', piano='piano', bass='bass', stabs='keys', keys='keys', kalimba='bells', flute='winds_strings', pad='winds_strings', strings='winds_strings', air='noises', crackle='noises', hiss='noises', feedback='noises', continuo='organ', **{p: 'bowed' for p in BOWED + ('bowed-guitar',)}, **{p: 'voice' for p in SINGERS}, hidden='cloud')      # whose files in instruments/ a job uses; the guitars are in guitars.py
-SLOW = ('bowed-guitar', 'violin1', 'violin2', 'violin3', 'violin4', 'viola', 'cello', 'piano', 'wall', 'guitar3', 'guitar1', 'strings', 'guitar2', 'held', 'kit')          # these start first
+SLOW = ('bowed-guitar', 'violin1', 'violin2', 'violin3', 'violin4', 'viola', 'cello', 'choir', 'piano', 'wall', 'guitar3', 'guitar1', 'strings', 'guitar2', 'held', 'kit')          # these start first
 # ---------- a hidden tune ----------
 def render_hidden(n):
     """a chord struck over and over, whose missing notes are the tune: see instruments/cloud.py. A note that has come back is held for its whole length while the others are struck: when it was struck too, the tune fluttered. A note fades out strike by strike over a quarter note, if there is time, stays away and comes back with the others"""
@@ -488,11 +491,14 @@ def job_list(ev, dev):
         keys=(lambda n: x if isinstance(x := render_keys(n), dict) else {'keys': x}, ('keys', 'keychords'), None), piano=solo('piano', render_piano), bass=solo('bass', render_bass), stabs=solo('stabs', render_stabs),
         kalimba=tune('kalimba', lambda p, d, v, r: kalimba_note(p, v, r), 0.12, 0.006), flute=tune('flute', flute_note, -0.12, 0.012), feedback=tune('feedback', feedback_note, -0.1, 0.0), pad=solo('pad', render_pad), strings=solo('strings', lambda n: render_pad(n, 'strings', strings_note)),
         air=solo('air', render_air), crackle=solo('crackle', lambda n: render_air(n, 'crackle', crackle)), hiss=solo('hiss', lambda n: render_air(n, 'hiss', hiss)), wall=solo('wall', render_wall), continuo=solo('continuo', render_continuo), hidden=solo('hidden', render_hidden), **{p: solo(p, lambda n, p=p: render_bowed(p, n)) for p in BOWED}, **{p: solo(p, lambda n, p=p: render_singers(p, n)) for p in SINGERS}, **{'bowed-guitar': solo('bowed-guitar', render_bowed_guitar)}, **{g: solo(g, lambda n, g=g: render_guitar(g, n)) for g in ('guitar1', 'guitar2', 'guitar3')})
+NEEDS = dict(piano=(7, 1.0), wall=(7.2, 0), air=(7.4, 0), crackle=(7, 0), hiss=(7, 0), guitar1=(7, 0), guitar2=(7, 0), guitar3=(7, 0), choir=(5, 1.1), voice=(1.2, 0.3), kit=(3, 0.1), **{p: (4.6, 0.6) for p in BOWED})          # how much memory a job takes at its worst, as measured: stereo arrays of the whole length, and GB that don't depend on the length. The others take less than 3 arrays
 def play_all(names, most=7):
-    """each part in a process of its own, a few at a time, in this order. The bowed guitar waits until it is alone, because it uses several processes and much memory itself. If one is killed, say so and stop: a Pool would wait for it for ever"""
-    ctx = multiprocessing.get_context('fork'); waiting = sorted(names, key=lambda k: k == 'bowed-guitar'); running = {}
+    """each part in a process of its own, as many at a time as there are cores and as fit in the memory, in this order. The bowed guitar waits until it is alone, because it uses several processes and much memory itself. If one is killed, say so and stop: a Pool would wait for it for ever"""
+    ctx = multiprocessing.get_context('fork'); waiting = sorted(names, key=lambda k: k == 'bowed-guitar'); running = {}; room = 0.75 * free_memory(); most = min(most, cores())
+    def need(k): arrays, more = NEEDS.get(k, (3, 0)); return arrays * LENGTH * 16 + more * 1e9
+    def fits(k): return not running or k != 'bowed-guitar' and need(k) + sum(need(j) for j, _ in running.values()) < room
     while waiting or running:
-        while waiting and len(running) < most and not (running and waiting[0] == 'bowed-guitar'): k = waiting.pop(0); p = ctx.Process(target=play_job, args=(k,)); p.start(); running[p.sentinel] = k, p
+        while len(running) < most and (k := next(filter(fits, waiting), None)): waiting.remove(k); p = ctx.Process(target=play_job, args=(k,)); p.start(); running[p.sentinel] = k, p
         for x in multiprocessing.connection.wait(list(running)):
             k, p = running.pop(x); p.join()
             if p.exitcode:
@@ -510,24 +516,27 @@ if __name__ == '__main__':
     FORM = {k: 'f8' if any(p in stems for p, *_ in pumps) else 'f4' for k, (_, stems, _) in JOBS.items()}          # a stem that is still to be pumped keeps all its digits
     clock = (n, NB, SR, S16, LEAD_IN, SONG.swing, None if T16 is None else T16.tobytes(), TUNING, np.__version__)
     BASIS = {k: kept.mark((clock, FORM[k], told, kept.code(['render.py', 'dsp.py', 'guitars.py', 'kept.py'] + ['instruments/%s.py' % f for f in FAMILY.get(k, '').split()]))) for k, (_, _, told) in JOBS.items()}
-    parts, again = {}, []
-    for k in JOBS:
-        old = kept.load(BUILD / 'kept', k, BASIS[k], SONG)
-        if old is None: again.append(k)
-        else: parts[k] = old
+    sound = {k: kept.load(BUILD / 'kept', k, BASIS[k], SONG) for k in JOBS}; again = [k for k in JOBS if sound[k] is None]
     if again:
         play_all(sorted(again, key=lambda k: SLOW.index(k) if k in SLOW else len(SLOW)))
-        for k in again: parts[k] = kept.load(BUILD / 'kept', k, BASIS[k], SONG)
-        if None in parts.values(): sys.exit('a part failed to render: ' + ', '.join(k for k, v in parts.items() if v is None))
-    parts = {s: v for k in JOBS for s, v in parts[k].items() if v is not None}          # parts that never play are left out
+        for k in again: sound[k] = kept.load(BUILD / 'kept', k, BASIS[k], SONG)
+        if None in sound.values(): sys.exit('a part failed to render: ' + ', '.join(k for k, v in sound.items() if v is None))
+    parts = {s: k for k in JOBS for s in sound[k]}          # which job made it; parts that never play are left out
     sounding = lambda k: ', '.join(sorted(j for j in k if any(s in parts for s in JOBS[j][1]) or j == 'kit' and dev)) or 'nothing'
     print('played again: %s. Unchanged: %s' % (sounding(again), sounding([k for k in JOBS if k not in again])), file=sys.stderr)
-    for k, depth, back in pumps:
-        if k in parts: parts[k] = parts[k] * pump(n, dev, depth, back)[:, None]
     order = ('organ', 'pedal', 'bass', 'stabs', 'keys', *TUNING, 'kick', 'snare', 'clap', 'hats', 'openhat', 'cymbal', 'far', 'hands', 'shaker', 'toms', 'ride', 'foot', 'keychords', 'piano', 'kalimba', 'flute', 'pad', 'air', 'crackle', 'hiss', 'feedback', 'guitar1', 'guitar2', 'guitar3', 'wall', 'strings', *BOWED, 'continuo', 'bowed-guitar', *SINGERS, 'hidden')
-    stems = {k: parts[k].astype(np.float32) for k in order if k in parts}
-    np.savez(BUILD / 'stems.npz', **stems)
+    levels = []
+    def stems():
+        """one at a time: all of them together are several GB"""
+        for k in order:
+            if k not in parts: continue
+            x = kept.stem(BUILD / 'kept', parts[k], k)
+            for p, depth, back in pumps:
+                if p == k: x = x * pump(n, dev, depth, back)[:, None]
+            x = x.astype(np.float32, copy=False); yield k, x
+            peak = float(max(x.max(), -x.min())); x = x.astype(np.float64); x *= x; levels.append('  %-7s peak %6.1f dB  rms %6.1f dB' % (k, db(peak), db(np.sqrt(x.mean()))))
+    kept.write(BUILD / 'stems.npz', stems())
     L = list(TUNING); np.save(BUILD / 'bell_events.npy', np.array([(t, L.index(l), p, g) for t, l, p, g, _ in ev]))
     np.save(BUILD / 'bar_times.npy', np.array([tt(b, 0) for b in range(1, NB + 2)]))
     print('rendered %.1f s; %d bell notes, %d drum hits; bar 1 at %.2f s, end of last bar at %.2f s' % (n / SR, len(ev), len(dev), tt(1, 0), tt(NB + 1, 0)))
-    for k, v in stems.items(): print('  %-7s peak %6.1f dB  rms %6.1f dB' % (k, db(float(np.abs(v).max())), db(np.sqrt((v.astype(np.float64) ** 2).mean()))))
+    print(*levels, sep='\n')

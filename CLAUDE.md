@@ -22,10 +22,13 @@ python3 -m clockwork.heard songs/deep-house.song       # which parts can be hear
 python3 -m clockwork.checks songs/deep-house.song      # length, peak, loudness, clicks, pitches read back; optional wav path after the song
 python3 -m clockwork.picture songs/deep-house.song     # score.png
 python3 -m clockwork.export_midi songs/deep-house.song # score.mid
+
+sh check.sh save                                       # regression check, on any machine: builds every song (or those named) and notes a fingerprint of each file in build/fingerprints.txt; run it with the old version checked out
+sh check.sh compare                                    # the same with the new version checked out, and says what has changed; also compares the reports with reference/
 ```
 
 - To judge an audio change, `render`, `mix`, `heard` and `checks` are enough. After a change to `[levels]`, `[echo]`, `[mix]`, `mix.py` or `room.py` alone, skip `render`.
-- Never run `render` and `mix` of the same song at the same time: the mix reads what the render writes. Different songs can run side by side, but a full-length mix needs about 8 GB of memory, and `load-bearing` and `half-heard` over 20 GB, so give those the machine to themselves. Rendering many string parts takes about as much; the bowed guitar waits until the others are done (`play_all`) and then uses several processes of its own. `render` plays each part (`job_list`) in a process of its own, and only those that changed (see **Kept parts**).
+- Never run `render` and `mix` of the same song at the same time: the mix reads what the render writes. Every song builds on a machine with 8 GB. Each step looks at the free memory when it starts and then uses more than half of it if that makes it quicker (`crew` in `dsp.py`, `NEEDS` in `render.py`), so two steps started together can take too much: give each a share with `CLOCKWORK_MEMORY` (in GB). A stereo part of `half-heard` is 0.4 GB as float64, so read parts one at a time, change big arrays in place, and measure a new instrument for `NEEDS`. The bowed guitar waits until the others are done (`play_all`) and then uses several processes of its own. `render` plays each part (`job_list`) in a process of its own, and only those that changed (see **Kept parts**).
 - There is no test suite or linter. The regression check is comparing step output with `reference/<song name>/*.log`; update those logs when a change to the sound is intended. The build is deterministic, so for a pure refactor every song's `mix.wav`, `score.mid` and `score.png` should be byte-identical before and after.
 - An engine change affects every song, so check all of them. A new sound or behaviour that only one track wants should be a setting in the song file whose default leaves the others alone.
 - The result can't be auditioned from here, so report what was measured and leave judgements of sound to the user.
@@ -52,7 +55,7 @@ python3 -m clockwork.export_midi songs/deep-house.song # score.mid
 - Glockenspiel bars are also levelled per pitch by the A-weighted loudness of the first quarter second of a middling stroke (`bell_level`). Harder strokes and different `take`s keep their natural differences.
 - The drums go through a shared saturation bus, and the whole mix is trimmed to a -1.5 dBFS peak. A louder drum peak therefore pulls everything else down.
 
-With `[levels loudness]`, meant for new songs, none of that sharing applies: `render.py` ignores `[moves]`, and `mix.py` measures each part's loudness, sets its level and then moves the fader (`by_ear`, `moved`), so a move affects only its own bars. The four finished tracks use the older kind.
+With `[levels loudness]`, meant for new songs, none of that sharing applies: `render.py` ignores `[moves]`, and `mix.py` measures each part's loudness, sets its level and then moves the fader (`level`, `moved`), so a move affects only its own bars. The four finished tracks use the older kind.
 
 **The desk** (`mix.py`): `on_desk` applies a part's fader and filter, `tape` the filter and wobble of the whole mix. `heard.py` subtracts each part from the finished mix, so anything new that changes the sound after the stems has to go through one of these two, or the report goes wrong. `organ`, `stabs`, `pad` and `strings` have their filter in `render.py` instead.
 

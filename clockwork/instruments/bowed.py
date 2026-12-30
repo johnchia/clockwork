@@ -17,20 +17,26 @@ def crumbs(r, n):
     """noise that is weaker the higher it goes: slower unevenness is felt by the string as noise, quicker as hiss"""
     N = 1 << int(np.ceil(np.log2(n))); X = np.fft.rfft(r.normal(0, 1, N)) / (1 + (np.fft.rfftfreq(N, 1 / FS) / GRAIN) ** 2); y = np.fft.irfft(X, N)[:n]; return y / y.std()
 def bow(hz, speed, press, where, dull, seeds, rosin):
-    """many strokes at once, each on a string of its own that starts at rest. All (strokes, steps) at FS: hz, the pitch; speed of the bow, m/s, negative for an up stroke; press, as a share of the most the string can take
-    before it only creaks (0: the bow is off). where: how far from the bridge, as a share of the string; dull (strokes, steps): how much the finger and the string itself dampen the high overtones; rosin: how uneven the grip is. -> force on the bridge, and whether the string was slipping"""
-    m, n = hz.shape; size = 4096; near = np.zeros((m, size)); far = np.zeros((m, size)); row = np.arange(m) * size; out = np.zeros((n, m), np.float32); slid = np.zeros((n, m), bool)
-    a, b = 0.50 * np.ones(m), dull.T.copy(); la, lb = a / (1 - a), dull / (1 - dull); period = FS / hz; there = period * where[:, None] - la[:, None]; back = period * (1 - where[:, None]) - lb
-    load = (press * np.abs(speed).clip(0.02) / (where[:, None] * (GRIP - GLIDE))); rough = np.stack([1 + much * (1 - 0.8 * np.exp(-np.arange(n) / FS / 0.09)) * crumbs(np.random.default_rng(s), n) for s, much in zip(seeds, rosin)]).clip(0.2)
-    speed, load, there, back = speed.T.copy(), (load * rough).T.copy(), there.T.copy(), back.T.copy(); x1, x2 = np.zeros(m), np.zeros(m); slipping = np.zeros(m, bool); nf, ff = near.ravel(), far.ravel(); rolled = np.zeros(m); ease = 1 - np.exp(-1 / (0.1 * period.mean(1)))
+    """many strokes at once, each on a string of its own that starts at rest. A list with one line for each, at FS; a shorter one goes on as it ended, without the bow: hz, the pitch; speed of the bow, m/s, negative for an up stroke; press, as a share of the most the string can take
+    before it only creaks (0: the bow is off). where: how far from the bridge, as a share of the string; dull: how much the finger and the string itself dampen the high overtones; rosin: how uneven the grip is. -> force on the bridge, and whether the string was slipping"""
+    m, n = len(hz), max(map(len, hz)); size = 4096; near = np.zeros((m, size)); far = np.zeros((m, size)); row = np.arange(m) * size; out = np.zeros((n, m), np.float32); slid = np.zeros((n, m), bool)
+    a = 0.50 * np.ones(m); la = a / (1 - a); settle = 1 - 0.8 * np.exp(-np.arange(n) / FS / 0.09); rough = np.stack([(1 + much * settle * crumbs(np.random.default_rng(s), n)).clip(0.2) for s, much in zip(seeds, rosin)])
+    x1, x2 = np.zeros(m), np.zeros(m); slipping = np.zeros(m, bool); nf, ff = near.ravel(), far.ravel(); rolled = np.zeros(m); ease = 1 - np.exp(-1 / (0.1 * np.array([(FS / np.pad(x, (0, n - len(x)), mode='edge')).mean() for x in hz])))
+    def steps(lines, a, z, holds):
+        """steps a to z of these lines -> (steps, strokes). Only a short stretch is laid out at a time: whole, a batch of long strokes took over 6 GB"""
+        y = np.zeros((z - a, m))
+        for k, x in enumerate(lines): own = x[a:z]; y[:len(own), k] = own; y[len(own):, k] = x[-1] if holds else 0.0
+        return y
     def read(line, i, late):
         k = late.astype(np.int64); u = late - k; at = i - k; p, q, r, s = (line.take(row + ((at + j) & 4095)) for j in (1, 0, -1, -2))          # four points around the moment, on a curve
         return q + 0.5 * u * (r - p + u * (2 * p - 5 * q + 4 * r - s + u * (3 * (q - r) + s - p)))
     for i in range(n):
-        h, g = read(nf, i, there[i]), read(ff, i, back[i]); w = load[i] * (1 + TWIST); gap = speed[i] - h - g + TWIST * rolled; size_ = np.abs(gap)          # gap: how far the string's own motion is from the bow's
+        o = i & 4095
+        if not o: z = min(n, i + 4096); fast, b, period = steps(speed, i, z, False), steps(dull, i, z, True), FS / steps(hz, i, z, True); there = period * where - la; back = period * (1 - where) - b / (1 - b); load = steps(press, i, z, False) * np.abs(fast).clip(0.02) / (where * (GRIP - GLIDE)) * rough[:, i:z].T
+        h, g = read(nf, i, there[o]), read(ff, i, back[o]); w = load[o] * (1 + TWIST); gap = fast[o] - h - g + TWIST * rolled; size_ = np.abs(gap)          # gap: how far the string's own motion is from the bow's
         B = SOON - size_ + w * GLIDE; disc = B * B - 4 * SOON * (w * GRIP - size_); root = 0.5 * (np.sqrt(np.maximum(disc, 0)) - B); slipping = (size_ > w * GRIP) | (slipping & (disc > 0) & (root > 0))
         f = np.where(slipping, np.sign(gap) * (size_ - root), gap) / (1 + TWIST); rolled += ease * (f - rolled)          # holding, the string moves with the bow; slipping, it only feels the rub
-        x1 = (1 - a) * (g + f) + a * x1; x2 = (1 - b[i]) * (h + f) + b[i] * x2; j = i & 4095; nf[row + j] = -0.995 * x1; ff[row + j] = -0.992 * x2; out[i] = g + f; slid[i] = slipping
+        x1 = (1 - a) * (g + f) + a * x1; x2 = (1 - b[o]) * (h + f) + b[o] * x2; nf[row + o] = -0.995 * x1; ff[row + o] = -0.992 * x2; out[i] = g + f; slid[i] = slipping
     return out.T, slid.T
 
 # ---------- the player ----------
@@ -143,8 +149,8 @@ def strokes(todo, some=32, tries=9):
 def play(todo, some):
     out = [None] * len(todo); order = sorted(range(len(todo)), key=lambda i: len(todo[i]['hz']))
     for a in range(0, len(order), some):
-        ids = order[a:a + some]; n = max(len(todo[i]['hz']) for i in ids); full = lambda k, edge: np.stack([np.pad(todo[i][k], (0, n - len(todo[i][k])), **edge) for i in ids])
-        y, _ = bow(full('hz', dict(mode='edge')), full('speed', {}), full('press', {}), np.array([todo[i]['where'] for i in ids]), full('dull', dict(mode='edge')), [todo[i]['seed'] for i in ids], [todo[i]['rosin'] for i in ids])
+        ids = order[a:a + some]; every = lambda k: [todo[i][k] for i in ids]
+        y, _ = bow(every('hz'), every('speed'), every('press'), np.array(every('where')), every('dull'), every('seed'), every('rosin'))
         for i, x in zip(ids, y): x = x[:len(todo[i]['hz'])] * todo[i]['fade']; N = 1 << int(np.ceil(np.log2(len(x)))); X = np.fft.rfft(x, N); out[i] = (np.fft.irfft(X[:N // UP // 2 + 1], N // UP) / UP)[:len(x) // UP]
     return out
 
