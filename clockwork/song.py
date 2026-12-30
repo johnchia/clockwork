@@ -13,7 +13,7 @@ GUITARS = ('guitar1', 'guitar2', 'guitar3', 'guitar-wall')
 LEVELS = ('glock', 'organ', 'pedal', 'bass', 'rhodes', 'stabs', 'kick', 'snare', 'clap', 'hat', 'open', 'cymbal', 'knock', 'kalimba', 'flute', 'pad', 'air', 'hands', 'shaker', 'strings', 'toms', 'ride', 'feedback', 'crackle', 'hiss', 'piano', 'foot') + GUITARS + BOWED + ('continuo', 'bowed-guitar', 'hidden') + SINGERS
 SPLIT = ('glock1', 'glock2', 'glock-chords', 'rhodes-chords')      # in [levels loudness] these have a level each, instead of sharing glock and rhodes
 DRUMS = ('kick', 'snare', 'clap', 'hat', 'open', 'cymbal', 'knock', 'hands', 'shaker', 'toms', 'ride', 'foot')
-SOUNDS = {'kick': ('soft', 'deep', 'round', 'live', 'jazz'), 'snare': ('small', 'live', 'jazz'), 'toms': ('rock', 'jazz'), 'ride': ('rock', 'jazz'), 'bass': ('warm', 'sine', 'picked'), 'crash': ('soft', 'live', 'wash', 'wash-small', 'bloom', 'bloom-thin'), 'air': ('wind', 'hum'), 'hidden': ('organ', 'voices')} | {g: ('lead', 'overdrive', 'fuzz') for g in GUITARS + ('bowed-guitar',)}
+SOUNDS = {'kick': ('soft', 'deep', 'round', 'live', 'jazz'), 'snare': ('small', 'live', 'jazz'), 'toms': ('rock', 'jazz'), 'ride': ('rock', 'jazz'), 'bass': ('warm', 'sine', 'picked'), 'crash': ('soft', 'live', 'wash', 'wash-small', 'bloom', 'bloom-thin'), 'air': ('wind', 'hum'), 'hidden': ('organ', 'voices'), 'cello': ('solo',)} | {g: ('lead', 'overdrive', 'fuzz') for g in GUITARS + ('bowed-guitar',)}
 class SongError(Exception): pass
 def number(s):
     try: return float(s)

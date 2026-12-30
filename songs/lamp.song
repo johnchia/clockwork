@@ -1,0 +1,234 @@
+title    A Lamp in the Next Room
+about    For cello and piano. One tune, played slowly.
+artist   Claude & John Chia
+bars     62
+beats    3
+tempo    58
+tail     9
+
+# The players breathe together: the time eases at the end of each phrase, and moves on a little in the middle.
+[time]
+tempo 1 54, 5 58, 11.5 58, 12.9 53, 13 58, 19 57, 20.9 48, 21 60, 28 58, 28.9 50, 29 61, 34 62, 36 56, 36.9 46, 37 56, 44 57, 44.9 51, 45 57, 51 54, 53 52, 57 50, 60 45, 62 38
+
+[chords]
+D = d2 a2 f#3
+Bm = b1 f#2 d3
+G = g1 d2 b2
+Asus = a1 e2 d3
+A = a1 e2 c#3
+DF = f#1 d2 a2
+Em = e2 b2 g3
+F#m = f#1 c#2 a2
+AC = c#2 a2 e3
+F# = f#1 c#2 a#2
+Gm = g1 d2 a#2
+[progression verse]
+D Bm G Asus DF G Em A Bm F#m G DF Em A D D
+[progression middle]
+Bm G D AC Bm G Em F# G A F#m Bm Em DF G A
+[progression end]
+G DF Em D G Gm D D D D
+
+# ---------- the cello ----------
+
+[tune song]
+f#3*4 d4*8
+(c#4*4 b3*4 a3*4) @.9
+b3*8 d4*4
+e4*12 @.95
+f#3*4 d4*8
+(e4*4 d4*4) b3*4 @.9
+g3*4 (b3*4 a3*4) @.85
+a3*8:.8 r*4
+(b3*4 c#4*4 d4*4)
+c#4*8 a3*4
+(b3*4 a3*4 g3*4) @.9
+f#3*8 a3*4 @.85
+g3*4 b3*8 @.9
+(d4*6 c#4*6) @.9
+d4*12 @.8
+-------- r*4
+[tune middle]
+r*4 (d4*4 e4*4) @.9
+f#4*8 e4*4
+d4*8 a3*4 @.9
+(c#4*8 e4*4) @.95
+d4*4 f#4*8
+(g4*6 f#4*2 e4*4) @1.05
+e4*8 b3*4 @.95
+(a#3*8 c#4*4) @.9
+b3*4 d4*4 g4*4 @1.05
+(a4*8 g4*4) @1.15
+f#4*8 e4*4 @1.1
+d4*12
+(e4*4 d4*4 b3*4) @.9
+a3*8 d4*4 @.85
+(b3*8 a3*4) @.8
+a3*8:.7 r*4
+[tune under]             # the piano has the tune, and the cello goes below it
+d3*12 @.7
+(d3*8 f#3*4) @.7
+b2*12 @.7
+(d3*6 e3*6) @.7
+f#2*12 @.7
+(g2*8 b2*4) @.7
+(b2*8 d3*4) @.75
+(c#3*6 e3*6) @.8
+[tune last]
+r*4 (b3*4 d4*4) @.8
+a3*12 @.75
+r*4 (g3*4 b3*4) @.75
+(a3*8 f#3*4) @.7
+(b3*8 d4*4) @.75
+a#3*12 @.7
+a3*12 @.65
+------------
+f#3*12 @.5
+-------- r*4
+
+# ---------- the piano ----------
+
+[tune before]
+r*4 a4*4 d5*4 @.5
+r*2 f#4*2 b4*8 @.5
+r*4 d5*4 b4*4 @.45
+e5*12 @.45
+[tune before-left]
+d2*4 a2+f#3*8:.8 @0.45
+b1*4 f#2+d3*8:.8 @0.45
+g1*4 d2+b2*8:.8 @0.45
+a1*4 e2+d3*8:.8 @0.45
+[tune left]
+d2*4 a2+f#3*8:.8 @0.5
+b1*4 f#2+d3*8:.8 @0.5
+g1*4 d2+b2*8:.8 @0.5
+a1*4 e2+d3*8:.8 @0.5
+f#1*4 d2+a2*8:.8 @0.5
+g1*4 d2+b2*8:.8 @0.5
+e2*4 b2+g3*8:.8 @0.5
+a1*4 e2+c#3*8:.8 @0.5
+b1*4 f#2+d3*8:.8 @0.5
+f#1*4 c#2+a2*8:.8 @0.5
+g1*4 d2+b2*8:.8 @0.5
+f#1*4 d2+a2*8:.8 @0.5
+e2*4 b2+g3*8:.8 @0.5
+a1*4 e2+c#3*8:.8 @0.5
+d2*4 a2+f#3*8:.8 @0.5
+d2*4 a2+f#3*8:.8 @0.5
+[tune left-middle]
+b1*4 f#2+d3*8:.8 @0.6
+g1*4 d2+b2*8:.8 @0.6
+d2*4 a2+f#3*8:.8 @0.6
+c#2*4 a2+e3*8:.8 @0.6
+b1*4 f#2+d3*8:.8 @0.6
+g1*4 d2+b2*8:.8 @0.6
+e2*4 b2+g3*8:.8 @0.6
+f#1*4 c#2+a#2*8:.8 @0.6
+g1*4 d2+b2*8:.8 @0.6
+a1*4 e2+c#3*8:.8 @0.6
+f#1*4 c#2+a2*8:.8 @0.6
+b1*4 f#2+d3*8:.8 @0.6
+e2*4 b2+g3*8:.8 @0.6
+f#1*4 d2+a2*8:.8 @0.6
+g1*4 d2+b2*8:.8 @0.6
+a1*4 e2+c#3*8:.8 @0.6
+[tune left-end]
+g1*4 d2+b2*8:.8 @0.42
+f#1*4 d2+a2*8:.8 @0.42
+e2*4 b2+g3*8:.8 @0.42
+d2*4 a2+f#3*8:.8 @0.42
+g1*4 d2+b2*8:.8 @0.42
+g1*4 d2+a#2*8:.8 @0.42
+d2*4 a2+f#3*8:.8 @0.42
+d2*4 a2+f#3*8:.8 @0.42
+d2+a2*12 @.4
+silent
+[tune right]
+r*2 a4*2 d5*2 f#5*4 e5*2 @0.45
+r*4 b4*4 f#4*4 @0.45
+r*2 g4*2 b4*2 d5*4 f#5*2 @0.45
+r*4 e5*4 d5*4 @0.45
+r*4 f#5*4 d5*4 @0.45
+r*2 g4*2 b4*2 d5*4 f#5*2 @0.45
+r*4 g4*4 b4*4 @0.45
+r*2 a4*2 c#5*2 e5*4 c#5*2 @0.45
+r*2 f#4*2 b4*2 d5*4 c#5*2 @0.45
+r*4 c#5*4 a4*4 @0.45
+r*2 g4*2 b4*2 d5*4 f#5*2 @0.45
+r*4 f#5*4 d5*4 @0.45
+r*4 g4*4 b4*4 @0.45
+r*2 a4*2 c#5*2 e5*4 c#5*2 @0.45
+r*4 d5*4 a4*4 @0.45
+r*2 a4*2 d5*2 f#5*4 e5*2 @0.45
+[tune right-middle]
+r*4 b4*4 f#4*4 @0.55
+r*4 b4*4 d5*4 @.55
+r*4 d5*4 a4*4 @0.55
+r*2 a4*2 e5*2 a5*6 @0.55
+r*2 f#4*2 b4*2 d5*4 c#5*2 @0.55
+r*4 b4*4 d5*4 @0.55
+r*2 g4*2 b4*2 e5*4 d5*2 @0.55
+r*4 f#4*4 a#4*4 @0.55
+r*4 b4*4 d5*4 @0.55
+r*2 a4*2 c#5*2 e5*4 c#5*2 @0.55
+r*4 c#5*4 a4*4 @0.55
+r*2 f#4*2 b4*2 d5*4 c#5*2 @0.55
+r*2 g4*2 b4*2 e5*4 d5*2 @0.55
+r*4 f#5*4 d5*4 @0.55
+r*2 g4*2 b4*2 d5*4 f#5*2 @0.55
+r*4 e5*4 c#5*4 @0.55
+[tune right-song]        # the tune, an octave up
+f#4*4 d5*8 @.75
+c#5*4 b4*4 a4*4 @.65
+b4*8 d5*4 @.7
+e5*12 @.7
+f#4*4 d5*8 @.75
+e5*4 d5*4 b4*4 @.65
+g4*4 b4*4 a4*4 @.6
+a4*4 e4*2:1.1 a4*2:1.2 c#5*2:1.3 e5*2:1.3 @.55          # and leads the cello back in
+[tune right-end]
+r*4 d5*4 b4*4 @.4
+r*4 a4*4 d5*4 @.4
+r*4 b4*8 @.38
+r*4 a4*8 @.36
+r*4 d5*4 b4*4 @.38
+r*4 d5*8 @.36
+r*4 f#5*8 @.36
+r*4 d5*4 a4*4 @.32
+f#4+d5*12 @.3
+silent
+
+[layout]
+harmony     5-20 verse, 21-36 middle, 37-52 verse, 53-62 end
+cello       5-20 song, 21-36 middle, 37-44 under, 45-52 song from 9, 53-62 last
+piano       1-4 before, 5-20 right, 21-36 right-middle, 37-44 right-song, 45-52 right from 9, 53-62 right-end
+piano-left  1-4 before-left, 5-20 left, 21-36 left-middle, 37-52 left, 53-62 left-end
+
+[sections]
+1-4     the piano alone
+5-20    the tune
+21-36   further away *
+37-44   the piano has it
+45-52   and gives it back
+53-62   the lamp goes out
+
+[sustain]
+1-62 12
+
+[parts]
+cello sound solo         # one player who carries the sound through each phrase
+
+[levels loudness]
+cello -19   piano -22
+
+[moves]
+cello   5 -1, 21 0, 28 1, 31 1.5, 36 0, 37 -4, 43 -4, 45 -4, 47.5 0, 53 -1, 62 -4
+piano   1 0, 20 0, 37 2, 43.5 2, 46.5 0
+
+[reverb]
+seconds 3.5
+cello -14   piano -13
+
+[picture]
+5    THE TUNE  Bars 5-12: the cello, over the piano
+37   THE PIANO HAS IT  Bars 37-44: the same tune, with the cello underneath

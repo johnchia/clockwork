@@ -111,6 +111,8 @@ For swing at a fast tempo, let a sixteenth in the file be an eighth note of the 
 - `[parts]` `viola players 2` is two people on the part, each with their own hands and tuning. Two sound like a pair, four or more like a section, and every player adds to the time it takes to render.
 - `[parts]` `violin1 edge -6` takes 6 dB off the hard, bright tone around 2.5 kHz that a violin has up close (for the cello, around 1 kHz). For several playing together in a room, a `[filter]` such as `violin1 hz 1 6000` takes off the very highest overtones, as distance does.
 
+- `[parts]` `cello sound solo` is for a cello with the tune to itself. The string is never let go within a phrase, so the sound carries through every change of the bow, long notes open out and only the last one closes, and the tone is rounder. A phrase ends at a rest, so write rests where the player should breathe. It is always one player, and hard pulls are ignored. Because the line doesn't stop between notes, a sudden step in `[moves]` is heard as a jump: spread it over two bars or put it in a rest. `songs/lamp.song` has it.
+
 `continuo` is a small organ for the chords over a bass line. It plays a tune in which `+` joins the notes of a chord, as on the piano, so chords can change on any beat. `pedal` can play the bass itself; with `[parts]` `pedal transpose -12` it sounds an octave below the cello, as a double bass would.
 
 The three movements in `songs/rv522.song`, `rv522-2.song` and `rv522-3.song` have all of this but the hard pulls.

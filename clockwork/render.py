@@ -9,7 +9,7 @@ from .groove import drum_events
 from .guitars import amp, grit, string
 from .instruments.bass import bass_note, picked_bass, sine_bass
 from .instruments.bells import SOUNDS_UP, TUNING, bell_level, bell_take, kalimba_note, rng
-from .instruments.bowed import FS, OPEN, body, hush_all, stroke, strokes
+from .instruments.bowed import FS, OPEN, body, cut, hush_all, line, stroke, strokes
 from .instruments.cloud import breath, cloud_note
 from .instruments.cymbals import bloom_crash, crash, foot, hat, jazz_ride, live_crash, open_hat, ride, wash_crash
 from .instruments.drums import JAZZ_TOMS, clap, deep_kick, drum_high, drum_low, drum_slap, jazz_kick, jazz_snare, knock, live_kick, live_snare, rim, round_kick, shaker, snare, soft_kick, tom_high, tom_low, tom_mid
@@ -246,6 +246,34 @@ def bow_strokes(part):
         p, d, shake = notes[0]; k = max(1, int(np.ceil((tg(g + d) - tg(g)) / BOWFUL))) if len(notes) == 1 and shake is None else 1
         again += [(g + d * i / k, [(p, d / k, None)], w, hard and i == 0) for i in range(k)] if k > 1 else [(g, notes, w, hard)]
     return again
+def bowed_phrases(part):
+    """the strokes of bow_strokes(), gathered up to the next rest"""
+    out = []; free = -1
+    for g, notes, w, hard in bow_strokes(part):
+        if abs(g - free) > 0.01: out.append([])
+        out[-1].append((g, notes, w)); free = g + sum(d for _, d, _ in notes)
+    return out
+def few_strokes(some): return strokes(some, 96, 2)
+def solo_strokes(todo, hands=3):
+    """strokes() for the long pieces of a solo, in a few processes, each with pieces of like length"""
+    order = sorted(range(len(todo)), key=lambda i: -len(todo[i]['press'])); shares = [order[k::hands] for k in range(hands) if order[k::hands]]; out = [None] * len(todo)
+    with ProcessPoolExecutor(hands, multiprocessing.get_context('fork')) as pool:
+        for ids, got in zip(shares, pool.map(few_strokes, [[todo[i] for i in ids] for ids in shares])):
+            for i, y in zip(ids, got): out[i] = y
+    return out
+def render_solo(part, n):
+    """a bowed part with `sound solo`: one player who carries the sound through each phrase"""
+    todo = []
+    for some in bowed_phrases(part):
+        tops = [np.mean([p for p, *_ in notes]) for _, notes, _ in some]; bows = []
+        for (g, notes, w), q in zip(some, tops):
+            at = g; own = []
+            for p, d, shake in notes: long = tg(at + d) - tg(at); own += trill(p, shake, long) if shake else [(int(p), long)]; at += d
+            bows.append((own, float(np.clip(0.55 + 0.9 * (w - 0.9) + 0.02 * np.clip(q - np.mean(tops), -6, 6) + played(part, 1 + g / BAR) / 31, 0.12, 0.92))))
+        r = np.random.default_rng([191, sum(map(ord, part)), int(round(16 * some[0][0]))]); start = tg(some[0][0]); todo += [(max(0.0, start - 0.03 + x), s) for x, s in cut(line(bows, r, 'solo-' + BOW[part][0]))]          # a little early: the string takes a moment to speak
+    dry = np.zeros(n)
+    for (t, _), y in zip(todo, solo_strokes([s for _, s in todo])): a = int(t * SR); y = y[:n - a]; dry[a:a + len(y)] += y
+    pan = BOW[part][1]; return body(dry, None, 'solo-' + BOW[part][0], SONG.edge.get(part, 0.0)) * [np.cos((pan + 1) * np.pi / 4) * np.sqrt(2), np.sin((pan + 1) * np.pi / 4) * np.sqrt(2)]
 def broken(chord, d):
     """a chord on a bowed instrument, whose bow reaches two strings at the most: broken into sixteenths, up from the lowest note and down again, as soloists did -> d notes"""
     if d < len(chord): return ((chord[0],) if d > 1 else ()) + chord[len(chord) - max(1, d - 1):]
@@ -256,6 +284,7 @@ def trill(p, shake, seconds):
     if lower: turn = min(0.125 * seconds, 0.11); return trill(p, (upper,), seconds - 2 * turn) + [(lower[0], turn), (p, turn)]
     turns = max(1, int(0.8 * seconds / SHAKE / 2)); one = min(SHAKE, seconds / 2 / turns); return [(upper, one), (p, one)] * (turns - 1) + [(upper, one), (p, seconds - (2 * turns - 1) * one)]
 def render_bowed(part, n):
+    if SONG.sound.get(part) == 'solo': return render_solo(part, n)
     out = np.zeros((n, 2)); who, pan = BOW[part]; plan = bow_strokes(part)
     if not plan: return out
     tops = [np.mean([p for p, *_ in notes]) for _, notes, *_ in plan]; near = [np.mean([q for (h, *_), q in zip(plan, tops) if abs(h - g) <= 32]) for g, *_ in plan]          # the phrase leans towards its high notes, and notes off the beat are lighter

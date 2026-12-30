@@ -13,6 +13,7 @@ Music written as text files. Each file in `songs/` is the whole source of one tr
 | songs/rv522-3.song | The third movement |
 | songs/half-heard.song | Half-Heard: slow, wide post-rock for a guitar played with a cello bow, strings, and a singer whose words are in no language |
 | songs/afterimage.song | Afterimage: a piano plays a tune and stops, and a pulsing chord goes on with it by leaving out each note before it is due |
+| songs/lamp.song | A Lamp in the Next Room: a short, quiet piece for cello and piano, one tune played slowly |
 | songs/clockwork-tag.song | Clockwork Tag: two glockenspiels, organ and a light drum kit, 98 BPM |
 | songs/deep-house.song | Clockwork Tag (deep house): Rhodes, glockenspiel, chord stabs, bass and drums, 120 BPM |
 | songs/load-bearing.song | Load-Bearing: post-rock for guitars, strings and a live kit, 72 BPM |

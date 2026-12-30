@@ -1,0 +1,16 @@
+master trim -1.5 dB; sample peak -1.50 dBFS; samples at full scale: 0
+Summary: Integrated loudness: I: -18.1 LUFS Threshold: -28.3 LUFS Loudness range: LRA: 8.8 LU Threshold: -38.3 LUFS LRA low: -23.0 LUFS LRA high: -14.3 LUFS True peak: Peak: -1.5 dBFS
+levels in bars 21-36: A-weighted (50 ms windows, 95th percentile of sounding windows), peak, rms
+  piano         -25.5   -4.0  -23.3
+  cello         -20.4   -3.5  -20.5
+  reverb        -30.4  -11.7  -28.4
+by section: master rms and peak, dBFS
+    1-4   the piano alone           -25.9   -9.6
+    5-20  the tune                  -21.2   -6.3
+   21-36  further away              -18.0   -1.5
+   37-44  the piano has it          -21.3   -4.8
+   45-52  and gives it back         -20.6   -5.8
+   53-62  the lamp goes out         -24.9   -7.9
+octave bands there:   31    63   125   250   500    1k    2k    4k    8k   16k
+                   -49.3 -17.0 -15.3  -4.5   0.0  -8.7 -15.8 -19.3 -32.6 -62.0
+left -20.4 dB, right -21.3 dB; mono playback loses 1.5 dB
