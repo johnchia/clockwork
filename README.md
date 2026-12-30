@@ -1,6 +1,8 @@
 # Clockwork
 
-Music written as text files. Each file in `songs/` is the whole source of one track: its notes, drums, layout and mix. Python reads it and computes every sound sample by sample, with no samples, synth plugins or MIDI in the chain.
+Clockwork is a band that exists only as code. A bow grips a string and lets it slip; a felt hammer strikes a piano string, which shakes a wooden soundboard. The strings and the piano are simulated from how they work, and the other instruments are modelled more simply or shaped by measurement and by ear. There are no samples and no plugins.
+
+Each piece is a text file in `songs/` with its notes, drums, layout and mix, so a person or an AI agent can write one, change a line and hear the difference.
 
 **Listen:** the finished tracks are in the [releases](https://github.com/johnchia/clockwork/releases/latest).
 
@@ -22,6 +24,16 @@ Music written as text files. Each file in `songs/` is the whole source of one tr
 `sh build.sh songs/clocks.song` builds one track in one to five minutes, depending on its length; `sh build.sh` builds them all. The finished mp4, mp3 and m4a go to `build/out/`; the mix, score picture and MIDI file go to `build/<song file's name>/`.
 
 To write a new one, see [SONGS.md](SONGS.md). It describes the format and has a small song to start from.
+
+## How the sounds are made
+
+| | Instruments |
+| --- | --- |
+| Simulated from the mechanism | Violin, viola, cello and bowed guitar: the bow gripping and slipping on the string. Grand piano: hammer, strings and soundboard |
+| Built on physical principles, but simplified | Glockenspiel, kalimba, electric guitars and their amps, Rhodes, the singing voice, the first reflections of the room |
+| Shaped to sound right | Cymbals, most of the drums, flute, organ, pads |
+
+Some were set from measurements of recordings: the voice, the crashes and rides, and the bodies of the violin and the cello. None of that audio is in here.
 
 ## What you need
 
