@@ -33,6 +33,7 @@ def written(name, a, b):
     """is this part meant to play in bars a to b? Without this, a note ringing on from the bars before would be reported as lost"""
     if name == 'piano': own = ('piano', 'piano-left')
     else: own = {'rhodes': ('rhodes', 'rhodes-chords')}.get(name, (name,)) if not SONG.by_loudness else (name,)
+    if name == 'hidden': return any(SONG.around(k) for k in range(a, b + 1))
     if name in HITS: return any(a <= b1 <= b for b1 in HITS[name])
     if not any(p in SONG.layout for p in own): return b == SONG.bars          # it only plays in the ending
     return any(x <= b and a <= y and any(SONG.line(p, k) for k in range(max(a, x), min(b, y) + 1)) if p in MELODIC else x <= b and a <= y for p in own for x, y, *_ in SONG.layout.get(p, ()))

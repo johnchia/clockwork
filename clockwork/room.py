@@ -53,6 +53,7 @@ PLACES = dict(
     cello=   ((4.1, 6.4, 0.7),        -14.0, -11.0),
     continuo=((4.5, 9.0, 1.8),        -11.0,  -9.0),
     voice=   ((4.5, 4.4, 1.6),        -15.0, -11.0),
+    hidden=  ((4.5, 6.5, 2.0),        -22.0, -17.0),          # its gaps have to stay empty
     choir=   ((4.5, 9.0, 1.8),        -11.0,  -8.0),
     bass=    ((4.5, 6.0, 0.6),        -30.0, -40.0)) | {'bowed-guitar': ((3.6, 6.0, 0.8), -14.0, -11.0)}      # next to nothing: low notes stay clean
 def early(place, bounces=3):

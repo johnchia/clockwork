@@ -10,6 +10,7 @@ from .guitars import amp, grit, string
 from .instruments.bass import bass_note, picked_bass, sine_bass
 from .instruments.bells import SOUNDS_UP, TUNING, bell_level, bell_take, kalimba_note, rng
 from .instruments.bowed import FS, OPEN, body, hush_all, stroke, strokes
+from .instruments.cloud import breath, cloud_note
 from .instruments.cymbals import bloom_crash, crash, foot, hat, jazz_ride, live_crash, open_hat, ride, wash_crash
 from .instruments.drums import JAZZ_TOMS, clap, deep_kick, drum_high, drum_low, drum_slap, jazz_kick, jazz_snare, knock, live_kick, live_snare, rim, round_kick, shaker, snare, soft_kick, tom_high, tom_low, tom_mid
 from .instruments.keys import keys_note, stab_note
@@ -418,15 +419,46 @@ def render_air(n, part='air', sound=None):
     bars = np.interp(t, times, range(1, NB + 1)); return sound(n) * (0.1 * g * 10 ** (np.interp(bars, *zip(*written(part))) / 20) * np.minimum(1, t / 3) * np.minimum(1, (n / SR - t) / 4))[:, None]
 
 # ---------- all the parts: played side by side, and only when something about them has changed ----------
-FAMILY = dict(bells='bells', held='organ bells', kit='drums cymbals', piano='piano', bass='bass', stabs='keys', keys='keys', kalimba='bells', flute='winds_strings', pad='winds_strings', strings='winds_strings', air='noises', crackle='noises', hiss='noises', feedback='noises', continuo='organ', **{p: 'bowed' for p in BOWED + ('bowed-guitar',)}, **{p: 'voice' for p in SINGERS})      # whose files in instruments/ a job uses; the guitars are in guitars.py
+FAMILY = dict(bells='bells', held='organ bells', kit='drums cymbals', piano='piano', bass='bass', stabs='keys', keys='keys', kalimba='bells', flute='winds_strings', pad='winds_strings', strings='winds_strings', air='noises', crackle='noises', hiss='noises', feedback='noises', continuo='organ', **{p: 'bowed' for p in BOWED + ('bowed-guitar',)}, **{p: 'voice' for p in SINGERS}, hidden='cloud')      # whose files in instruments/ a job uses; the guitars are in guitars.py
 SLOW = ('bowed-guitar', 'violin1', 'violin2', 'violin3', 'violin4', 'viola', 'cello', 'piano', 'wall', 'guitar3', 'guitar1', 'strings', 'guitar2', 'held', 'kit')          # these start first
+# ---------- a hidden tune ----------
+def render_hidden(n):
+    """a chord struck over and over, whose missing notes are the tune: see instruments/cloud.py. A note that has come back is held for its whole length while the others are struck: when it was struck too, the tune fluttered. A note fades out strike by strike over a quarter note, if there is time, stays away and comes back with the others"""
+    out = np.zeros((n, 2)); gap, every, sound = SONG.hiding['gap'], SONG.hiding['every'], SONG.sound.get('hidden', 'organ'); end = BAR * NB; tune = []; last = {}; held = {}; busy = set(); kept_ = {}
+    for b in range(1, NB + 1):
+        at = BAR * (b - 1)
+        for p, d in SONG.line('hidden', b) or ():
+            if p is not None: tune.append((at, p, d))
+            at += d
+    starts = {at for at, *_ in tune}; pools = [SONG.around(b) or () for b in range(1, NB + 1)]; pitches = sorted({p for own in pools for p in own})
+    G = {p: np.array([float(p in pools[g // BAR]) for g in range(0, end, every)]) for p in pitches}; m = max(1, BAR // every)
+    for p, g in G.items():          # notes that join or leave the chord take a bar over it, so that nobody hears them come
+        there = g > 0; g[:] = [1.0 if x and i >= m - 1 and all(there[i - m + 1:i + 1]) else x * (i - max([j for j in range(i) if not there[j]], default=-1)) / (m + 1) for i, x in enumerate(there)]
+        g[:] = [min(x, (next((j for j in range(i, len(g)) if not there[j]), len(g)) - i) / (m + 1)) for i, x in enumerate(g)]
+    for at, p, d in tune:
+        a = max(at - gap, last.get(p, -99) + every); steps = range(-(-a // every), at // every); fade = min(max(0, 4 // every - 1), max(0, len(steps) - 2))
+        for i, j in enumerate(steps):
+            if j >= 0: G[p][j] *= (1 - (i + 1) / (fade + 1)) if i < fade else 0.0
+        G[p][at // every] = max(g[at // every] for g in G.values())          # with the others, also while the whole chord is still fading in
+        held[at // every, p] = d // every * every; busy.update((j, p) for j in range(at // every, (at + d) // every))
+        last[p] = at
+    for j, g in enumerate(range(0, end, every)):
+        dur = round(tg(g + every) - tg(g), 6); a = int(tg(g) * SR + 0.1); quiet = (0.0 if g in starts else -ramp(SONG.hiding['softer'], 1 + g / BAR)) - (SONG.hiding['lean'] if g % 4 else 0.0); y = 0.0
+        for p in pitches:
+            if G[p][j] <= 0 or (j, p) in busy: continue
+            if (p, dur) not in kept_: kept_[p, dur] = cloud_note(p, dur, sound)
+            pan = 0.35 * np.sin(p * 2.1); y = y + (kept_[p, dur] * G[p][j] * 10 ** (quiet / 20))[:, None] * [np.cos((pan + 1) * np.pi / 4), np.sin((pan + 1) * np.pi / 4)]
+        if np.ndim(y): y = y[:n - a]; out[a:a + len(y)] += y * 10 ** (played('hidden', 1 + g / BAR) / 20)
+    for (j, p), d in held.items():
+        g = j * every; a = int(tg(g) * SR + 0.1); y = cloud_note(p, round(tg(g + d) - tg(g), 6), sound, True, ramp(SONG.hiding['bright'], 1 + g / BAR))[:n - a]; y = y * breath(len(y), tg(g + every) - tg(g), ramp(SONG.hiding['hold'], 1 + g / BAR)) * G[p][j] * 10 ** ((ramp(SONG.hiding['louder'], 1 + g / BAR) + played('hidden', 1 + g / BAR)) / 20); pan = 0.35 * np.sin(p * 2.1); out[a:a + len(y)] += y[:, None] * [np.cos((pan + 1) * np.pi / 4), np.sin((pan + 1) * np.pi / 4)]
+    return out
 def job_list(ev, dev):
     """name -> (what plays it, which stems it gives, what it is told that it doesn't ask the song)"""
     solo = lambda k, f: (lambda n: {k: f(n)}, (k,), None); tune = lambda k, *a: solo(k, lambda n: render_line(k, n, *a))
     return dict(bells=(lambda n: render_bells(ev, n), tuple(TUNING), ev), kit=(lambda n: render_drums(dev, n), (), dev), held=(lambda n: dict(zip(('organ', 'pedal'), render_held(n))), ('organ', 'pedal'), None),
         keys=(lambda n: x if isinstance(x := render_keys(n), dict) else {'keys': x}, ('keys', 'keychords'), None), piano=solo('piano', render_piano), bass=solo('bass', render_bass), stabs=solo('stabs', render_stabs),
         kalimba=tune('kalimba', lambda p, d, v, r: kalimba_note(p, v, r), 0.12, 0.006), flute=tune('flute', flute_note, -0.12, 0.012), feedback=tune('feedback', feedback_note, -0.1, 0.0), pad=solo('pad', render_pad), strings=solo('strings', lambda n: render_pad(n, 'strings', strings_note)),
-        air=solo('air', render_air), crackle=solo('crackle', lambda n: render_air(n, 'crackle', crackle)), hiss=solo('hiss', lambda n: render_air(n, 'hiss', hiss)), wall=solo('wall', render_wall), continuo=solo('continuo', render_continuo), **{p: solo(p, lambda n, p=p: render_bowed(p, n)) for p in BOWED}, **{p: solo(p, lambda n, p=p: render_singers(p, n)) for p in SINGERS}, **{'bowed-guitar': solo('bowed-guitar', render_bowed_guitar)}, **{g: solo(g, lambda n, g=g: render_guitar(g, n)) for g in ('guitar1', 'guitar2', 'guitar3')})
+        air=solo('air', render_air), crackle=solo('crackle', lambda n: render_air(n, 'crackle', crackle)), hiss=solo('hiss', lambda n: render_air(n, 'hiss', hiss)), wall=solo('wall', render_wall), continuo=solo('continuo', render_continuo), hidden=solo('hidden', render_hidden), **{p: solo(p, lambda n, p=p: render_bowed(p, n)) for p in BOWED}, **{p: solo(p, lambda n, p=p: render_singers(p, n)) for p in SINGERS}, **{'bowed-guitar': solo('bowed-guitar', render_bowed_guitar)}, **{g: solo(g, lambda n, g=g: render_guitar(g, n)) for g in ('guitar1', 'guitar2', 'guitar3')})
 def play_all(names, most=7):
     """each part in a process of its own, a few at a time, in this order. The bowed guitar waits until it is alone, because it uses several processes and much memory itself. If one is killed, say so and stop: a Pool would wait for it for ever"""
     ctx = multiprocessing.get_context('fork'); waiting = sorted(names, key=lambda k: k == 'bowed-guitar'); running = {}
@@ -463,7 +495,7 @@ if __name__ == '__main__':
     print('played again: %s. Unchanged: %s' % (sounding(again), sounding([k for k in JOBS if k not in again])), file=sys.stderr)
     for k, depth, back in pumps:
         if k in parts: parts[k] = parts[k] * pump(n, dev, depth, back)[:, None]
-    order = ('organ', 'pedal', 'bass', 'stabs', 'keys', *TUNING, 'kick', 'snare', 'clap', 'hats', 'openhat', 'cymbal', 'far', 'hands', 'shaker', 'toms', 'ride', 'foot', 'keychords', 'piano', 'kalimba', 'flute', 'pad', 'air', 'crackle', 'hiss', 'feedback', 'guitar1', 'guitar2', 'guitar3', 'wall', 'strings', *BOWED, 'continuo', 'bowed-guitar', *SINGERS)
+    order = ('organ', 'pedal', 'bass', 'stabs', 'keys', *TUNING, 'kick', 'snare', 'clap', 'hats', 'openhat', 'cymbal', 'far', 'hands', 'shaker', 'toms', 'ride', 'foot', 'keychords', 'piano', 'kalimba', 'flute', 'pad', 'air', 'crackle', 'hiss', 'feedback', 'guitar1', 'guitar2', 'guitar3', 'wall', 'strings', *BOWED, 'continuo', 'bowed-guitar', *SINGERS, 'hidden')
     stems = {k: parts[k].astype(np.float32) for k in order if k in parts}
     np.savez(BUILD / 'stems.npz', **stems)
     L = list(TUNING); np.save(BUILD / 'bell_events.npy', np.array([(t, L.index(l), p, g) for t, l, p, g, _ in ev]))

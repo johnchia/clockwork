@@ -140,6 +140,25 @@ la u  ne
 
 `songs/half-heard.song` has a singer, a choir and a bowed guitar.
 
+## A hidden tune
+
+The ear notices a note that was missing from a chord and comes back. `hidden` plays a tune that way: a chord is struck over and over, and each note of the tune is left out of it for a while before it is due. The tune is an ordinary `[tune]`, given to `hidden` in `[layout]`, and `[hidden]` says what surrounds it:
+
+```
+[hidden]
+1-36    g4 bb4 c5 d5 f5 g5 bb5
+gap     8
+lean    2.5
+louder  1 3.5, 28 3.5, 36 1
+```
+
+- **Bars and notes** are the chord, which sounds in those bars whether there is a tune or not. Every note of the tune has to be in it. Notes a half step apart make the ear hear others that aren't there, so five to seven notes of a gentle scale work best.
+- `every 2` is how often the chord is struck, in sixteenths; the tune's notes have to begin on a strike. `gap 8` is how long a note stays away. `lean` is how many dB softer the strikes off the beat are.
+- **The help the ear gets** is set by bar, as in `[moves]`: `louder`, how many dB a returning note is above the rest; `softer`, how much weaker the strikes without one are; `bright`, 0 to 1, how much its sound differs from the chord's; `hold`, how much it is held (1) or pulses with the chord (0).
+- `[parts]` `hidden sound voices` is softer than `organ`.
+
+**Let the listener hear the tune first**, on another instrument and at the same speed. Then it can be followed with hardly any help: `louder 1`, `bright 0`, `hold .2`. A tune nobody had heard before was not noticed at all, not even with `louder 6`; with `bright .6` and `hold 1` it sounds like an instrument that was left on. Keep other tunes out of its range while it plays. `songs/afterimage.song` is made of this.
+
 ## Drums
 
 - **`[drums name]`**: one level of the kit, a line per voice: `kick = 0 4 8 12 @.9`. Steps run from 0 to 15, and 2.5 is halfway to step 3. `7:.6` is a softer hit, `/` starts the next bar, `-` is an empty bar, and `@` scales the whole line. The voices are `kick snare clap hat open crash swell knock`, the hand drums `drum-low drum-high drum-slap`, `shaker`, and for a big kit `tom-high tom-mid tom-low ride`. `foot` is the hi-hat closed with the pedal, and `rim` the stick knocked on the snare's hoop (it shares the level of `snare`).
@@ -179,6 +198,7 @@ The tune runs until the bars run out, and a note still sounding there is cut off
 | `violin1` to `violin4`, `viola`, `cello` | A tune with a bow, by one player or several; see [Strings](#strings) |
 | `bowed-guitar`, `bowed-guitar-low` | Tunes that can have chords, played with a bow on an electric guitar; see [A bowed guitar](#a-bowed-guitar) |
 | `voice`, `choir` | A tune with `[words]`; see [Voices](#voices) |
+| `hidden` | A tune made of the notes missing from a chord; see [A hidden tune](#a-hidden-tune) |
 | `continuo` | Chords on a small organ, written as a tune |
 | `guitar1`, `guitar2`, `guitar3` | A tune on electric guitar: left, right, and one played twice for both sides |
 | `feedback` | A tune of long notes that swell out of nothing |

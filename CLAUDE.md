@@ -66,6 +66,8 @@ With `[levels loudness]`, meant for new songs, none of that sharing applies: `re
 
 **Singers** (`instruments/voice.py`): `sing` plays one phrase in one breath, from tables measured on real singers (`TONE`, `AIR`). `MEND` takes out what was still off when the result was measured the same way, so measure again after changing `MOUTH` or `SLOPE`. Syllables come from `SONG.syllables`, which `[words]` fills in. The **bowed guitar** (`render_bowed_guitar`) uses the cello's `stroke`, heard by a pickup and sent through `amp`.
 
+**The hidden tune** (`render_hidden`, `instruments/cloud.py`): every strike of the chord starts with the same phases, so an unchanged chord is the same to the last bit. With phases that ran on, close notes made false accents of up to 4 dB, heard as extra notes. Several voices a few cents apart had the same kind of effect, so each note is one steady tone. How far a tune note stands above its surroundings in dB did not predict whether the user heard it.
+
 **Guitars** (`guitars.py`, outside `instruments/`) differ from every other instrument: all the strings of one player are summed dry, and then the whole part goes through one amp, because distortion has to act on the notes together. So `[moves]` applies after the amp and `[amp]` before it.
 
 **Randomness is seeded but sequential.** `rng` in `instruments/bells.py` supplies the bar tuning and then the timing and level jitter of the bells in `render.py`, and `drum_events` draws one number per hit in the order of the lines in `[drums]`. So an extra note or hit, or reordered drum lines, shifts the jitter of everything after it. Give new randomness inside an instrument its own generator, so that comparisons show only the intended change.
