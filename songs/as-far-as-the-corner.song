@@ -1,0 +1,194 @@
+# As Far as the Corner. SONGS.md explains the format.
+# After item 11 of "Other (please specify)": the feeling with no name. Somebody asks (the piano), the cello tells them
+# as well as it can, they say thanks or they don't, and then a bar is left empty for news of how it went. Every time.
+# The news comes two bars after the cello has stopped for good, in the bar that was left for it: somebody humming the
+# cello's last tune over breakfast, and finishing it. The cello is not in that part of the piece, or in any part after it.
+title    As Far as the Corner
+about    For cello, piano and a voice. Each answer leaves a bar empty for news that only comes once the cello has stopped.
+artist   Claude & John Chia
+bars     34
+tempo    58
+lead-in  0.8
+tail     8
+
+# The cello takes a little time over the end of each answer, and the empty bar is slower still. The mornings move on.
+[time]
+tempo 1 58, 3.5 58, 4 53, 4.99 53, 5 58, 7.5 58, 8 53, 8.99 53, 9 60, 11.5 60, 12 54, 12.99 54, 13 60, 15.5 59, 16 52, 16.99 52, 17 56, 19.5 55, 20 51, 22.5 51, 23 60, 31 60, 33 54, 34 46
+
+# ---------- the cello: what it tells them ----------
+# Every answer ends the same way, a step up onto a note that is not home (g to a, over a chord with no third in it),
+# and then stops at the barline.
+
+[tune tell]              # the first, and the one about the egg
+r*8 d3*4 g3*4 @.85
+(b3*6 a3*2) g3*4 e3*4 @.9
+(c4*4 b3*4) (g3*2 a3*6) @.9
+silent
+[tune tell-letter]
+r*8 e3*4 g3*4 @.85
+(e4*6 d4*2) b3*4 g3*4 @.95
+(c4*4 a3*4) (g3*2 a3*6) @.9
+silent
+[tune tell-program]      # worked out step by step
+r*8 g3*4 c4*4 @.9
+(d4*2 c4*2 b3*4) (e4*2 d4*2 b3*4) @1
+(c4*2 b3*2 a3*4) (g3*2 a3*6) @.95
+silent
+[tune tell-canoe]        # the one it would most like to hear back about: the same ending, an octave up
+r*8 b3*4 d4*4 @1
+g4*8:.9 (f#4*4 e4*4) @1.05
+(d4*4 e4*4) (g4*2 a4*6) @1.05
+silent
+[tune tell-egg]
+r*8 d3*4 g3*4 @.75
+(b3*6 a3*2) g3*4 e3*4 @.8
+(c4*4 b3*4) (g3*2 a3*6) @.8
+silent
+
+# ---------- the piano: the people who ask ----------
+# Right hand. A question, then nothing while the cello answers, then thanks (two notes) or not, and in the empty bar
+# the one note the chord is waiting on, by itself. No pedal until the mornings.
+
+[tune ask]
+d5*2 e5*2 a5*8 r*4 @.6
+silent
+r*12 g5*2 d5*2 @.5                       # thanks
+r*8 g3*8 @.5
+[tune ask-letter]
+b4*2 e5*2 f#5*8 r*4 @.6
+silent
+silent                                   # no thanks
+r*8 g3*8 @.5
+[tune ask-program]
+e5 g5 e5 g5 c6*2 d6*6 r*4 @.6
+silent
+r*12 g5*2 d5*2 @.5                       # thanks
+r*8 g3*8 @.5
+[tune ask-canoe]
+d5*2 g5*2 b5*2 a5*6 r*4 @.65
+silent
+silent                                   # gone to the wedding
+r*8 g3*8 @.5
+[tune ask-egg]
+d5*4 a5*8 r*4 @.55
+silent
+r*13 d5 r*2 @.5                          # "ok"
+r*8 g3*8 @.47
+[tune nobody]            # the bar comes round twice more, with no cello to leave it
+r*8 g3*8 @.42
+r*8 g3*8 @.38
+[tune sun]               # in the mornings the right hand has almost nothing to do
+silent
+silent
+silent
+silent
+silent
+silent
+r*4 d5*2 g5*2 b5*8 @.4
+silent
+silent
+silent
+silent
+silent
+
+# Left hand. Held chords under the cello; the empty bar is d and a alone, a fifth with nothing in the middle.
+[tune under]
+g2+d3+b3*16 @.5
+e2+b2+g3*8 c2+g2+e3*8 @.5
+a2+e3*8 d2+a2+g3*8 @.5
+d2+a2*16 @.45
+[tune under-letter]
+e2+b2+g3*16 @.5
+c2+g2+e3*8 b1+g2+d3*8 @.5
+a2+e3*8 d2+a2+g3*8 @.5
+d2+a2*16 @.45
+[tune under-program]
+c2+g2+e3*16 @.5
+b1+g2+d3*8 e2+b2+g3*8 @.5
+a2+e3*8 d2+a2+g3*8 @.5
+d2+a2*16 @.45
+[tune under-canoe]
+g2+d3+b3*16 @.55
+c2+g2+e3*8 d2+a2+f#3*8 @.55
+e2+b2+g3*8 d2+a2+g3*8 @.55
+d2+a2*16 @.45
+[tune under-egg]
+g2+d3+b3*16 @.45
+e2+b2+g3*8 c2+g2+e3*8 @.45
+a2+e3*8 d2+a2+g3*8 @.45
+d2+a2*16 @.42
+[tune under-nobody]
+d2+a2*16 @.38
+d2+a2*16 @.35
+[tune kitchen]           # the mornings: the waiting chord resolves at last, and keeps resolving, four bars at a time
+g2*4 d3+b3*4 c3*4 e3+g3*4 @.5
+a2*4 e3+c4*4 d2*4 a2+f#3*4 @.5
+g2*4 d3+b3*4 g3*4 d3+b3*4 @.5
+e2*4 b2+g3*4 d2*4 a2+g3*4 @.45
+g2*4 d3+b3*4 c3*4 e3+g3*4 @.5
+a2*4 e3+c4*4 d2*4 a2+f#3*4 @.5
+g2*4 d3+b3*4 g3*4 d3+b3*4 @.5
+e2*4 b2+g3*4 d2*4 a2+g3*4 @.45
+g2*4 d3+b3*4 c3*4 e3+g3*4 @.45
+a2*4 e3+c4*4 d2*4 a2+f#3*4 @.42
+g2*4 d3+b3*4 g3*4 d3+b3*4 @.4
+g1+g2+d3+b3*16 @.33
+
+# ---------- the voice: how it went ----------
+# The cello's tune about the egg, an octave up, with the one note it never got to: b, the third of the home chord.
+# It starts in the empty bar, on top of the note that was waiting there.
+[tune hum]
+r*8 d4*4 g4*4
+b4*6 a4*2 g4*4 e4*2 r*2
+c5*4 b4*4 g4*2 a4*6
+b4*10 r*6
+r*8 d4*4 g4*4
+b4*6 a4*2 g4*4 e4*2 r*2
+c5*4 b4*2 a4*2 g4*2 a4*6
+b4*10 r*6
+r*8 d4*4 g4*4
+b4*6 a4*2 g4*4 e4*2 r*2
+c5*4 b4*4 g4*2 a4*6
+g4*12 r*4
+
+[words hum]
+no no  nu no no na  lo nu no na  nu
+no no  nu no no na  lo nu na no na  nu
+no no  nu no no na  lo nu no na  no
+
+[layout]
+cello       1-4 tell, 5-8 tell-letter, 9-12 tell-program, 13-16 tell-canoe, 17-20 tell-egg
+piano       1-4 ask, 5-8 ask-letter, 9-12 ask-program, 13-16 ask-canoe, 17-20 ask-egg, 21-22 nobody, 23-34 sun
+piano-left  1-4 under, 5-8 under-letter, 9-12 under-program, 13-16 under-canoe, 17-20 under-egg, 21-22 under-nobody, 23-34 kitchen
+voice       22-33 hum
+
+[sections]
+1-4     asked, told, and a bar left empty
+5-8     the letter
+9-12    the program
+13-16   the canoe *
+17-20   the egg
+21-22   the corner
+23-34   most mornings since
+
+[sustain]
+23-34 8
+
+[parts]
+cello sound solo
+
+[levels loudness]
+cello -19   piano -22   voice -20
+
+[moves]
+cello   1 -1, 9 0, 13 0.5, 16 0.5, 17 -2, 20 -2
+piano   1 0, 20 0, 21 -1, 23 0, 30 0, 34 -2
+voice   22 -2, 26 -2, 30 -3, 34 -4.5
+
+[reverb]
+seconds 3.5
+cello -14   piano -13   voice -13
+
+[picture]
+1    ASKED, TOLD, AND A BAR LEFT EMPTY  Bars 1-8: the piano asks, the cello tells, bars 4 and 8 wait
+21   THE ANSWER  Bars 21-28: two bars after the cello has stopped, a voice finishes its tune

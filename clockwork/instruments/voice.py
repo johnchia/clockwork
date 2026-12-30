@@ -3,7 +3,7 @@
 import re
 import numpy as np
 from ..dsp import SR
-SYLLABLE = re.compile(r'[mnlvwyh]*[aeiou](>[aeiou])?')          # soft consonants, a vowel, and perhaps a second one it turns into: li>u
+SYLLABLE = re.compile(r'[mnlvwyh]*[aeiou](>[aeiou])?|h?mm')          # soft consonants, a vowel, and perhaps a second one it turns into: li>u. Or mm, a hum with the lips closed
 _AT = np.array((200, 300, 400, 500, 600, 700, 800, 900, 1000, 1200, 1400, 1700, 2000, 2300, 2600, 2900, 3200, 3600, 4000, 4500, 5000, 6000, 7000, 8500, 10000, 16000.0))          # Hz
 TONE = dict(          # how strong an overtone at each of these frequencies is, in dB against the whole note
     a=(-5, -3, -6, -7, -7, -7, -7, -7, -7, -8, -12, -18, -29, -39, -45, -46, -41, -37, -37, -40, -52, -59, -57, -57, -61, -75), e=(-9, -2, -4, -4, -6, -9, -12, -16, -20, -25, -27, -23, -27, -32, -34, -34, -35, -39, -42, -49, -53, -56, -55, -59, -60, -75),
@@ -19,8 +19,12 @@ MEND = dict(          # what was still too strong when this voice was measured i
 MOUTH = dict(         # the five resonances of the throat and how wide each is, Hz. For the consonants, which are estimates, also how much quieter than a vowel they are (dB), and the gap that the nose or the side of the tongue leaves
     a=((760, 1210, 2950, 3800, 4900), (95, 110, 170, 260, 350)), e=((490, 2050, 2950, 3850, 4900), (75, 130, 180, 260, 350)), i=((370, 2700, 3250, 4000, 5000), (60, 150, 200, 280, 350)), o=((470, 900, 2850, 3700, 4800), (75, 95, 180, 280, 350)), u=((370, 830, 2750, 3700, 4800), (60, 95, 180, 300, 350)),
     m=((260, 1000, 2200, 3400, 4600), (70, 250, 300, 350, 400), -5.0, 1000), n=((270, 1500, 2500, 3500, 4700), (70, 250, 300, 350, 400), -5.0, 1700), l=((360, 1250, 2800, 3700, 4800), (80, 150, 250, 350, 400), -3.3, 2100),
-    y=((310, 2250, 3000, 3900, 4900), (70, 260, 320, 400, 450), -2.2, 0), v=((320, 1100, 2400, 3500, 4700), (110, 200, 300, 350, 400), -6.0, 0), w=((320, 680, 2500, 3600, 4800), (80, 110, 250, 350, 400), -2.8, 0))
+    y=((310, 2250, 3000, 3900, 4900), (70, 260, 320, 400, 450), -2.2, 0), v=((320, 1100, 2400, 3500, 4700), (110, 200, 300, 350, 400), -6.0, 0), w=((320, 680, 2500, 3600, 4800), (80, 110, 250, 350, 400), -2.8, 0),
+    M=((280, 1050, 2250, 3300, 4600), (90, 260, 320, 380, 450), 0.0, 850))          # M is the hum: an estimate too, for there was no recording of one to measure. An m that lasts, with nothing coming out but through the nose
+MOUTH['N'] = MOUTH['M']         # the same hum, felt in the nose instead of the throat: only its buzz differs (HUM)
 SWAY, LATE = 30.0, 0.7          # vibrato: how deep it gets, in cents, and how many seconds a note waits for it
+HUM = dict(throat='M', nose='N')          # where a hum can sit
+BUZZ = dict(M=0.0, N=6.0)       # and how much more buzz it has there than an oo, dB an octave above 500 Hz. The user found both plausible, and -4 too dull
 STEPS = 441                     # the mouth and the pitch are worked out this many times a second
 _HZ = np.geomspace(180, 16000, 300)
 def _through(f, at, wide):
@@ -31,14 +35,14 @@ def _slope():
     """what is left of the measured strengths when the resonances are taken out, smoothed: how the buzz itself falls off"""
     x = np.log2(_HZ); near = np.exp(-2 * ((x[:, None] - x) / 0.42) ** 2); near /= near.sum(1, keepdims=True)
     out = {v: near @ (np.interp(_HZ, _AT, TONE[v]) - 20 * np.log10(np.abs(_through(_HZ, *MOUTH[v][:2])))) - np.interp(_HZ, _AT, MEND[v]) for v in TONE}
-    out |= {c: (out['u'] + out['o']) / 2 for c in MOUTH if c not in TONE}; out['y'] = out['y'] - 10 * np.clip(np.log2(_HZ / 1500), 0, 1); return out          # a bright y sweeps through the overtones as the mouth closes, like a phaser
+    out |= {c: (out['u'] + out['o']) / 2 for c in MOUTH if c not in TONE}; out['y'] = out['y'] - 10 * np.clip(np.log2(_HZ / 1500), 0, 1); out |= {c: out[c] + BUZZ[c] * np.clip(np.log2(_HZ / 500), 0, 4) for c in BUZZ}; return out          # a bright y sweeps through the overtones as the mouth closes, like a phaser
 SLOPE = _slope()
 def _ease(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
-def sing(notes, r, size=1.0, sway=1.0, air=1.0):
+def sing(notes, r, size=1.0, sway=1.0, air=1.0, hum='throat'):
     """one phrase, sung in one breath. notes: [(start in seconds, seconds, pitch, syllable, dB)], the first at 0.6 or later; a note with None for a syllable carries the last vowel on, and one that begins where the
-    last one ends is joined to it. size: length of the throat against the usual one; sway: how much vibrato; air: how much breath. -> mono, until 1.2 s after the last note"""
+    last one ends is joined to it. size: length of the throat against the usual one; sway: how much vibrato; air: how much breath; hum: where an mm sits (HUM). -> mono, until 1.2 s after the last note"""
     T = max(a + d for a, d, *_ in notes) + 1.2; m = int(T * STEPS) + 1; t = np.arange(m) / STEPS; n = int(T * SR); tt = np.arange(n) / SR; fine = lambda x: np.interp(tt, t, x)
-    st = np.full(m, float(notes[0][2])); since = np.zeros(m); loud = np.full(m, -90.0); breath = np.zeros(m); moves = []          # moves: (when the mouth begins to move, seconds it takes, the shape it goes to)
+    st = np.full(m, float(notes[0][2])); since = np.zeros(m); loud = np.full(m, -90.0); breath = np.zeros(m); dip = np.zeros(m); moves = []          # moves: (when the mouth begins to move, seconds it takes, the shape it goes to)
     for i, (a, d, p, syl, g) in enumerate(notes):
         joined = i > 0 and abs(sum(notes[i - 1][:2]) - a) < 0.02; tied = i + 1 < len(notes) and abs(a + d - notes[i + 1][0]) < 0.02; glide = (0.11 if joined else 0.09) * r.uniform(0.8, 1.3); scoop = r.uniform(0.3, 1.1)
         if joined: go = _ease((t - a + glide * 0.6) / glide); st = np.where(t > a - glide, st * (1 - go) + p * go, st)
@@ -48,7 +52,9 @@ def sing(notes, r, size=1.0, sway=1.0, air=1.0):
         if not joined: breath += np.exp(-((t - a + 0.02) / 0.07) ** 2)
         if not tied: off = 0.32 * r.uniform(0.8, 1.2); loud = np.where(t > a + d - off, loud - 60 * _ease((t - (a + d - off)) / (off * 1.9)) ** 1.5, loud); breath += 0.8 * np.exp(-((t - a - d + 0.05) / 0.12) ** 2)
         if syl is None and i: continue
-        syl = syl or 'a'; body, _, second = syl.partition('>'); first, vowel = body[:-1], body[-1]; at = a - 0.10 * len(first) if joined else a - 0.06
+        syl = (syl or 'a').replace('mm', HUM[hum])
+        if syl[-1] in BUZZ and joined: dip += 5.0 * np.exp(-((t - a + 0.03) / 0.05) ** 2)          # with no consonants to part them, the notes of a hum are parted by the breath
+        body, _, second = syl.partition('>'); first, vowel = body[:-1], body[-1]; at = a - 0.10 * len(first) if joined else a - 0.06
         if not joined: moves.append((a - 0.45, 0.2, first[0] if first and first[0] != 'h' else vowel))          # after a rest the mouth is in place before the sound comes
         for c in first:
             if c == 'h': breath += 0.8 * np.exp(-((t - at - 0.02) / 0.075) ** 2)
@@ -66,7 +72,7 @@ def sing(notes, r, size=1.0, sway=1.0, air=1.0):
     shape = {s: x for s, x in shape.items() if x.max() > 1e-3}; bell = np.hanning(25); bell /= bell.sum()
     def drift(rate): k = int(T * rate) + 3; return np.convolve(np.interp(t, np.arange(k) / rate, r.normal(0, 1, k)), bell, 'same')
     deep = sway * SWAY * _ease((since - LATE) / 1.5) * (1 + 0.3 * drift(0.9)); swing = 2 * np.pi * np.cumsum(5.0 + 0.35 * drift(1.2)) / STEPS + r.uniform(0, 6.28)
-    f0 = 440 * 2 ** ((st - 69 + (8 * drift(1.5) + 7 * drift(5) + 4.5 * drift(18) + deep * np.sin(swing)) / 100) / 12); loud = loud + 0.8 * drift(4) + 0.5 * drift(12) + 0.7 * deep / 42 * np.sin(swing + 0.8) + sum(x * (MOUTH[s][2] if len(MOUTH[s]) > 2 else 0) for s, x in shape.items())
+    f0 = 440 * 2 ** ((st - 69 + (8 * drift(1.5) + 7 * drift(5) + 4.5 * drift(18) + deep * np.sin(swing)) / 100) / 12); loud = loud + 0.8 * drift(4) + 0.5 * drift(12) + 0.7 * deep / 42 * np.sin(swing + 0.8) - dip + sum(x * (MOUTH[s][2] if len(MOUTH[s]) > 2 else 0) for s, x in shape.items())
     at = np.exp(sum(x[:, None] * np.log(np.array(MOUTH[s][0])) for s, x in shape.items())) / size; wide = sum(x[:, None] * np.array(MOUTH[s][1]) for s, x in shape.items())
     at[:, 0] = np.maximum(at[:, 0], f0 * 1.03); at[:, 1] = np.maximum(at[:, 1], at[:, 0] + 150)          # a singer opens the mouth so that its lowest resonance is never below the note
     ph = 2 * np.pi * np.cumsum(fine(f0)) / SR; bright = np.clip(loud, -14, 3); tones = []; power = np.zeros(m)

@@ -1,7 +1,7 @@
 # Reads a song file (songs/*.song): the text that is the source of a track. SONGS.md describes the format.
 # Every step of the build takes the song file as its argument; the other modules use SONG, the one being built.
 import os, re, sys
-from itertools import groupby
+from itertools import accumulate, groupby
 from pathlib import Path
 from .notation import NAMES, midi, name, parse_hand
 from .instruments.voice import SYLLABLE
@@ -13,7 +13,7 @@ GUITARS = ('guitar1', 'guitar2', 'guitar3', 'guitar-wall')
 LEVELS = ('glock', 'organ', 'pedal', 'bass', 'rhodes', 'stabs', 'kick', 'snare', 'clap', 'hat', 'open', 'cymbal', 'knock', 'kalimba', 'flute', 'pad', 'air', 'hands', 'shaker', 'strings', 'toms', 'ride', 'feedback', 'crackle', 'hiss', 'piano', 'foot') + GUITARS + BOWED + ('continuo', 'bowed-guitar', 'hidden') + SINGERS
 SPLIT = ('glock1', 'glock2', 'glock-chords', 'rhodes-chords')      # in [levels loudness] these have a level each, instead of sharing glock and rhodes
 DRUMS = ('kick', 'snare', 'clap', 'hat', 'open', 'cymbal', 'knock', 'hands', 'shaker', 'toms', 'ride', 'foot')
-SOUNDS = {'kick': ('soft', 'deep', 'round', 'live', 'jazz'), 'snare': ('small', 'live', 'jazz'), 'toms': ('rock', 'jazz'), 'ride': ('rock', 'jazz'), 'bass': ('warm', 'sine', 'picked'), 'crash': ('soft', 'live', 'wash', 'wash-small', 'bloom', 'bloom-thin'), 'air': ('wind', 'hum'), 'hidden': ('organ', 'voices'), 'cello': ('solo',)} | {g: ('lead', 'overdrive', 'fuzz') for g in GUITARS + ('bowed-guitar',)}
+SOUNDS = {'kick': ('soft', 'deep', 'round', 'live', 'jazz'), 'snare': ('small', 'live', 'jazz'), 'toms': ('rock', 'jazz'), 'ride': ('rock', 'jazz'), 'bass': ('warm', 'sine', 'picked'), 'crash': ('soft', 'live', 'wash', 'wash-small', 'bloom', 'bloom-thin'), 'air': ('wind', 'hum'), 'hidden': ('organ', 'voices'), 'cello': ('solo',), 'voice': ('throat', 'nose'), 'choir': ('throat', 'nose')} | {g: ('lead', 'overdrive', 'fuzz') for g in GUITARS + ('bowed-guitar',)}
 class SongError(Exception): pass
 def number(s):
     try: return float(s)
@@ -59,7 +59,7 @@ class Song:
         self.layout, self.drum_layout, self.fills, self.once = {}, [], set(), []
         self.transpose, self.tuning, self.pan, self.sound = {}, {}, {}, {}; self.loose, self.quietest = 0.06, 0.03
         self.moves, self.filters, self.pump, self.levels, self.echo, self.ending = {}, {}, {}, {}, {}, []
-        self.amp, self.tremolo, self.drum_timing = {}, {}, 0.0; self.ring = 1.0; self.by_loudness = False; self.strong, self.more, self.bows, self.players, self.edge = {}, {}, {}, {}, {}; self.words, self.sung = {}, {}; self.clouds = []; self.hiding = dict(gap=8, every=2, lean=0.0, bright=[(1, 0.0)], hold=[(1, 1.0)], louder=[(1, 4.0)], softer=[(1, 3.5)]); self.sustain, self.late = [], 0.0; self.wobble = 0.0; self.quieter = 0.0; self.tempos, self.pauses, self.carried, self.open = [], [], {}, {}; self.reverb, self.reverb_seconds = {}, 5.0; self.drive, self.room, self.sections, self.fullest, self.pictures = 0.566, 0.0, [], None, []
+        self.amp, self.tremolo, self.drum_timing = {}, {}, 0.0; self.ring = 1.0; self.hoarse = 0.0; self.by_loudness = False; self.strong, self.more, self.bows, self.players, self.edge = {}, {}, {}, {}, {}; self.words, self.sung = {}, {}; self.clouds = []; self.hiding = dict(gap=8, every=2, lean=0.0, bright=[(1, 0.0)], hold=[(1, 1.0)], louder=[(1, 4.0)], softer=[(1, 3.5)]); self.sustain, self.late = [], 0.0; self.wobble = 0.0; self.quieter = 0.0; self.tempos, self.pauses, self.carried, self.open = [], [], {}, {}; self.reverb, self.reverb_seconds = {}, 5.0; self.drive, self.room, self.sections, self.fullest, self.pictures = 0.566, 0.0, [], None, []
         kind, arg, where = 'song', '', 0; later = []
         for where, raw in enumerate(self.path.read_text().splitlines(), 1):
             line = re.sub(r'(^|\s)#.*', '', raw).strip()          # a comment starts with # after a space, so f#4 is safe
@@ -120,7 +120,7 @@ class Song:
         if self.open[arg] is None and bar[-1][0] is not None: self.open[arg] = (len(bars) - 1, len(bars) - 1)
     def read_words(self, line, arg):
         for w in line.replace('|', ' ').split():
-            if not SYLLABLE.fullmatch(w): raise SongError('"%s" cannot be sung: a syllable is any of m n l v w y h, then a, e, i, o or u, and perhaps a second vowel it turns into, such as "la", "u" or "li>u"' % w)
+            if not SYLLABLE.fullmatch(w): raise SongError('"%s" cannot be sung: a syllable is any of m n l v w y h, then a, e, i, o or u, and perhaps a second vowel it turns into, such as "la", "u" or "li>u"; or "mm", which is hummed' % w)
             self.words[arg].append(w)
     def set_words(self):
         """gives each note of a tune its syllable from [words] of the same name; rests and slurred notes get none"""
@@ -134,11 +134,21 @@ class Song:
         if not eq: raise SongError('expected "name = notes"')
         self.chords[k.strip()] = notes(v)
     def read_progression(self, line, arg):
+        part = []          # a bar with several chords, as far as it is filled: Em:8 C:8
         for w in line.split():
+            c, _, long = w.rpartition(':')
+            if w not in self.chords and c and re.fullmatch(r'[1-9]\d*', long):
+                if c not in self.chords: raise SongError('there is no chord called "%s"' % c)
+                part.append((c, int(long))); full = sum(d for _, d in part)
+                if full > self.bar: raise SongError('%s make %d sixteenths, but a bar has %d' % (' '.join('%s:%d' % x for x in part), full, self.bar))
+                if full == self.bar: self.progressions[arg].append(tuple(part)); part = []
+                continue
+            if part: raise SongError('%s needs a length too, as in %s:%d, for it begins inside a bar' % (w, w.partition('*')[0], self.bar - sum(d for _, d in part)))
             c, _, times = w.partition('*')
             if c not in self.chords: raise SongError('there is no chord called "%s"' % c)
-            if times and not re.fullmatch(r'[1-9]\d*', times): raise SongError('a chord lasts a whole number of bars, so "%s" will not do. For two chords in a bar, write them as a tune, or as two parts with a rhythm each' % w)
+            if times and not re.fullmatch(r'[1-9]\d*', times): raise SongError('a chord lasts a whole number of bars, so "%s" will not do. For harmony, which is not heard, two chords can share a bar: Am:8 F:8. For chords that sound, write them as a tune, or as two parts with a rhythm each' % w)
             self.progressions[arg] += [c] * (whole(times) if times else 1)
+        if part: raise SongError('%s fill only %d of the %d sixteenths of a bar' % (' '.join('%s:%d' % x for x in part), sum(d for _, d in part), self.bar))
     def read_rhythm(self, line, arg):
         body, _, scale = line.partition('@')
         if '/' in scale: raise SongError('one @ at the very end sets the strength of the whole rhythm; for one hit, write no strength here and use two rhythms')
@@ -231,6 +241,9 @@ class Song:
         elif who == 'crash' and what == 'ring':
             self.ring = number(v)
             if not 0.5 <= self.ring <= 2: raise SongError('ring is 0.5 to 2 times the usual length')
+        elif who == 'cello' and what == 'hoarse':
+            self.hoarse = number(v)
+            if not 0 <= self.hoarse <= 2: raise SongError('hoarse is 0 (clean) to 2 (very scratchy)')
         elif what == 'tremolo' and who in GUITARS[:3]:
             self.tremolo[who] = whole(v)
             if not 1 <= self.tremolo[who] <= 4: raise SongError('tremolo is 1 to 4 strokes in each sixteenth')
@@ -334,6 +347,10 @@ class Song:
         if not self.by_loudness and set(self.moves) & set(DRUMS + ('drums',)): raise SongError('%s: [moves] on the drums need [levels loudness]' % self.path)
         shared = {'glock1', 'glock2', 'glock-chords', 'rhodes-chords'} & set(self.filters)
         if shared and not self.by_loudness: raise SongError('%s: [filter] on %s needs [levels loudness]' % (self.path, ', '.join(sorted(shared))))
+        for part, rows in self.layout.items():
+            for _, _, what, _ in rows if part != 'harmony' and part not in MELODIC else ():
+                if any(isinstance(c, tuple) for c in self.progressions.get(what.split('/')[0], ())): raise SongError('%s: "%s" has bars with more than one chord, which only harmony can follow; %s holds a chord for a whole bar' % (self.path, what.split('/')[0], part))
+        if self.hoarse and self.sound.get('cello') != 'solo': raise SongError('%s: "cello hoarse" needs "cello sound solo"' % self.path)
         if bool(self.clouds) != ('hidden' in self.layout): raise SongError('%s: a hidden tune needs both a line in [layout] and the notes around it in [hidden]' % self.path)
         for b in range(1, self.bars + 1) if self.clouds else ():
             at = self.bar * (b - 1)
@@ -380,10 +397,12 @@ class Song:
         what, i = self.at(self.layout.get(part, ()), b)
         if what is None: return None
         prog = self.progressions[what.split('/')[0]]; return self.chords[prog[i % len(prog)]]
-    def chord_name(self, b):
+    def chord_names(self, b):
+        """the harmony of bar b -> ((where it begins, how many sixteenths, the chord's name), ...), or None"""
         for part in ('harmony', 'organ', 'pad', 'strings', 'stabs'):
             what, i = self.at(self.layout.get(part, ()), b)
-            if what is not None: prog = self.progressions[what.split('/')[0]]; return prog[i % len(prog)]
+            if what is not None:
+                prog = self.progressions[what.split('/')[0]]; c = prog[i % len(prog)]; c = c if isinstance(c, tuple) else ((c, self.bar),); at = accumulate((d for _, d in c), initial=0); return tuple((a, d, nm) for a, (nm, d) in zip(at, c))
     def stabs(self, b, part='stabs'):
         """-> (chord, [(step, length)], strength) or None"""
         what, i = self.at(self.layout.get(part, ()), b)
@@ -415,7 +434,7 @@ def strangers():
         for b in range(1, SONG.bars + 1):
             what, i = SONG.at(SONG.layout.get(part, ()), b); own, j = SONG.at(SONG.layout.get('harmony', ()), b)
             if what is None or own is None: continue
-            a, h = (SONG.progressions[w.split('/')[0]] for w in (what, own)); a, h = a[i % len(a)], h[j % len(h)]; extra = {p % 12 for p in SONG.chords[a]} - {p % 12 for p in SONG.chords[h]} - {root(h)}
+            a, h = (SONG.progressions[w.split('/')[0]] for w in (what, own)); a, h = a[i % len(a)], h[j % len(h)]; hs = [c for c, _ in h] if isinstance(h, tuple) else [h]; h = ' then '.join(hs); extra = set().union(*({p % 12 for p in SONG.chords[a]} - {p % 12 for p in SONG.chords[c]} - {root(c)} for c in hs))
             if a != h and what.split('/')[0] == own: late[b] = (a, h)
             elif extra: lost[b] = (a, h)
         for found, why in ((late, 'the same progression, but at a different place in it'), (lost, 'notes that are not in it')):
@@ -451,12 +470,15 @@ def voices():
 if __name__ == '__main__':
     bad = 0
     for b in range(1, SONG.bars + 1):
-        c = SONG.chord_name(b)
-        if c is None: continue
-        pcs = {p % 12 for p in SONG.chords[c]} | {root(c)}
-        for part in ('rhodes', 'glock1', 'glock2', 'kalimba', 'flute', 'piano'):
+        own = SONG.chord_names(b)
+        if own is None: continue
+        for part in ('rhodes', 'glock1', 'glock2', 'kalimba', 'flute', 'piano') + BOWED + SINGERS:
+            pos = 0
             for p, d in SONG.line(part, b) or ():
-                if p is not None and d > 1 and p % 12 not in pcs and (p - 1) % 12 in pcs: bad += 1; print('  bar %d: %s has %s, a half step above %s in %s' % (b, part, name(p), NAMES[(p - 1) % 12], c))
+                a, pos = pos, pos + d
+                for at, long, c in own:
+                    pcs = {p % 12 for p in SONG.chords[c]} | {root(c)}; over = min(pos, at + long) - max(a, at)          # how long the note and the chord sound together
+                    if p is not None and (d if len(own) == 1 else over) > 1 and p % 12 not in pcs and (p - 1) % 12 in pcs: bad += 1; print('  bar %d: %s has %s, a half step above %s in %s' % (b, part, name(p), NAMES[(p - 1) % 12], c))
     print('%s reads cleanly: %d bars at %g BPM. Longer notes a half step above a chord note, which can grate: %d' % (SONG.path, SONG.bars, SONG.tempo, bad))
     for line in strangers(): print('  check: ' + line)
     for line in voices(): print('  ' + line)
