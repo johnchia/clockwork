@@ -253,7 +253,7 @@ def bowed_phrases(part):
         if abs(g - free) > 0.01: out.append([])
         out[-1].append((g, notes, w)); free = g + sum(d for _, d, _ in notes)
     return out
-def few_strokes(some): return strokes(some, 96, 2)
+def few_strokes(some): return strokes(some, 96, 6)
 def solo_strokes(todo, hands=3):
     """strokes() for the long pieces of a solo, in a few processes, each with pieces of like length"""
     order = sorted(range(len(todo)), key=lambda i: -len(todo[i]['press'])); shares = [order[k::hands] for k in range(hands) if order[k::hands]]; out = [None] * len(todo)
@@ -270,7 +270,7 @@ def render_solo(part, n):
             at = g; own = []
             for p, d, shake in notes: long = tg(at + d) - tg(at); own += trill(p, shake, long) if shake else [(int(p), long)]; at += d
             bows.append((own, float(np.clip(0.55 + 0.9 * (w - 0.9) + 0.02 * np.clip(q - np.mean(tops), -6, 6) + played(part, 1 + g / BAR) / 31, 0.12, 0.92))))
-        r = np.random.default_rng([191, sum(map(ord, part)), int(round(16 * some[0][0]))]); start = tg(some[0][0]); todo += [(max(0.0, start - 0.03 + x), s) for x, s in cut(line(bows, r, 'solo-' + BOW[part][0]))]          # a little early: the string takes a moment to speak
+        r = np.random.default_rng([191, sum(map(ord, part)), int(round(16 * some[0][0]))]); start = tg(some[0][0]); todo += [(max(0.0, start - 0.03 + x), s) for x, s in cut(line(bows, r, 'solo-' + BOW[part][0], hoarse=SONG.hoarse))]          # a little early: the string takes a moment to speak
     dry = np.zeros(n)
     for (t, _), y in zip(todo, solo_strokes([s for _, s in todo])): a = int(t * SR); y = y[:n - a]; dry[a:a + len(y)] += y
     pan = BOW[part][1]; return body(dry, None, 'solo-' + BOW[part][0], SONG.edge.get(part, 0.0)) * [np.cos((pan + 1) * np.pi / 4) * np.sqrt(2), np.sin((pan + 1) * np.pi / 4) * np.sqrt(2)]
@@ -437,7 +437,7 @@ def render_singers(part, n):
         one = np.random.default_rng([197, len(part), k]); size = 1.0 if not k and not choir else one.uniform(0.95, 1.06); behind = 0.0 if not k else one.uniform(0.01, 0.045); off = 0.0 if not k else one.normal(0, 0.05); pan = (0.75 * (2 * k / (many - 1) - 1) if many > 1 else 0.0) * (1.0 if choir else 0.35); side = np.array([np.cos((pan + 1) * np.pi / 4), np.sin((pan + 1) * np.pi / 4)]) * np.sqrt(2)
         for line in phrases(part, k):
             r = np.random.default_rng([199, len(part), k, int(line[0][0])]); begin = tg(line[0][0]) - 0.6; low = np.mean([p for _, _, p, *_ in line]) < 56          # low lines are sung by men, whose throats are longer
-            y = sing([(tg(g) - begin, tg(g + d) - tg(g), p + off, word, dB) for g, d, p, word, dB in line], r, size * (1.15 if low else 1.0), 0.5 if choir else 0.8, 1.4 if choir else 1.0); a = int((begin + behind) * SR)
+            y = sing([(tg(g) - begin, tg(g + d) - tg(g), p + off, word, dB) for g, d, p, word, dB in line], r, size * (1.15 if low else 1.0), 0.5 if choir else 0.8, 1.4 if choir else 1.0, SONG.sound.get(part, 'throat')); a = int((begin + behind) * SR)
             if a < 0: y = y[-a:]; a = 0
             y = y[:n - a]; out[a:a + len(y)] += y[:, None] * side * (1 if k == 0 or choir else 0.5)
     return out

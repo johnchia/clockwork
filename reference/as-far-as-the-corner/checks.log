@@ -1,0 +1,11 @@
+length 153.8 s (2:33); peak -1.50 dBFS; samples at full scale 0
+Summary: Integrated loudness: I: -16.6 LUFS Threshold: -27.3 LUFS Loudness range: LRA: 10.1 LU Threshold: -37.3 LUFS LRA low: -24.0 LUFS LRA high: -13.9 LUFS True peak: Peak: -1.5 dBFS
+largest sample-to-sample step 0.059 of full scale at 102.44 s; steps above 0.3: 0
+cello, 52 notes read back from its stem: half are within 6 cents, the furthest off is E4 in bar 6, -16
+voice, 34 notes read back from its stem: half are within 3 cents, the furthest off is G4 in bar 22, +15
+tempo in bar 1 58.0 BPM; bar 1 at 0.80 s; end of the last bar 145.75 s
+loudest half second: around 0:58.0, in bar 14
+rms of each bar, dBFS:
+  from bar 1    -22  -17  -17  -25  -22  -17  -16  -26  -19  -17  -16  -26  -22  -15  -17  -25
+  from bar 17   -23  -19  -19  -26  -27  -23  -19  -18  -19  -19  -19  -18  -19  -21  -20  -20
+  from bar 33   -22  -29

@@ -9,8 +9,8 @@ def _font(path, sz):                 # the fonts of the machine this was made on
     try: return ImageFont.truetype(path, sz)
     except OSError: return ImageFont.load_default(sz)
 F = lambda sz, w='Regular': _font('/usr/share/fonts/opentype/inter/Inter-%s.otf' % w, sz)
-W, M = 1800, 70; BG = '#fbf8f1'; PLUM, TEAL = (138, 82, 128), (58, 138, 134); RED, BLUE, GREY, GREEN, DARK, OCHRE = (200, 85, 61), (42, 111, 151), (176, 168, 150), (94, 140, 106), (70, 62, 52), (196, 142, 40)
-STRINGS = (('violin1', 'violin 1', RED), ('violin2', 'violin 2', TEAL), ('violin3', 'violin 3', PLUM), ('violin4', 'violin 4', PLUM), ('viola', 'viola', OCHRE), ('cello', 'cello', GREEN), ('continuo', 'organ continuo', GREY), ('voice', 'voice', RED), ('choir', 'choir', RED), ('bowed-guitar', 'bowed guitar', TEAL), ('bowed-guitar-low', 'bowed guitar, low', TEAL), ('hidden', 'the hidden tune', BLUE))
+W, M = 1800, 70; BG = '#fbf8f1'; PLUM, TEAL = (138, 82, 128), (58, 138, 134); RED, BLUE, GREY, GREEN, DARK, OCHRE, VIOLET = (200, 85, 61), (42, 111, 151), (176, 168, 150), (94, 140, 106), (70, 62, 52), (196, 142, 40), (98, 74, 176)
+STRINGS = (('violin1', 'violin 1', RED), ('violin2', 'violin 2', TEAL), ('violin3', 'violin 3', PLUM), ('violin4', 'violin 4', PLUM), ('viola', 'viola', OCHRE), ('cello', 'cello', GREEN), ('continuo', 'organ continuo', GREY), ('voice', 'voice', VIOLET), ('choir', 'choir', RED), ('bowed-guitar', 'bowed guitar', TEAL), ('bowed-guitar-low', 'bowed guitar, low', TEAL), ('hidden', 'the hidden tune', BLUE))
 PANELS = SONG.pictures or [(SONG.fullest[1], 'Bars %d-%d' % (SONG.fullest[1], min(SONG.bars, SONG.fullest[1] + 7)))]; UP = Y.SOUNDS_UP
 def notes_in(b):
     """-> (step, length, pitch as it sounds, colour) for every note of bar b but the drums"""
@@ -19,7 +19,7 @@ def notes_in(b):
     chord, rhythm, _ = SONG.stabs(b, 'guitar-wall') or SONG.stabs(b) or ((), (), 1.0)
     for pos, du in rhythm:
         for p in chord: yield pos, du, p, GREY
-    for part, col, up in (('pedal', DARK, 0), ('bass', GREEN, 0), ('rhodes', RED, 0), ('glock1', BLUE, UP), ('glock2', BLUE, UP), ('kalimba', OCHRE, 0), ('flute', PLUM, 0), ('guitar2', TEAL, 0), ('guitar1', RED, 0), ('guitar3', PLUM, 0), ('piano-left', TEAL, 0), ('piano', RED, 0), ('continuo', GREY, 0), ('cello', GREEN, 0), ('viola', OCHRE, 0), ('violin4', PLUM, 0), ('violin3', PLUM, 0), ('violin2', TEAL, 0), ('violin1', RED, 0), ('bowed-guitar-low', TEAL, 0), ('bowed-guitar', TEAL, 0), ('choir', GREY, 0), ('voice', RED, 0), ('hidden', BLUE, 0)):
+    for part, col, up in (('pedal', DARK, 0), ('bass', GREEN, 0), ('rhodes', RED, 0), ('glock1', BLUE, UP), ('glock2', BLUE, UP), ('kalimba', OCHRE, 0), ('flute', PLUM, 0), ('guitar2', TEAL, 0), ('guitar1', RED, 0), ('guitar3', PLUM, 0), ('piano-left', TEAL, 0), ('piano', RED, 0), ('continuo', GREY, 0), ('cello', GREEN, 0), ('viola', OCHRE, 0), ('violin4', PLUM, 0), ('violin3', PLUM, 0), ('violin2', TEAL, 0), ('violin1', RED, 0), ('bowed-guitar-low', TEAL, 0), ('bowed-guitar', TEAL, 0), ('choir', GREY, 0), ('voice', VIOLET, 0), ('hidden', BLUE, 0)):
         pos = 0
         for (p, du), (chord, _) in zip(SONG.line(part, b) or (), SONG.hand(part, b) if SONG.line(part, b) else ()):
             for q in (*chord, p) if p is not None else (): yield pos, du, q + up, col
@@ -35,9 +35,9 @@ def written(y0, heading, first):
     for i in range(8):
         b = first + i; x0 = M + i * bw; d.rectangle((x0, y0, x0 + bw, y0 + PH), outline='#cfc8b8', fill='#fffdf8')
         for q in range(1, SONG.beats): d.line((x0 + q * bw / SONG.beats, y0, x0 + q * bw / SONG.beats, y0 + PH), fill='#ece6d8')
-        c = SONG.chord_name(b)
-        if c and c != shown: d.text((x0 + 6, y0 + 6), c, font=F(18), fill='#8a8373')
-        shown = c
+        for pos, _, c in SONG.chord_names(b) or ((0, 0, None),):
+            if c and c != shown: d.text((x0 + 6 + pos / SONG.bar * bw, y0 + 6), c, font=F(18), fill='#8a8373')
+            shown = c
         for pos, du, p, col in notes_in(b):
             xa = M + (i + pos / SONG.bar) * bw + 1; xb = min(W - M, M + (i + (pos + du) / SONG.bar) * bw - 2); ya = y0 + (HI - p) * SEM - SEM; d.rounded_rectangle((xa, ya - 1, max(xb, xa + 6), ya + SEM), 2, fill=col)
     return y0 + PH

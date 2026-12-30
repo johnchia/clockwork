@@ -1,6 +1,12 @@
 length 216.8 s (3:36); peak -1.51 dBFS; samples at full scale 0
 Summary: Integrated loudness: I: -19.6 LUFS Threshold: -29.7 LUFS Loudness range: LRA: 8.1 LU Threshold: -39.7 LUFS LRA low: -23.3 LUFS LRA high: -15.2 LUFS True peak: Peak: -1.5 dBFS
 largest sample-to-sample step 0.135 of full scale at 11.31 s; steps above 0.3: 0
+violin1, 345 notes read back from its stem (602 short notes, trills or chords left out): half are within 3 cents, the furthest off is C6 in bar 8, -12
+violin2, 543 notes read back from its stem (251 short notes, trills or chords left out): half are within 3 cents, the furthest off is A3 in bar 148, -14
+violin3, 492 notes read back from its stem (53 short notes, trills or chords left out): half are within 8 cents, the furthest off is D4 in bar 106, -24
+violin4, 469 notes read back from its stem (52 short notes, trills or chords left out): half are within 3 cents, the furthest off is A4 in bar 100, +27. More than 25 cents off: 1, such as A4 in bar 100 +27
+viola, 244 notes read back from its stem (4 short notes, trills or chords left out): half are within 5 cents, the furthest off is C4 in bar 143, -15
+cello, 239 notes read back from its stem (4 short notes, trills or chords left out): half are within 3 cents, the furthest off is E3 in bar 31, +14
 tempo in bar 1 126.0 BPM; bar 1 at 0.30 s; end of the last bar 212.80 s
 loudest half second: around 0:48.5, in bar 34
 rms of each bar, dBFS:

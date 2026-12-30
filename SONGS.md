@@ -68,7 +68,7 @@ Each section starts with its name in square brackets. Their order is free, excep
 
 - **`[tune name]`**: one bar per line, and every bar must fill 16 sixteenths (or four for each beat, if the file says `beats`). A note is a letter, an optional `#` or `b`, and an octave: `f#4`. That is a sixteenth, and each `-` adds one more: `f#4-` is an eighth, `f#4---` a quarter. `f#4*14` is fourteen sixteenths. `r` is a rest. `|` is only for the eye: a run of dashes after it carries the note on, so `e5--- | -- d5-` holds the e for six sixteenths. A line that starts with dashes holds on the last note of the line above, across the barline: `c5*8 | d5*8` and then `---- | c5*12` holds the d for twelve sixteenths. It works within one tune, not from one tune into the next. A line saying `silent` leaves the bar out. A tune is one note at a time. Notes on the beat are played a little harder than those between; `c5---:.6` plays that note at 0.6 of its usual strength and `c5---:1.3` leans into it (above 0, at most 2; most instruments have little left above 1.3). `@.8` at the end of the line does it for the whole bar. Strength changes the tone as well as the level, which it moves only a little: 0.6 is about 4 dB softer. Shape a long crescendo with `[moves]`.
 - **`[chords]`**: `name = notes`.
-- **`[progression name]`**: chord names, one bar each. `Am7*2` lasts two bars. A chord cannot last less than a bar; for quicker changes, write broken chords as a tune.
+- **`[progression name]`**: chord names, one bar each. `Am7*2` lasts two bars. A chord that sounds cannot last less than a bar; for quicker changes, write broken chords as a tune. For `harmony`, which is not heard, chords can share a bar, each with its length in sixteenths: `G:8 C:8`. Together they have to fill it.
 - **`[rhythm name]`**: when the chord stabs play, as `step:length` (steps are sixteenths, from 0). `/` starts the next bar. `@ .7` at the very end plays the whole rhythm softer; single hits have no strength of their own.
 
 ## Time
@@ -111,7 +111,7 @@ For swing at a fast tempo, let a sixteenth in the file be an eighth note of the 
 - `[parts]` `viola players 2` is two people on the part, each with their own hands and tuning. Two sound like a pair, four or more like a section, and every player adds to the time it takes to render.
 - `[parts]` `violin1 edge -6` takes 6 dB off the hard, bright tone around 2.5 kHz that a violin has up close (for the cello, around 1 kHz). For several playing together in a room, a `[filter]` such as `violin1 hz 1 6000` takes off the very highest overtones, as distance does.
 
-- `[parts]` `cello sound solo` is for a cello with the tune to itself. The string is never let go within a phrase, so the sound carries through every change of the bow, long notes open out and only the last one closes, and the tone is rounder. A phrase ends at a rest, so write rests where the player should breathe. It is always one player, and hard pulls are ignored. Because the line doesn't stop between notes, a sudden step in `[moves]` is heard as a jump: spread it over two bars or put it in a rest. `songs/lamp.song` has it.
+- `[parts]` `cello sound solo` is for a cello with the tune to itself. The string is never let go within a phrase, so the sound carries through every change of the bow, long notes open out and only the last one closes, and the tone is rounder. A phrase ends at a rest, so write rests where the player should breathe. It is always one player, and hard pulls are ignored. Because the line doesn't stop between notes, a sudden step in `[moves]` is heard as a jump: spread it over two bars or put it in a rest. `songs/lamp.song` has it. `cello hoarse 0.5` roughens it: 0, the usual, is a clean player; 1 has a lot of rosin on the bow and scratches now and then; 2 is the most. It only works with `sound solo`.
 
 `continuo` is a small organ for the chords over a bass line. It plays a tune in which `+` joins the notes of a chord, as on the piano, so chords can change on any beat. `pedal` can play the bass itself; with `[parts]` `pedal transpose -12` it sounds an octave below the cello, as a double bass would.
 
@@ -134,7 +134,7 @@ b4*6 e5*10
 la u  ne
 ```
 
-- **A syllable** is any of the soft consonants `m n l v w y h`, then a vowel, `a e i o u` as in Italian. `li>u` begins on one vowel and turns into another. There are no hard consonants, so think of a language of your own, not of English.
+- **A syllable** is any of the soft consonants `m n l v w y h`, then a vowel, `a e i o u` as in Italian. `li>u` begins on one vowel and turns into another. There are no hard consonants, so think of a language of your own, not of English. `mm` is hummed, with the lips closed, and `hmm` begins with a little breath. `[parts]` `voice sound nose` puts the hum in the nose instead of the throat, with more buzz.
 - Every note takes the next syllable, except that **a slurred note** carries the last vowel on. Line breaks and spaces in `[words]` don't matter; the number has to fit. Without `[words]` everything is sung on "a".
 - Notes that touch are joined in one breath. Leave a rest of a quarter note or so for a breath, about every ten seconds.
 - **The choir** can sing chords, `e3+b3+g#4*16`, which are shared out among its singers. `[parts]` `choir players 4` changes how many there are; `voice players 2` is the singer doubled.
@@ -235,6 +235,7 @@ The tune runs until the bars run out, and a note still sounding there is cut off
 | | `kick sound deep` | `deep`, `soft`, `round` (low, with no click) or `live` (a big kit). `snare sound live` and `crash sound live` go with it; `kick`, `snare`, `toms` and `ride` can all be `jazz`: a small, open kit that is quiet when played quietly. `crash sound bloom` is a big crash and `bloom-thin` a lighter one, both shaped after recordings: a short clang, then a bright wash that grows out of it, wide in stereo. `crash sound wash` is a large crash that swells after the hit, and `wash-small` a smaller, more metallic one |
 | | `bass sound warm` | `warm`, `sine` for a nearly pure tone, or `picked` for a bass guitar |
 | | `guitar-wall sound overdrive` | The amp, for any guitar: `lead` (smooth and singing), `overdrive` or `fuzz` |
+| | `voice sound nose` | Where a hummed `mm` sits, for `voice` and `choir`: in the `throat`, round and soft, unless this says `nose`, which has more buzz. It changes only the hum |
 | | `air sound hum` | `wind`, or `hum` for amps left on |
 | | `guitar3 tremolo 2` | Fast picking, this many strokes to a sixteenth |
 | | `crash ring 1.6` | How many times as long the crashes `bloom` and `bloom-thin` ring, 0.5 to 2: for one that is left to sound alone |
@@ -306,7 +307,7 @@ A bass note below about `d2` is hard to hear on small speakers.
 | `piano`, `piano-left` | A grand piano, seen from the player's side: low notes to the left. Brighter the harder it is struck |
 | `violin1` to `violin4`, `viola`, `cello` | Bowed strings, one player each: the bow really grips and slips, so soft and hard differ in kind. For a soft bed of strings use `strings` |
 | `bowed-guitar` | A cello bow on steel strings through a guitar amp: rough, slow to speak, close to feedback |
-| `voice`, `choir` | Soft, breathy singing. The vowels were set from measurements of real singers, but it is nobody's voice |
+| `voice`, `choir` | Soft, breathy singing. The vowels were set from measurements of real singers, but it is nobody's voice. The hum (`mm`) is an estimate |
 | `continuo` | A small pipe organ, brighter than `organ` |
 | `kalimba` | Plucked metal tongues; short and woody |
 | `flute` | Breathy, with vibrato on long notes |
@@ -329,10 +330,10 @@ For a worn, lo-fi sound, combine a little `wobble`, `crackle`, and filters on th
 
 ## Reading the reports
 
-- **`clockwork.song`** lists longer notes of the tunes a half step above a chord note. They can be meant. A chord called `Fmaj9` counts F as its own even if you leave it out. Lines starting with `check:` say where a chord part and `harmony` disagree: "a different place in it" is almost always a mistake, "notes that are not in it" may be a richer voicing.
+- **`clockwork.song`** lists longer notes of the tunes, the bowed strings and the singers a half step above a chord note of `harmony`. In a bar with several chords, each note is compared with the chords it sounds over. They can be meant. A chord called `Fmaj9` counts F as its own even if you leave it out. Lines starting with `check:` say where a chord part and `harmony` disagree: "a different place in it" is almost always a mistake, "notes that are not in it" may be a richer voicing.
 - **`clockwork.mix`** gives the loudness of the whole track, then for the starred section each part's level, peak and average, then the level of each section, and how the sound is spread from low to high.
 - **`clockwork.heard`** says how much of each part can still be heard under the others, section by section. Below 3 it is probably lost; 3 to 6 is faint, which is fine for a background but not for a tune; a part that carries a section is usually above 10. If a tune is low, moving it to an octave that is less crowded, or lowering what covers it, often helps more than turning it up. The limits come from one listener, so an ear overrules them. Those numbers assume a full-range speaker; the last line names parts that nearly vanish on a phone or a laptop.
-- **`clockwork.checks`** reads up to eight bars of each tune back from the finished file, from the first bar where no other tune or stab covers it. It stops early where one does, and says so if a tune is never alone. It also gives the loudest moment and the level of every bar, to see the shape of the whole.
+- **`clockwork.checks`** reads up to eight bars of each tune back from the finished file, from the first bar where no other tune or stab covers it. It stops early where one does, and says so if a tune is never alone. The bowed strings and singers are read from their own stems instead, all the way through: how far off half the notes are at most, and the worst one. Up to 25 cents is usual. `NOT AT THEIR PITCH` means a note is missing or sounds an octave up. It also gives the loudest moment and the level of every bar, to see the shape of the whole.
 
 The first report also compares every two tunes that play at the same time for a bar or more, in total: `flute with bass, 26 bars together. Half-step clashes: none. Parallel octaves or fifths: 1 in bars 51`. A half-step clash is two notes a half step apart, or that and some octaves, that last longer than a sixteenth or fall on a beat. Parallel octaves or fifths are places where both tunes move the same way from one octave or fifth to another, so that they stop sounding like two voices. That matters between two independent tunes; between a tune and the bass, or in rock guitars, it is often what you want. None of this is an error.
 

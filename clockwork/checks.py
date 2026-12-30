@@ -1,7 +1,7 @@
 # Checks on the finished file (nobody here can listen).
 import sys, wave
 import numpy as np
-from .song import BOWED, BUILD, SONG
+from .song import BOWED, BUILD, SINGERS, SONG
 from .instruments.bells import SOUNDS_UP
 from .render import tt
 from .dsp import SR, db, lufs
@@ -28,6 +28,37 @@ for part, up in (('glock1', SOUNDS_UP), ('glock2', SOUNDS_UP), ('rhodes', 0), ('
             pos += d
         b += 1
     print('%s read back from the file in bars %d-%d (note, and cents away from concert pitch):' % (part, first, b - 1)); print('   ' + ', '.join(row))
+def tuning(x, p):
+    """cents by which a sound is off pitch p, over its whole length so that vibrato evens out; None if there is nothing at that pitch. x: one note, mono"""
+    f0 = 440 * 2 ** ((p - 69) / 12); n = len(x); X = np.fft.rfft(x * np.hanning(n)); f = np.fft.rfftfreq(n, 1 / SR); best = None; power = []
+    for h in (1, 2, 3, 4):          # the strongest of the first four overtones, alone: how fast its phase runs is its frequency
+        Y = np.zeros(n, complex); near = np.abs(f / (f0 * h) - 1) < 0.045; Y[:len(X)][near] = X[near]; z = np.fft.ifft(Y); e = (np.abs(z) ** 2).sum(); power.append(e)
+        if best is None or e > best[0]: best = (e, h, z)
+    e, h, z = best
+    if e < 1e-12 or max(power[0], power[2]) < 1e-3 * max(power): return None          # only even overtones: it sounds an octave up
+    return 1200 * np.log2(np.angle((z[1:] * np.conj(z[:-1])).sum()) * SR / (2 * np.pi) / (f0 * h))
+def tuned(part, stems):
+    """how well a part whose notes are steered, not computed from their pitch, is in tune: each note of its own stem of a fifth of a second or more, except trills and chords"""
+    y = stems[part].mean(1); off = []; lost = []; left = 0
+    for b in range(1, SONG.bars + 1):
+        pos = 0; bar = SONG.line(part, b) or ()
+        for (p, d), (under, _), (*_, trill) in zip(bar, *((SONG.hand(part, b), SONG.bowing(part, b)) if bar else ((), ()))):
+            if p is not None:
+                a, z = tt(b, pos), tt(b, pos + d); a += min(0.12, (z - a) * 0.3)          # not the start, where it finds its pitch
+                if under or trill or z - a < 0.14: left += 1
+                else: c = tuning(y[int(a * SR):int(z * SR)], p); (lost if c is None else off).append((abs(c or 0), c, '%s in bar %d' % (name(p), b)))
+            pos += d
+    if not off and not lost: return '%s not read back: it has only chords, trills or short notes' % part
+    out = '%s, %d notes read back from its stem' % (part, len(off) + len(lost)) + (' (%d short notes, trills or chords left out)' % left if left else '')
+    if off: out += ': half are within %.0f cents, the furthest off is %s, %+.0f' % (np.median([o[0] for o in off]), max(off)[2], max(off)[1])
+    far = [o for o in sorted(off, reverse=True) if o[0] > 25]
+    if far: out += '. More than 25 cents off: %d, such as %s' % (len(far), ', '.join('%s %+.0f' % (w, c) for _, c, w in far[:6]))
+    if lost: out += '. NOT AT THEIR PITCH: %d, such as %s' % (len(lost), ', '.join(w for *_, w in lost[:6]))
+    return out
+steered = [p for p in BOWED + SINGERS if p in SONG.layout]
+if steered:
+    stems = np.load(BUILD / 'stems.npz')
+    for part in steered: print(tuned(part, stems))
 bt = np.load(BUILD / 'bar_times.npy'); print(('tempo in bar 1' if SONG.tempos else 'tempo') + ' %.1f BPM; bar 1 at %.2f s; end of the last bar %.2f s' % (60 * SONG.beats / (bt[1] - bt[0]), bt[0], bt[-1]))
 hop = SR // 10; e = np.r_[0, np.cumsum((x ** 2).sum(1))]; a = np.arange(0, max(1, len(x) - 5 * hop), hop); v = e[a + 5 * hop] - e[a]; t = (a[v.argmax()] + 2.5 * hop) / SR; b = int(np.searchsorted(bt, t, 'right'))
 print('loudest half second: around %d:%04.1f, in bar %d' % (t // 60, t % 60, min(b, SONG.bars)))
