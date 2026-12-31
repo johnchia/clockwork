@@ -55,7 +55,38 @@ def tuned(part, stems):
     if far: out += '. More than 25 cents off: %d, such as %s' % (len(far), ', '.join('%s %+.0f' % (w, c) for _, c, w in far[:6]))
     if lost: out += '. NOT AT THEIR PITCH: %d, such as %s' % (len(lost), ', '.join(w for *_, w in lost[:6]))
     return out
+def struck(y):
+    """whether the piano's notes are there and in tune, chords and all: for each key the clearest of its overtones that no other key struck with it has, looked for where a stretched and stiff string should put it"""
+    from .instruments.piano import pitch, stiffness
+    keys = {}; off = []; lost = []; left = 0
+    for part in ('piano-left', 'piano'):
+        for b in range(1, SONG.bars + 1):
+            pos = 0; bar = SONG.line(part, b) or ()
+            for (p, d), (under, _) in zip(bar, SONG.hand(part, b) if bar else ()):
+                if p is not None:
+                    for q in (*under, p): keys.setdefault((b, pos), {})[q] = max(d, keys.get((b, pos), {}).get(q, 0))
+                pos += d
+    tone = lambda p, h: h * pitch(p) * np.sqrt(1 + stiffness(p) * h * h)
+    for (b, pos), chord in keys.items():
+        a = tt(b, pos) + 0.03 + SONG.late
+        for p, d in chord.items():
+            long = min(tt(b, pos + d) - a, 0.6); hs = [h for h in range(1, 13) if 120 < tone(p, h) < 4000 and all(abs(tone(q, j) / tone(p, h) - 1) > 0.05 for q in chord if q != p for j in range(1, 13))]
+            if long < 0.15 or len(hs) < 4: left += 1; continue
+            seg = y[int(a * SR):int((a + long) * SR)]; X = np.abs(np.fft.rfft(seg * np.hanning(len(seg)), 1 << 17)); hz = SR / (1 << 17); best = None; right = 0
+            for h in hs:
+                f = tone(p, h); i, j = int(f * 0.966 / hz), int(f * 1.035 / hz) + 1; k = i + int(X[i:j].argmax()); cents = 1200 * np.log2(k * hz / f)
+                if abs(cents) < 30: right += 1; best = max(best or (0, 0), (X[k], cents))
+            if right < 0.5 * len(hs): best = None          # most of its overtones have to be where they belong: one alone can be a neighbour's
+            where = '%s in bar %d' % (name(p), b)
+            if best is None: lost.append(where)
+            else: off.append((abs(best[1]), best[1], where))
+    if not off and not lost: return 'piano not read back: its notes are too short'
+    out = 'piano, %d notes read back from its stem' % (len(off) + len(lost)) + (' (%d left out: too short, or hidden by the rest of their chord)' % left if left else '')
+    if off: out += ': half are within %.0f cents, the furthest off is %s, %+.0f' % (np.median([o[0] for o in off]), max(off)[2], max(off)[1])
+    if lost: out += '. NOT FOUND: %d, such as %s' % (len(lost), ', '.join(lost[:6]))
+    return out
 steered = [p for p in BOWED + SINGERS if p in SONG.layout]
+if 'piano' in SONG.layout or 'piano-left' in SONG.layout: print(struck(np.load(BUILD / 'stems.npz')['piano'].mean(1)))
 if steered:
     stems = np.load(BUILD / 'stems.npz')
     for part in steered: print(tuned(part, stems))

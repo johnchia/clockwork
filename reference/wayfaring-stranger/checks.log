@@ -1,0 +1,12 @@
+length 216.8 s (3:36); peak -3.10 dBFS; samples at full scale 0
+Summary: Integrated loudness: I: -20.1 LUFS Threshold: -30.5 LUFS Loudness range: LRA: 8.9 LU Threshold: -40.5 LUFS LRA low: -25.5 LUFS LRA high: -16.6 LUFS True peak: Peak: -3.1 dBFS
+largest sample-to-sample step 0.057 of full scale at 120.72 s; steps above 0.3: 0
+flute read back from the file in bars 20-27 (note, and cents away from concert pitch):
+   D5 -14, B4 -13, B4 -5, F#5 -6, F#5 -6, E5 -15, F#5 +4, E5 -9, D5 -8, B4 -6, B4 -7, B4 -6, F#5 -11, E5 -7, B4 -18, D5 -8, E5 -15, F#5 -2, B4 -15, B4 -33, F#5 -6, F#5 -0, E5 -10, F#5 -14, E5 -15, D5 -6, B4 -13, B4 -15, B4 -12, F#5 -13
+tempo in bar 1 85.5 BPM; bar 1 at 1.00 s; end of the last bar 209.75 s
+loudest half second: around 1:55.0, in bar 29
+rms of each bar, dBFS:
+  from bar 1    -26  -21  -24  -26  -25  -20  -24  -24  -26  -21  -24  -23  -28  -23  -23  -24
+  from bar 17   -27  -22  -27  -26  -26  -21  -20  -19  -25  -22  -19  -21  -18  -18  -23  -19
+  from bar 33   -23  -22  -19  -20  -21  -26  -22  -21  -22  -25  -23  -23  -26  -23  -28  -26
+  from bar 49   -31  -31

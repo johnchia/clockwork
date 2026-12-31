@@ -176,6 +176,9 @@ def lifted(g):
     for a, z, every in SONG.sustain:
         a, z = (a - 1) * BAR, z * BAR
         if a <= g < z: return min(z, a + (int(g - a) // every + 1) * every)
+def comes_up(g):
+    """when the pedal comes up at sixteenth g, in seconds: never, if the song lets its last chord ring"""
+    return tg(g) + (60.0 if SONG.rings and g == NB * BAR else 0.0)
 def render_piano(n):
     """both hands on one piano. A key that is still sounding when it is struck again starts afresh, and the pedal holds everything until it comes up"""
     keys = {}
@@ -184,7 +187,7 @@ def render_piano(n):
             pos = 0; bar = SONG.line(part, b)
             for (p, d), w, (chord, crushed) in zip(bar or (), SONG.strengths(part, b) if bar else (), SONG.hand(part, b) if bar else ()):
                 if p is not None:
-                    r = np.random.default_rng([149, len(part), b, pos]); g = (b - 1) * BAR + pos; start = tg(g) + SONG.late + r.normal(0, 0.0035); up = lifted(g); end = max(tg(g + d) - 0.012, tg(up) if up else 0); force = 10 ** (played('piano', b + pos / BAR) / 20)
+                    r = np.random.default_rng([149, len(part), b, pos]); g = (b - 1) * BAR + pos; start = tg(g) + SONG.late + r.normal(0, 0.0035); up = lifted(g); end = max(tg(g + d) - 0.012, comes_up(up) if up else 0); force = 10 ** (played('piano', b + pos / BAR) / 20)
                     for i, q in enumerate((*chord, p)): keys.setdefault(q, []).append((start + i * r.uniform(0.001, 0.005), end, min(1.0, 0.62 * w * r.uniform(0.93, 1.07) * (0.84 if chord and q != p else 1.0)), force, r))
                     for i, q in enumerate(crushed): at = start - 0.052 * (len(crushed) - i); keys.setdefault(q, []).append((max(0.0, at), at + 0.075, min(1.0, 0.45 * w), force, r))
                 pos += d
@@ -206,7 +209,7 @@ def render_piano(n):
     downs = []; g = 0
     while g < NB * BAR:
         up = lifted(g)
-        if up: downs.append((int(tg(g) * SR), int(tg(up) * SR)))
+        if up: downs.append((int(tg(g) * SR), int(comes_up(up) * SR)))
         g = up or g + 1
     return piano_body(dry, downs)
 def render_stabs(n):
@@ -272,6 +275,9 @@ def solo_strokes(todo, hands=3):
         for ids, got in zip(shares, pool.map(few_strokes, shares)):
             for i, y in zip(ids, got): out[i] = y
     return out
+def shaken(part, g):
+    """how much vibrato a bowed part has at sixteenth g; a solo cello keeps it for the whole phrase"""
+    return ramp(SONG.vibrato[part], 1 + g / BAR) if part in SONG.vibrato else 1.0
 def render_solo(part, n):
     """a bowed part with `sound solo`: one player who carries the sound through each phrase"""
     todo = []; shelf = kept.Shelf(BUILD)
@@ -281,7 +287,7 @@ def render_solo(part, n):
             at = g; own = []
             for p, d, shake in notes: long = tg(at + d) - tg(at); own += trill(p, shake, long) if shake else [(int(p), long)]; at += d
             bows.append((own, w.rel() if isinstance(w, Swell) else None, float(np.clip(0.55 + 0.9 * (w - 0.9) + 0.02 * np.clip(q - np.mean(tops), -6, 6) + played(part, 1 + g / BAR) / 31, 0.12, 0.92))))
-        r = np.random.default_rng([191, sum(map(ord, part)), int(round(16 * some[0][0]))]); start = tg(some[0][0]); todo += [(max(0.0, start - 0.03 + x), s | {k: shelf.put(s[k]) for k in ('hz', 'speed', 'press', 'dull', 'fade')}) for x, s in cut(line(bows, r, 'solo-' + BOW[part][0], hoarse=SONG.hoarse))]          # a little early: the string takes a moment to speak
+        r = np.random.default_rng([191, sum(map(ord, part)), int(round(16 * some[0][0]))]); start = tg(some[0][0]); todo += [(max(0.0, start - 0.03 + x), s | {k: shelf.put(s[k]) for k in ('hz', 'speed', 'press', 'dull', 'fade')}) for x, s in cut(line(bows, r, 'solo-' + BOW[part][0], hoarse=SONG.hoarse, vibrato=shaken(part, some[0][0])))]          # a little early: the string takes a moment to speak
     dry = np.zeros(n)
     for (t, _), y in zip(todo, solo_strokes([s for _, s in todo])): a = int(t * SR); y = y[:n - a]; dry[a:a + len(y)] += y
     pan = BOW[part][1]; return body(dry, None, 'solo-' + BOW[part][0], SONG.edge.get(part, 0.0)) * [np.cos((pan + 1) * np.pi / 4) * np.sqrt(2), np.sin((pan + 1) * np.pi / 4) * np.sqrt(2)]
@@ -313,7 +319,7 @@ def render_bowed(part, n):
                 if legs[-1] and abs(q - legs[-1][-1][0]) >= LEAP: legs.append([])
                 legs[-1].append((q if k else int(q), sec))
             for i, leg in enumerate(legs):
-                here = sum(sec for _, sec in leg); s = stroke(leg, float(np.clip(force, 0.08, 0.95)), up, 'sing' if len(legs) > 1 else style, one, who=who, fingered=style != 'short', before=gone, after=long - gone - here if i < len(legs) - 1 else 0.0, way=w.rel() if isinstance(w, Swell) else None); place = s['where'] = place or s['where']; s |= {k: shelf.put(s[k]) for k in ('hz', 'speed', 'press', 'dull')}          # a quarter of an hour of bowing is 2 GB of these
+                here = sum(sec for _, sec in leg); s = stroke(leg, float(np.clip(force, 0.08, 0.95)), up, 'sing' if len(legs) > 1 else style, one, vibrato=shaken(part, g), who=who, fingered=style != 'short', before=gone, after=long - gone - here if i < len(legs) - 1 else 0.0, way=w.rel() if isinstance(w, Swell) else None); place = s['where'] = place or s['where']; s |= {k: shelf.put(s[k]) for k in ('hz', 'speed', 'press', 'dull')}          # a quarter of an hour of bowing is 2 GB of these
                 todo.append((max(0.0, start + gone), [q for q, _ in leg], s)); gone += here
             free = at
         hush_all(todo)
@@ -358,12 +364,24 @@ def add_note(di, t, y, stop=None, ms=6):
     if stop is not None and 0 < int(stop * SR) - a < len(y): y = fade_out(y[:int(stop * SR) - a].copy(), ms)
     y = y[:len(di) - a]; di[a:a + len(y)] += y
 def ringing(line, pos, left):
-    """how long an acoustic guitar's note rings past its length: to the end of the bar if the next one is on another string (a third or more away), otherwise it stops with the next one"""
+    """how long an acoustic guitar's note rings past its length: to the end of the bar, or until its string is needed for a note less than a third away"""
     at = 0
     for i, (p, d) in enumerate(line):
         if at == pos:
-            q = line[i + 1][0] if i + 1 < len(line) else None; return left + 0.12 if q is None or abs(q - p) >= 3 else 0.06
+            wait = 0
+            for q, e in line[i + 1:]:
+                if q is not None and abs(q - p) < 3: return 0.06 + wait * S16
+                wait += e
+            return left + 0.12
         at += d
+def thumb(part, b, pos, p):
+    """whether another guitar with touch plays a lower note at the same moment: then that is the thumb, which lands a little before the finger"""
+    for other in SONG.touch:
+        at = 0
+        for q, d in (SONG.line(other, b) or ()) if other != part else ():
+            if at == pos and q is not None and q < p: return True
+            at += d
+    return False
 def render_guitar(part, n):
     out = np.zeros((n, 2)); strokes = SONG.tremolo.get(part, 0)
     if part not in SONG.layout: return out
@@ -375,7 +393,7 @@ def render_guitar(part, n):
             for (p, d), w in zip(line, SONG.strengths(part, b) if line else ()):
                 if p is not None:
                     r = np.random.default_rng(seed + [b, pos]); start, end = tt(b, pos), tt(b, pos + d)
-                    if off is not None: start = max(0.0, start + off[(b - 1) * BAR + pos])
+                    if off is not None: start = max(0.0, start + off[(b - 1) * BAR + pos] + (r.uniform(0.006, 0.026) if thumb(part, b, pos, p) else 0.0))
                     if strokes:          # a hand going as fast as it comfortably can: near the written speed but never locked to it, and not the same on the two takes
                         starts = [start + abs(r.normal(0, 0.005))]; pace = S16 / strokes * (1.0, 1.045)[take]; drift = r.uniform(0, 6.28)
                         while starts[-1] < end - 0.6 * pace: starts.append(starts[-1] + pace * (1 + 0.05 * np.sin(drift + 2.1 * (starts[-1] - start)) + r.normal(0, 0.045)))

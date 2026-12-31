@@ -50,17 +50,18 @@ def amp(x, drive, tone=0.0):
     y = pk(pk(pk(hp(y, 75), 115 * s, 1.1, 3.5), 420 * s, 0.9, -4.0), 2300 * s, 1.0, 4.5)          # the cabinet: a thump, a scoop, a bite, and nothing much above 5 kHz
     return lp(lp(lp(y, 4600 * s, 0.8), 5200 * s, 0.7), 7000)
 # ---------- acoustic guitars: strings, then a wooden box instead of an amp ----------
-def nylon(p, dur, vel, r, tune=None, life=0.0, release=0.09):
-    """a nylon string plucked with the fingertip, as the force on the bridge: an estimate, no recording was measured. The user liked it as it is"""
-    f = 440.0 * 2 ** ((p - 69 + (tune or 0) * 0.7) / 12); n = int((dur + release * 4) * SR); t = np.arange(n) / SR; x = np.zeros(n); pick = 0.21 * r.uniform(0.85, 1.2)
-    ph = 2 * np.pi * np.cumsum(f * (1 + 0.0016 * vel * np.exp(-t / 0.08))) / SR; T = 6.0 * (110 / f) ** 0.35; soft = 1500 + 2200 * vel
+def nylon(p, dur, vel, r, tune=None, life=0.0, release=0.09, gentle=False):
+    """a nylon string plucked with the fingertip, as the force on the bridge: an estimate, no recording was measured. The user liked it as it is.
+    gentle: a slower finger, further from the bridge, which is darker and has no click"""
+    f = 440.0 * 2 ** ((p - 69 + (tune or 0) * 0.7) / 12); n = int((dur + release * 4) * SR); t = np.arange(n) / SR; x = np.zeros(n); pick = (0.31 if gentle else 0.21) * r.uniform(0.85, 1.2)
+    ph = 2 * np.pi * np.cumsum(f * (1 + 0.0016 * vel * np.exp(-t / 0.08))) / SR; T = 6.0 * (110 / f) ** 0.35; soft = 1100 + 1900 * vel if gentle else 1500 + 2200 * vel
     for k in range(1, 50):
         fk = f * k * np.sqrt(1 + 2.2e-5 * k * k)
         if fk > 7000: break
         a = np.sin(np.pi * k * pick) / k ** 0.9 * np.exp(-(fk / soft) ** 1.3); t60 = T / (1 + (fk / 1500) ** 1.3)
         x += a * np.sin(ph * (fk / f) + r.uniform(-0.2, 0.2)) * (0.75 * np.exp(-6.908 * t / t60) + 0.25 * np.exp(-6.908 * t / (t60 * 2.2)) * np.cos(2 * np.pi * r.uniform(0.15, 0.7) * t))
     k = int(0.03 * SR); flesh = lp(r.normal(0, 1, k), 1400) * np.exp(-np.arange(k) / SR / 0.005); x[:k] += 0.10 * vel * flesh / (np.abs(flesh).max() + 1e-9)
-    return 0.45 * vel * fade_out(x * np.minimum(1, t / 0.0025) * np.where(t < dur, 1.0, np.exp(-(t - dur).clip(0) / release)), 8)
+    return 0.45 * vel * fade_out(x * (np.sin(np.pi / 2 * np.minimum(1, t / 0.007)) ** 2 if gentle else np.minimum(1, t / 0.0025)) * np.where(t < dur, 1.0, np.exp(-(t - dur).clip(0) / release)), 8)
 def wooden(x):
     """the box: the air in it, the top, and a crowd of smaller resonances above"""
     r = np.random.default_rng(61); m = int(0.35 * SR); t = np.arange(m) / SR; h = np.zeros(m); modes = [(101, 16, 1.0), (196, 22, 1.25), (238, 24, .5), (392, 26, .8), (530, 28, .55)] + [(f * r.uniform(.96, 1.04), 30, 0.55 * (600 / f) ** 0.35) for f in np.geomspace(650, 5000, 34)]
@@ -85,7 +86,7 @@ def steel_body(x):
     size = 1 << 15; f = np.fft.rfftfreq(size, 1 / SR); c = np.fft.irfft(np.interp(np.log(f.clip(1)), np.linspace(np.log(60), np.log(9000), len(STEEL)), STEEL) * np.log(10) / 20, size)
     c[1:size // 2] *= 2; c[size // 2 + 1:] = 0; h = np.fft.irfft(np.exp(np.fft.rfft(c)), size)[:6000] * np.concatenate([np.ones(4000), np.linspace(1, 0, 2000)])          # no pre-echo: all of it comes after the note
     size = 1 << int(np.ceil(np.log2(len(x) + 6000))); return np.fft.irfft(np.fft.rfft(wooden(x), size) * np.fft.rfft(h, size), size)[:len(x)]
-ACOUSTIC = {'nylon': (nylon, wooden), 'steel': (steel, steel_body)}
+ACOUSTIC = {'nylon': (nylon, wooden), 'nylon-soft': (lambda *a, **k: nylon(*a, gentle=True, **k), wooden), 'steel': (steel, steel_body)}
 # ---------- touch: what the fingers do that the notes don't say ----------
 def fingers(line, bar):
     """how hard a guitarist plays each note of a bar, in dB: the bass and the tune stand out, what lies between is tucked under them. line: [(pitch or None, length)].
@@ -102,8 +103,8 @@ def fingers(line, bar):
         out[a] = -1.5 if p == min(near) and max(near) - p >= 7 and (beat or p == low and a == 0) else -3.0 if top and (beat or d >= usual) else -5.0 if top else -7.5 if d >= usual else -8.5
     return out
 def astray(steps, sixteenth):
-    """how far the hands are from the beat at each sixteenth, in seconds: it wanders and comes back, about 10 ms either way, and never far enough to pass the next note.
+    """how far the hands are from the beat at each sixteenth, in seconds: it wanders and comes back, about 14 ms either way, and never far enough to pass the next note.
     The recording strayed about 17 ms, as far as it could be measured. One player's two parts drift together"""
-    r = np.random.default_rng(83); z, out = 0.0, np.zeros(steps); most = min(0.025, 0.3 * sixteenth)
-    for i in range(steps): z = 0.74 * z + r.normal(0, 0.0072); out[i] = np.clip(z, -most, most)
+    r = np.random.default_rng(83); z, out = 0.0, np.zeros(steps); most = min(0.035, 0.3 * sixteenth)
+    for i in range(steps): z = 0.74 * z + r.normal(0, 0.0095); out[i] = np.clip(z, -most, most)
     return out

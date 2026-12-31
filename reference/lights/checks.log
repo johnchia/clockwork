@@ -1,6 +1,7 @@
 length 206.6 s (3:26); peak -1.50 dBFS; samples at full scale 0
 Summary: Integrated loudness: I: -20.3 LUFS Threshold: -30.7 LUFS Loudness range: LRA: 10.4 LU Threshold: -40.8 LUFS LRA low: -27.0 LUFS LRA high: -16.6 LUFS True peak: Peak: -1.5 dBFS
 largest sample-to-sample step 0.340 of full scale at 124.23 s; steps above 0.3: 2
+piano, 656 notes read back from its stem (1098 left out: too short, or hidden by the rest of their chord): half are within 1 cents, the furthest off is A2 in bar 55, +25
 tempo in bar 1 48.0 BPM; bar 1 at 0.60 s; end of the last bar 199.64 s
 loudest half second: around 3:05.4, in bar 66
 rms of each bar, dBFS:

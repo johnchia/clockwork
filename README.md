@@ -17,6 +17,7 @@ Each piece is a text file in `songs/` with its notes, drums, layout and mix, so 
 | songs/afterimage.song | Afterimage: a piano plays a tune and stops, and a pulsing chord goes on with it by leaving out each note before it is due |
 | songs/lamp.song | A Lamp in the Next Room: a short, quiet piece for cello and piano, one tune played slowly |
 | songs/as-far-as-the-corner.song | As Far as the Corner: a cello answers questions and hears nothing back, until a voice finishes its tune |
+| songs/wayfaring-stranger.song | Wayfaring Stranger: the old song, arranged for nylon guitar and flute |
 | songs/clockwork-tag.song | Clockwork Tag: two glockenspiels, organ and a light drum kit, 98 BPM |
 | songs/deep-house.song | Clockwork Tag (deep house): Rhodes, glockenspiel, chord stabs, bass and drums, 120 BPM |
 | songs/load-bearing.song | Load-Bearing: post-rock for guitars, strings and a live kit, 72 BPM |
@@ -31,10 +32,10 @@ To write a new one, see [SONGS.md](SONGS.md). It describes the format and has a 
 | | Instruments |
 | --- | --- |
 | Simulated from the mechanism | Violin, viola, cello and bowed guitar: the bow gripping and slipping on the string. Grand piano: hammer, strings and soundboard |
-| Built on physical principles, but simplified | Glockenspiel, kalimba, electric guitars and their amps, Rhodes, the singing voice, the first reflections of the room |
+| Built on physical principles, but simplified | Glockenspiel, kalimba, electric guitars and their amps, acoustic guitars, Rhodes, the singing voice, the first reflections of the room |
 | Shaped to sound right | Cymbals, most of the drums, flute, organ, pads |
 
-Some were set from measurements of recordings: the voice, the crashes and rides, and the bodies of the violin and the cello. None of that audio is in here.
+Some were set from measurements of recordings: the voice, the crashes and rides, the bodies of the violin and the cello, and the steel-string guitar. None of that audio is in here.
 
 ## What you need
 
@@ -55,7 +56,7 @@ Only tried on Linux. The score picture uses the Inter font if it is installed an
 | clockwork/notation.py | The text notation for notes, and a counterpoint checker that nothing uses at the moment |
 | clockwork/groove.py | Turns the drum patterns into hits |
 | clockwork/instruments/ | The sound of each instrument, one file per family: glockenspiel, organ, Rhodes, chord stabs, bass, drums, kalimba, pad, flute, hand drums, shaker, air, grand piano, jazz kit, violin, viola and cello |
-| clockwork/guitars.py | Electric guitar strings, and the amps they go through |
+| clockwork/guitars.py | Electric guitar strings and the amps they go through, acoustic guitars, and a guitarist's touch |
 | clockwork/render.py | Plays the notes on the instruments, one sound file per part |
 | clockwork/kept.py | Keeps each part's sound between builds, so that only what changed is played again |
 | clockwork/mix.py | The mixing desk: levels, echo, long reverb, drum saturation and room |
@@ -76,7 +77,7 @@ The code was written by Claude, who measured the result but cannot hear it.
 ## License
 
 - The engine and its documentation, which is everything outside `songs/`, are under the [MIT License](LICENSE).
-- The tracks in `songs/`, and the audio, pictures and MIDI files made from them, are © 2026 John Chia under [CC BY 4.0](songs/LICENSE): share and remix them, even commercially, but give credit.
+- The tracks in `songs/`, and the audio, pictures and MIDI files made from them, are © 2026 John Chia under [CC BY 4.0](songs/LICENSE): share and remix them, even commercially, but give credit. The tune of Wayfaring Stranger is traditional and belongs to nobody; the license covers the arrangement.
 - Songs you write with the engine are yours.
 
 ## Thanks

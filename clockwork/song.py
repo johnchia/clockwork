@@ -13,7 +13,7 @@ GUITARS = ('guitar1', 'guitar2', 'guitar3', 'guitar-wall')
 LEVELS = ('glock', 'organ', 'pedal', 'bass', 'rhodes', 'stabs', 'kick', 'snare', 'clap', 'hat', 'open', 'cymbal', 'knock', 'kalimba', 'flute', 'pad', 'air', 'hands', 'shaker', 'strings', 'toms', 'ride', 'feedback', 'crackle', 'hiss', 'piano', 'foot') + GUITARS + BOWED + ('continuo', 'bowed-guitar', 'hidden') + SINGERS
 SPLIT = ('glock1', 'glock2', 'glock-chords', 'rhodes-chords')      # in [levels loudness] these have a level each, instead of sharing glock and rhodes
 DRUMS = ('kick', 'snare', 'clap', 'hat', 'open', 'cymbal', 'knock', 'hands', 'shaker', 'toms', 'ride', 'foot')
-SOUNDS = {'kick': ('soft', 'deep', 'round', 'live', 'jazz', 'big'), 'snare': ('small', 'live', 'jazz', 'big'), 'toms': ('rock', 'jazz', 'big'), 'ride': ('rock', 'jazz'), 'bass': ('warm', 'sine', 'picked'), 'crash': ('soft', 'live', 'wash', 'wash-small', 'bloom', 'bloom-thin'), 'air': ('wind', 'hum'), 'hidden': ('organ', 'voices'), 'cello': ('solo',), 'voice': ('throat', 'nose'), 'choir': ('throat', 'nose')} | {g: ('lead', 'overdrive', 'fuzz') + (('nylon', 'steel') if g != 'guitar-wall' and g in GUITARS else ()) for g in GUITARS + ('bowed-guitar',)}
+SOUNDS = {'kick': ('soft', 'deep', 'round', 'live', 'jazz', 'big'), 'snare': ('small', 'live', 'jazz', 'big'), 'toms': ('rock', 'jazz', 'big'), 'ride': ('rock', 'jazz'), 'bass': ('warm', 'sine', 'picked'), 'crash': ('soft', 'live', 'wash', 'wash-small', 'bloom', 'bloom-thin'), 'air': ('wind', 'hum'), 'hidden': ('organ', 'voices'), 'cello': ('solo',), 'voice': ('throat', 'nose'), 'choir': ('throat', 'nose')} | {g: ('lead', 'overdrive', 'fuzz') + (('nylon', 'nylon-soft', 'steel') if g != 'guitar-wall' and g in GUITARS else ()) for g in GUITARS + ('bowed-guitar',)}
 class SongError(Exception): pass
 def number(s):
     try: return float(s)
@@ -59,7 +59,7 @@ class Song:
         self.layout, self.drum_layout, self.fills, self.once = {}, [], set(), []
         self.transpose, self.tuning, self.pan, self.sound = {}, {}, {}, {}; self.loose, self.quietest = 0.06, 0.03
         self.moves, self.filters, self.pump, self.levels, self.echo, self.ending = {}, {}, {}, {}, {}, []
-        self.amp, self.tremolo, self.touch, self.drum_timing = {}, {}, {}, 0.0; self.drums_lean, self.drums_late = 0.0, {}; self.ring = 1.0; self.hoarse = 0.0; self.by_loudness = False; self.strong, self.more, self.bows, self.players, self.edge = {}, {}, {}, {}, {}; self.words, self.sung = {}, {}; self.slurs = {}; self.clouds = []; self.hiding = dict(gap=8, every=2, lean=0.0, bright=[(1, 0.0)], hold=[(1, 1.0)], louder=[(1, 4.0)], softer=[(1, 3.5)]); self.sustain, self.late = [], 0.0; self.wobble = 0.0; self.quieter = 0.0; self.tempos, self.pauses, self.carried, self.open = [], [], {}, {}; self.reverb, self.reverb_seconds = {}, 5.0; self.drive, self.room, self.sections, self.fullest, self.pictures = 0.566, 0.0, [], None, []
+        self.amp, self.tremolo, self.touch, self.drum_timing = {}, {}, {}, 0.0; self.drums_lean, self.drums_late = 0.0, {}; self.ring = 1.0; self.hoarse = 0.0; self.by_loudness = False; self.strong, self.more, self.bows, self.players, self.edge = {}, {}, {}, {}, {}; self.words, self.sung = {}, {}; self.slurs = {}; self.clouds = []; self.hiding = dict(gap=8, every=2, lean=0.0, bright=[(1, 0.0)], hold=[(1, 1.0)], louder=[(1, 4.0)], softer=[(1, 3.5)]); self.sustain, self.late = [], 0.0; self.rings, self.vibrato = False, {}; self.wobble = 0.0; self.quieter = 0.0; self.tempos, self.pauses, self.carried, self.open = [], [], {}, {}; self.reverb, self.reverb_seconds = {}, 5.0; self.drive, self.room, self.sections, self.fullest, self.pictures = 0.566, 0.0, [], None, []
         kind, arg, where = 'song', '', 0; later = []
         for where, raw in enumerate(self.path.read_text().splitlines(), 1):
             self.reading = where; line = re.sub(r'(^|\s)#.*', '', raw).strip()          # a comment starts with # after a space, so f#4 is safe
@@ -281,8 +281,11 @@ class Song:
         if any(not (1 < b <= self.need_bars() + 1 and 0 < s <= 3) for b, s in self.pauses): raise SongError('a pause goes before a bar from 1.06 to the end, and lasts up to 3 seconds')
     def read_sustain(self, line, _):
         w = line.split()
-        if len(w) != 2: raise SongError('expected bars and how often the pedal is lifted, in sixteenths: "1-8 16"')
+        if len(w) not in (2, 3) or w[2:] not in ([], ['ring']): raise SongError('expected bars and how often the pedal is lifted, in sixteenths: "1-8 16"; the last bars of a song can add "ring"')
         a, z = span(w[0]); every = whole(w[1])
+        if w[2:]:
+            if z != self.bars: raise SongError('only the pedal of the last bar can ring on: after it nothing is played')
+            self.rings = True
         if not every: raise SongError('the pedal has to be lifted at least every so often')
         self.sustain.append((a, z, every))
     def read_hidden(self, line, _):
@@ -299,6 +302,9 @@ class Song:
         elif k == 'lean': self.hiding[k] = number(v)
         else: raise SongError('expected bars and the notes that always sound, or gap, every, lean, bright, hold, louder or softer')
     def read_moves(self, line, _): k, _, v = line.partition(' '); self.moves[self.known(k, tuple(p for p in PARTS if p not in LOWER) + DRUMS + ('drums',))] = points(v)
+    def read_vibrato(self, line, _):
+        k, _, v = line.partition(' '); self.vibrato[self.known(k, BOWED)] = points(v)
+        if any(not 0 <= y <= 2 for _, y in self.vibrato[k]): raise SongError('vibrato is 0 (a plain note) to 2; 1 is the usual')
     def read_amp(self, line, _): k, _, v = line.partition(' '); self.amp[self.known(k, GUITARS + ('bowed-guitar',))] = points(v)
     def read_filter(self, line, _):
         k, unit, v = (line.split(None, 2) + ['', ''])[:3]; self.known(k, ('mix', 'drums') + tuple(p for p in PARTS if p not in (*BEDS, *LOWER)) + DRUMS)
@@ -363,7 +369,7 @@ class Song:
             for _, _, what, _ in rows if part != 'harmony' and part not in MELODIC else ():
                 if any(isinstance(c, tuple) for c in self.progressions.get(what.split('/')[0], ())): raise SongError('%s: "%s" has bars with more than one chord, which only harmony can follow; %s holds a chord for a whole bar' % (self.path, what.split('/')[0], part))
         for g in GUITARS[:3]:
-            if g in self.amp and self.sound.get(g) in ('nylon', 'steel'): raise SongError('%s: %s is an acoustic guitar, which has no amp: take it out of [amp]' % (self.path, g))
+            if g in self.amp and self.sound.get(g) in ('nylon', 'nylon-soft', 'steel'): raise SongError('%s: %s is an acoustic guitar, which has no amp: take it out of [amp]' % (self.path, g))
             if g in self.touch and g in self.tremolo: raise SongError('%s: %s can have touch or tremolo, not both' % (self.path, g))
         if self.hoarse and self.sound.get('cello') != 'solo': raise SongError('%s: "cello hoarse" needs "cello sound solo"' % self.path)
         if bool(self.clouds) != ('hidden' in self.layout): raise SongError('%s: a hidden tune needs both a line in [layout] and the notes around it in [hidden]' % self.path)

@@ -3,6 +3,7 @@ Summary: Integrated loudness: I: -22.6 LUFS Threshold: -33.2 LUFS Loudness range
 largest sample-to-sample step 0.151 of full scale at 438.87 s; steps above 0.3: 0
 glock1 read back from the file in bars 19-26 (note, and cents away from concert pitch):
    G#5 +18, E6 -1, C#6 +2, B5 +4, E6 -0, E6 +0, C#6 -1, B5 +4
+piano, 330 notes read back from its stem: half are within 1 cents, the furthest off is D#4 in bar 43, +6
 violin1, 129 notes read back from its stem: half are within 9 cents, the furthest off is G#6 in bar 128, -24
 violin2, 131 notes read back from its stem: half are within 4 cents, the furthest off is F#5 in bar 110, -18
 viola, 127 notes read back from its stem: half are within 5 cents, the furthest off is F#3 in bar 118, -15

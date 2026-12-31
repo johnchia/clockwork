@@ -91,7 +91,7 @@ pause  26 .5
 
 - **A chord** is notes joined with `+`: `c4+e4+g4--:.8`. It counts as one note of the tune, so its strength and length are shared.
 - **A crushed note** slips off one key onto the next just before the beat: `g#4>a4-`. Several in a row make a run or a glissando: `a4>b4>c5>d5>e5`. They take no time of their own.
-- **`[sustain]`** is the right pedal: `1-8 16` holds it down in bars 1 to 8 and changes it every 16 sixteenths. Without it a note stops when its length is up, which suits fast playing.
+- **`[sustain]`** is the right pedal: `1-8 16` holds it down in bars 1 to 8 and changes it every 16 sixteenths. Without it a note stops when its length is up, which suits fast playing. `23-26 8 ring`, for a song's last bars, leaves the pedal down at the end, so the last chord rings through the `tail` until it dies away.
 - Both hands share the level, the fader, the filter and the reverb called `piano`. To balance the hands, put `@.8` at the end of the tune lines of one of them.
 - `[parts]` `piano late 6` plays it that many milliseconds behind the beat.
 
@@ -229,6 +229,7 @@ The tune runs until the bars run out, and a note still sounding there is cut off
 | `[moves]` | `organ 57 -8, 60 -2` | Fader moves: dB at each bar, with a straight line between. Bars can be fractions: `27.5` is the middle of bar 27, so a swell can peak on any beat. With `[levels loudness]` it also works on the drums, by the names in `[levels]`, or `drums` for the whole kit |
 | `[filter]` | `organ hz 57 500, 72 2200` | How bright a part is at each bar: everything above that many Hz fades away. For any part, any drum by its name in `[levels]`, `drums`, or `mix` for the whole track (it leaves `crackle` and `hiss` alone). About 800 is muffled, 2500 mellow, 8000 only a little dull. `octaves` instead of `hz` counts octaves above 100 Hz. Closing a filter also makes the part quieter |
 | `[amp]` | `guitar1 1 4, 89 4, 112 16` | How hard a guitar is driven at each bar, in dB: 0 is clean, 15 breaks up, 30 roars |
+| `[vibrato]` | `cello 1 1, 14 1, 15 0` | How much a bowed instrument has at each bar: 1 is the usual, 0 a plain, still note, up to 2. The solo cello keeps the same amount through a phrase |
 | `[pump]` | `bass 7 .2` | Dips by 7 dB on each kick and is back after 0.2 seconds. For `bass stabs organ rhodes pad kalimba flute` |
 | `[echo]` | `glock1 -7` | How much goes to the echo, which repeats every three sixteenths |
 | `[reverb]` | `seconds 5.5`, `pad -14` | A long, soft space, besides the small room every part stands in, and how much of each part goes to it. `echo` sends the echo there too |
@@ -239,9 +240,9 @@ The tune runs until the bars run out, and a note still sounding there is cut off
 | | `guitar-wall sound overdrive` | The amp, for any guitar: `lead` (smooth and singing), `overdrive` or `fuzz` |
 | | `voice sound nose` | Where a hummed `mm` sits, for `voice` and `choir`: in the `throat`, round and soft, unless this says `nose`, which has more buzz. It changes only the hum |
 | | `air sound hum` | `wind`, or `hum` for amps left on |
-| | `guitar1 sound nylon` | An acoustic guitar instead of an electric one, for `guitar1` to `guitar3`: `nylon` (round and soft) or `steel` (brighter, and rings longer). It has no `[amp]`. Notes ring on to the end of the bar when the next one is on another string, that is, three semitones or more away |
+| | `guitar1 sound nylon` | An acoustic guitar instead of an electric one, for `guitar1` to `guitar3`: `nylon` (round), `nylon-soft` (the same guitar plucked slowly, further from the bridge: darker, with no click) or `steel` (brighter, and rings longer). It has no `[amp]`. A note rings on to the end of the bar, or until its string is needed for a note less than three semitones away |
 | | `guitar3 tremolo 2` | Fast picking, this many strokes to a sixteenth |
-| | `guitar1 touch fingers` | Plays a guitar part the way a guitarist's fingers would, for `guitar1` to `guitar3`. The engine guesses each note's job in its bar: bass and tune notes stand out, those in between are tucked 5 to 7 dB under them, and the hands stray about 10 ms from the beat. Without it, picked patterns sound like a machine. A strength written on a note (`a4*4:.6`) takes the place of the guess for that note. Strengths written with care sound slightly better than the guesses, so use touch for parts that have none; `[moves]` makes whole passages softer. Two parts with touch drift together, like one player's thumb and fingers |
+| | `guitar1 touch fingers` | Plays a guitar part the way a guitarist's fingers would, for `guitar1` to `guitar3`. The engine guesses each note's job in its bar: bass and tune notes stand out, those in between are tucked 5 to 7 dB under them, and the hands stray about 14 ms from the beat. Without it, picked patterns sound like a machine. A strength written on a note (`a4*4:.6`) takes the place of the guess for that note. Strengths written with care sound slightly better than the guesses, so use touch for parts that have none; `[moves]` makes whole passages softer. Two parts with touch drift together, like one player's thumb and fingers, and the thumb lands just before a finger |
 | | `crash ring 1.6` | How many times as long the crashes `bloom` and `bloom-thin` ring, 0.5 to 2: for one that is left to sound alone |
 | | `drums timing 5` | How far hits stray from the beat, in milliseconds, each on its own |
 | | `drums lean 9` | How far the whole kit pushes and pulls together, in milliseconds. Drummers on slow rock beats do about 11 of this, and 8 of the other |
@@ -321,7 +322,7 @@ A bass note below about `d2` is hard to hear on small speakers.
 | `pad` | Slow, wide and warm; `strings` is bowed and more present |
 | `stabs` | Short, filtered chords, as in house music |
 | `guitar1`, `guitar2` | Plucked electric guitar; clean at `[amp]` 4, it fades by about 16 dB a second, and it sings longer the harder it is driven |
-| `guitar1`, `guitar2` with `sound nylon` or `steel` | An acoustic guitar played with the fingertips, near the middle. `steel` was fitted to a recording; `nylon` is an estimate |
+| `guitar1`, `guitar2` with `sound nylon`, `nylon-soft` or `steel` | An acoustic guitar played with the fingertips, near the middle. `steel` was fitted to a recording; `nylon` is an estimate |
 | `guitar3` | The same played twice, wide; meant for fast `tremolo` picking |
 | `guitar-wall` | Strummed, distorted chords on both sides |
 | `bass` | Round and soft; `picked` is a bass guitar with a plectrum |
