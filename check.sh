@@ -16,7 +16,7 @@ for SONG in "$@"; do
     rm -f $FILES          # so that a file from an earlier run is never taken for a new one
     echo "== $SONG"
     for STEP in song render mix heard checks picture export_midi; do
-        python3 -m clockwork.$STEP "$SONG" > "$DIR/$STEP.log" 2> "$DIR/$STEP.err" || { FAILED=$STEP; tail -n 3 "$DIR/$STEP.err"; break; }
+        "${PYTHON:-python3}" -m clockwork.$STEP "$SONG" > "$DIR/$STEP.log" 2> "$DIR/$STEP.err" || { FAILED=$STEP; tail -n 3 "$DIR/$STEP.err"; break; }
     done
     TOOK=$(( $(date +%s) - START )) 
     if [ -n "$FAILED" ]; then echo "$NAME: FAILED in $FAILED after $TOOK s, see $DIR/$FAILED.err" | tee -a "$REPORT"; WRONG=1; continue; fi

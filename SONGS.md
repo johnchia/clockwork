@@ -232,14 +232,16 @@ The tune runs until the bars run out, and a note still sounding there is cut off
 | `[reverb]` | `seconds 5.5`, `pad -14` | A long, soft space, besides the small room every part stands in, and how much of each part goes to it. `echo` sends the echo there too |
 | `[parts]` | `rhodes transpose -12` | In semitones, for any part that plays a tune |
 | | `glock1 tuning 3` | In cents, for `glock1`, `glock2` and `organ` |
-| | `kick sound deep` | `deep`, `soft`, `round` (low, with no click) or `live` (a big kit). `snare sound live` and `crash sound live` go with it; `kick`, `snare`, `toms` and `ride` can all be `jazz`: a small, open kit that is quiet when played quietly. `crash sound bloom` is a big crash and `bloom-thin` a lighter one, both shaped after recordings: a short clang, then a bright wash that grows out of it, wide in stereo. `crash sound wash` is a large crash that swells after the hit, and `wash-small` a smaller, more metallic one |
+| | `kick sound deep` | `deep`, `soft`, `round` (low, with no click) or `live` (a big kit). `snare sound live` and `crash sound live` go with it; `kick`, `snare`, `toms` and `ride` can all be `jazz`: a small, open kit that is quiet when played quietly. `kick`, `snare` and `toms` can be `big`: a large kit measured from recordings, with towels in the kick, which gets brighter the harder it is hit. `crash sound bloom` is a big crash and `bloom-thin` a lighter one, both shaped after recordings: a short clang, then a bright wash that grows out of it, wide in stereo. `crash sound wash` is a large crash that swells after the hit, and `wash-small` a smaller, more metallic one |
 | | `bass sound warm` | `warm`, `sine` for a nearly pure tone, or `picked` for a bass guitar |
 | | `guitar-wall sound overdrive` | The amp, for any guitar: `lead` (smooth and singing), `overdrive` or `fuzz` |
 | | `voice sound nose` | Where a hummed `mm` sits, for `voice` and `choir`: in the `throat`, round and soft, unless this says `nose`, which has more buzz. It changes only the hum |
 | | `air sound hum` | `wind`, or `hum` for amps left on |
 | | `guitar3 tremolo 2` | Fast picking, this many strokes to a sixteenth |
 | | `crash ring 1.6` | How many times as long the crashes `bloom` and `bloom-thin` ring, 0.5 to 2: for one that is left to sound alone |
-| | `drums timing 5` | How far hits stray from the beat, in milliseconds |
+| | `drums timing 5` | How far hits stray from the beat, in milliseconds, each on its own |
+| | `drums lean 9` | How far the whole kit pushes and pulls together, in milliseconds. Drummers on slow rock beats do about 11 of this, and 8 of the other |
+| | `ride late 4` | One drum or cymbal a little behind the others, in milliseconds. A drummer's kick and snare come about 4 ahead of the cymbal |
 | | `hat pan .2` | -1 is left, 1 is right |
 | | `drums loose .06` | How much the strength of the hits varies |
 | | `drums quietest .03` | The softest a hit may get |
@@ -320,7 +322,7 @@ A bass note below about `d2` is hard to hear on small speakers.
 | `bass` | Round and soft; `picked` is a bass guitar with a plectrum |
 | `feedback` | A pure, swelling tone, close to a flute. It takes about 1.5 seconds to open, so short notes hardly sound. Also good lower down, from about `a3` |
 | `kick` | All kinds sit at 50 to 160 Hz; `deep` keeps the most on a small speaker |
-| `snare`, `clap` | Small and tight; `live` is a big rock snare. The clap is several hands |
+| `snare`, `clap` | Small and tight; `live` is a big rock snare, `big` a more natural one. The clap is several hands |
 | `hat`, `open`, `shaker` | A tick, a hiss and seeds, all above 4000 Hz |
 | `knock` | A soft low thump at 70 to 90 Hz, far away. Not a rim click, and gone on small speakers |
 | `drum-low`, `drum-high`, `drum-slap` | Hand drums at about 150 and 220 Hz, and a slap |

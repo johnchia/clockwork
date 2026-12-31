@@ -12,6 +12,7 @@ from .instruments.bells import SOUNDS_UP, TUNING, bell_level, bell_take, kalimba
 from .instruments.bowed import FS, OPEN, body, cut, hush_all, line, stroke, strokes
 from .instruments.cloud import breath, cloud_note
 from .instruments.cymbals import bloom_crash, crash, foot, hat, jazz_ride, live_crash, open_hat, ride, wash_crash
+from .instruments.bigkit import drum as big
 from .instruments.drums import JAZZ_TOMS, clap, deep_kick, drum_high, drum_low, drum_slap, jazz_kick, jazz_snare, knock, live_kick, live_snare, rim, round_kick, shaker, snare, soft_kick, tom_high, tom_low, tom_mid
 from .instruments.keys import keys_note, stab_note
 from .instruments.noises import air_bed, amp_hum, crackle, feedback_note, hiss
@@ -116,13 +117,16 @@ def render_held(n):
 def render_drums(events, n):
     """events: (sixteenths, voice, strength)"""
     cymbal = {'soft': crash, 'live': live_crash, 'wash': wash_crash, 'wash-small': lambda vel, r: wash_crash(vel, r, 'wash-small'), 'bloom': lambda vel, r: bloom_crash(vel, r, 'big', SONG.ring), 'bloom-thin': lambda vel, r: bloom_crash(vel, r, 'thin', SONG.ring)}[SONG.sound.get('crash', 'soft')]
-    V = {'kick': {'soft': soft_kick, 'deep': deep_kick, 'round': round_kick, 'live': live_kick, 'jazz': jazz_kick}[SONG.sound.get('kick', 'deep')], 'snare': {'small': snare, 'live': live_snare, 'jazz': jazz_snare}[SONG.sound.get('snare', 'small')], 'clap': clap, 'ch': hat, 'oh': open_hat, 'crash': cymbal, 'swell': cymbal, 'far': knock, 'drum-low': drum_low, 'drum-high': drum_high, 'drum-slap': drum_slap, 'shaker': shaker, 'tom-high': tom_high, 'tom-mid': tom_mid, 'tom-low': tom_low, 'ride': {'rock': ride, 'jazz': jazz_ride}[SONG.sound.get('ride', 'rock')], 'foot': foot, 'rim': rim} | (JAZZ_TOMS if SONG.sound.get('toms') == 'jazz' else {})
+    V = {'kick': {'soft': soft_kick, 'deep': deep_kick, 'round': round_kick, 'live': live_kick, 'jazz': jazz_kick, 'big': big('kick')}[SONG.sound.get('kick', 'deep')], 'snare': {'small': snare, 'live': live_snare, 'jazz': jazz_snare, 'big': big('snare')}[SONG.sound.get('snare', 'small')], 'clap': clap, 'ch': hat, 'oh': open_hat, 'crash': cymbal, 'swell': cymbal, 'far': knock, 'drum-low': drum_low, 'drum-high': drum_high, 'drum-slap': drum_slap, 'shaker': shaker, 'tom-high': tom_high, 'tom-mid': tom_mid, 'tom-low': tom_low, 'ride': {'rock': ride, 'jazz': jazz_ride}[SONG.sound.get('ride', 'rock')], 'foot': foot, 'rim': rim} | ({'jazz': JAZZ_TOMS, 'big': {k: big(k) for k in ('tom-high', 'tom-mid', 'tom-low')}}.get(SONG.sound.get('toms'), {}))
     PAN = {'kick': 0, 'snare': 0.05, 'clap': -0.05, 'ch': 0.25, 'oh': -0.15, 'crash': 0.1, 'swell': -0.1, 'far': -0.4, 'drum-low': -0.35, 'drum-high': -0.2, 'drum-slap': -0.28, 'shaker': 0.35, 'tom-high': -0.35, 'tom-mid': 0.0, 'tom-low': 0.4, 'ride': 0.45, 'foot': -0.3, 'rim': 0.05} | SONG.pan; STEM = {'kick': 'kick', 'snare': 'snare', 'clap': 'clap', 'ch': 'hats', 'oh': 'openhat', 'crash': 'cymbal', 'swell': 'cymbal', 'far': 'far', 'drum-low': 'hands', 'drum-high': 'hands', 'drum-slap': 'hands', 'shaker': 'shaker', 'tom-high': 'toms', 'tom-mid': 'toms', 'tom-low': 'toms', 'ride': 'ride', 'foot': 'foot', 'rim': 'snare'}
     out = {g: np.zeros((n, 2)) for g in STEM.values()}
     def strike(i): _, v, vel = events[i]; return V[v](vel, np.random.default_rng([41, i]))          # each hit has its own random numbers, so they can be made side by side
-    loose = SONG.drum_timing; sounds = (y for i in range(0, len(events), 64) for y in at_once(strike, range(i, min(i + 64, len(events)))))
+    loose = SONG.drum_timing; lean = SONG.drums_lean; late = SONG.drums_late; every = 8; pull = np.random.default_rng(45).normal(0, 1.2 * lean, int(BAR * NB / every) + 3)          # the whole kit pushes and pulls together: a new target every half bar or so
+    def drift(g): k = g / every; j = int(k); u = k - j; u = u * u * (3 - 2 * u); return pull[j] * (1 - u) + pull[j + 1] * u
+    sounds = (y for i in range(0, len(events), 64) for y in at_once(strike, range(i, min(i + 64, len(events)))))
     for (i, (g, v, vel)), y in zip(enumerate(events), sounds):
         a = int((tg(g) + (np.random.default_rng([42, i]).normal(0, loose) if loose and g else 0)) * SR)
+        if g and (lean or v in late): a = max(0, a + int((drift(g) + late.get(v, 0.0)) * SR))
         if v == 'swell': y = y[::-1]; a -= len(y)
         y = y[:n - a]; gl, gr = np.cos((PAN[v] + 1) * np.pi / 4), np.sin((PAN[v] + 1) * np.pi / 4)
         left, right = (y, y) if y.ndim == 1 else (y[:, 0], y[:, 1]); out[STEM[v]][a:a + len(y), 0] += gl * left; out[STEM[v]][a:a + len(y), 1] += gr * right
@@ -451,7 +455,7 @@ def render_air(n, part='air', sound=None):
     bars = np.interp(t, times, range(1, NB + 1)); return sound(n) * (0.1 * g * 10 ** (np.interp(bars, *zip(*written(part))) / 20) * np.minimum(1, t / 3) * np.minimum(1, (n / SR - t) / 4))[:, None]
 
 # ---------- all the parts: played side by side, and only when something about them has changed ----------
-FAMILY = dict(bells='bells', held='organ bells', kit='drums cymbals', piano='piano', bass='bass', stabs='keys', keys='keys', kalimba='bells', flute='winds_strings', pad='winds_strings', strings='winds_strings', air='noises', crackle='noises', hiss='noises', feedback='noises', continuo='organ', **{p: 'bowed' for p in BOWED + ('bowed-guitar',)}, **{p: 'voice' for p in SINGERS}, hidden='cloud')      # whose files in instruments/ a job uses; the guitars are in guitars.py
+FAMILY = dict(bells='bells', held='organ bells', kit='drums bigkit cymbals', piano='piano', bass='bass', stabs='keys', keys='keys', kalimba='bells', flute='winds_strings', pad='winds_strings', strings='winds_strings', air='noises', crackle='noises', hiss='noises', feedback='noises', continuo='organ', **{p: 'bowed' for p in BOWED + ('bowed-guitar',)}, **{p: 'voice' for p in SINGERS}, hidden='cloud')      # whose files in instruments/ a job uses; the guitars are in guitars.py
 SLOW = ('bowed-guitar', 'violin1', 'violin2', 'violin3', 'violin4', 'viola', 'cello', 'choir', 'piano', 'wall', 'guitar3', 'guitar1', 'strings', 'guitar2', 'held', 'kit')          # these start first
 # ---------- a hidden tune ----------
 def render_hidden(n):

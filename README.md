@@ -22,7 +22,7 @@ Each piece is a text file in `songs/` with its notes, drums, layout and mix, so 
 | songs/load-bearing.song | Load-Bearing: post-rock for guitars, strings and a live kit, 72 BPM |
 | songs/understory.song | Understory: organic house for kalimba, hand drums, Rhodes and flute, 116 BPM |
 
-`sh build.sh songs/clocks.song` builds one track in one to five minutes, depending on its length; `sh build.sh` builds them all. The finished mp4, mp3 and m4a go to `build/out/`; the mix, score picture and MIDI file go to `build/<song file's name>/`.
+`sh build.sh songs/clocks.song` builds one track in one to five minutes, depending on its length; `sh build.sh` builds them all. The finished mp4, mp3 and m4a go to `build/out/`; the mix, score picture and MIDI file go to `build/<song file's name>/`. `PYTHON=/path/to/python3 sh build.sh ...` uses another Python than the first one on the PATH.
 
 To write a new one, see [SONGS.md](SONGS.md). It describes the format and has a small song to start from.
 
@@ -50,6 +50,7 @@ Only tried on Linux. The score picture uses the Inter font if it is installed an
 | --- | --- |
 | songs/ | The tracks |
 | SONGS.md | How to write a song file |
+| FUTURE.md | Ideas that nobody has started yet |
 | clockwork/song.py | Reads a song file, and says which line is wrong if one is |
 | clockwork/notation.py | The text notation for notes, and a counterpoint checker that nothing uses at the moment |
 | clockwork/groove.py | Turns the drum patterns into hits |
@@ -81,3 +82,5 @@ The code was written by Claude, who measured the result but cannot hear it.
 ## Thanks
 
 The singing voice was set from measurements of [VocalSet](https://zenodo.org/records/1442513) (Wilkins, Seetharaman, Wahl and Pardo, 2018, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)): how strong the overtones and the breath are on each vowel. None of its audio is here, and the voice is no one singer's.
+
+How far the drums stray from the beat in Half-Heard was measured on the [Groove MIDI Dataset](https://magenta.tensorflow.org/datasets/groove) (Gillick, Roberts, Engel, Eck and Bamman, 2019, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The snare and toms of the `big` kit were set from measurements of Big Rusty Drums (Karoryfer Samples, CC0). None of their notes or audio is here.

@@ -13,7 +13,7 @@ GUITARS = ('guitar1', 'guitar2', 'guitar3', 'guitar-wall')
 LEVELS = ('glock', 'organ', 'pedal', 'bass', 'rhodes', 'stabs', 'kick', 'snare', 'clap', 'hat', 'open', 'cymbal', 'knock', 'kalimba', 'flute', 'pad', 'air', 'hands', 'shaker', 'strings', 'toms', 'ride', 'feedback', 'crackle', 'hiss', 'piano', 'foot') + GUITARS + BOWED + ('continuo', 'bowed-guitar', 'hidden') + SINGERS
 SPLIT = ('glock1', 'glock2', 'glock-chords', 'rhodes-chords')      # in [levels loudness] these have a level each, instead of sharing glock and rhodes
 DRUMS = ('kick', 'snare', 'clap', 'hat', 'open', 'cymbal', 'knock', 'hands', 'shaker', 'toms', 'ride', 'foot')
-SOUNDS = {'kick': ('soft', 'deep', 'round', 'live', 'jazz'), 'snare': ('small', 'live', 'jazz'), 'toms': ('rock', 'jazz'), 'ride': ('rock', 'jazz'), 'bass': ('warm', 'sine', 'picked'), 'crash': ('soft', 'live', 'wash', 'wash-small', 'bloom', 'bloom-thin'), 'air': ('wind', 'hum'), 'hidden': ('organ', 'voices'), 'cello': ('solo',), 'voice': ('throat', 'nose'), 'choir': ('throat', 'nose')} | {g: ('lead', 'overdrive', 'fuzz') for g in GUITARS + ('bowed-guitar',)}
+SOUNDS = {'kick': ('soft', 'deep', 'round', 'live', 'jazz', 'big'), 'snare': ('small', 'live', 'jazz', 'big'), 'toms': ('rock', 'jazz', 'big'), 'ride': ('rock', 'jazz'), 'bass': ('warm', 'sine', 'picked'), 'crash': ('soft', 'live', 'wash', 'wash-small', 'bloom', 'bloom-thin'), 'air': ('wind', 'hum'), 'hidden': ('organ', 'voices'), 'cello': ('solo',), 'voice': ('throat', 'nose'), 'choir': ('throat', 'nose')} | {g: ('lead', 'overdrive', 'fuzz') for g in GUITARS + ('bowed-guitar',)}
 class SongError(Exception): pass
 def number(s):
     try: return float(s)
@@ -59,7 +59,7 @@ class Song:
         self.layout, self.drum_layout, self.fills, self.once = {}, [], set(), []
         self.transpose, self.tuning, self.pan, self.sound = {}, {}, {}, {}; self.loose, self.quietest = 0.06, 0.03
         self.moves, self.filters, self.pump, self.levels, self.echo, self.ending = {}, {}, {}, {}, {}, []
-        self.amp, self.tremolo, self.drum_timing = {}, {}, 0.0; self.ring = 1.0; self.hoarse = 0.0; self.by_loudness = False; self.strong, self.more, self.bows, self.players, self.edge = {}, {}, {}, {}, {}; self.words, self.sung = {}, {}; self.clouds = []; self.hiding = dict(gap=8, every=2, lean=0.0, bright=[(1, 0.0)], hold=[(1, 1.0)], louder=[(1, 4.0)], softer=[(1, 3.5)]); self.sustain, self.late = [], 0.0; self.wobble = 0.0; self.quieter = 0.0; self.tempos, self.pauses, self.carried, self.open = [], [], {}, {}; self.reverb, self.reverb_seconds = {}, 5.0; self.drive, self.room, self.sections, self.fullest, self.pictures = 0.566, 0.0, [], None, []
+        self.amp, self.tremolo, self.drum_timing = {}, {}, 0.0; self.drums_lean, self.drums_late = 0.0, {}; self.ring = 1.0; self.hoarse = 0.0; self.by_loudness = False; self.strong, self.more, self.bows, self.players, self.edge = {}, {}, {}, {}, {}; self.words, self.sung = {}, {}; self.clouds = []; self.hiding = dict(gap=8, every=2, lean=0.0, bright=[(1, 0.0)], hold=[(1, 1.0)], louder=[(1, 4.0)], softer=[(1, 3.5)]); self.sustain, self.late = [], 0.0; self.wobble = 0.0; self.quieter = 0.0; self.tempos, self.pauses, self.carried, self.open = [], [], {}, {}; self.reverb, self.reverb_seconds = {}, 5.0; self.drive, self.room, self.sections, self.fullest, self.pictures = 0.566, 0.0, [], None, []
         kind, arg, where = 'song', '', 0; later = []
         for where, raw in enumerate(self.path.read_text().splitlines(), 1):
             line = re.sub(r'(^|\s)#.*', '', raw).strip()          # a comment starts with # after a space, so f#4 is safe
@@ -238,6 +238,8 @@ class Song:
         if who == 'drums' and what == 'loose': self.loose = number(v)
         elif who == 'piano' and what == 'late': self.late = number(v) / 1000
         elif who == 'drums' and what == 'timing': self.drum_timing = number(v) / 1000
+        elif who == 'drums' and what == 'lean': self.drums_lean = number(v) / 1000
+        elif who in VOICES and what == 'late': self.drums_late[self.voice(who)] = number(v) / 1000
         elif who == 'crash' and what == 'ring':
             self.ring = number(v)
             if not 0.5 <= self.ring <= 2: raise SongError('ring is 0.5 to 2 times the usual length')
