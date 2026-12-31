@@ -4,13 +4,28 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 SR = 44100
 def cores(): return len(os.sched_getaffinity(0)) if hasattr(os, 'sched_getaffinity') else os.cpu_count() or 2
+def under_limit(root='/sys/fs/cgroup', me='/proc/self/cgroup'):
+    """bytes left under a memory limit set on this process (a container, systemd's MemoryMax), or infinity. A limit holds for every group inside it, so look at them all. Files the system keeps in memory count as used there, but it gives them up when it has to"""
+    left = np.inf
+    try: here = next(l.strip()[3:] for l in open(me) if l.startswith('0::')).strip('/')
+    except (OSError, StopIteration): return left
+    while True:
+        at = os.path.join(root, here)
+        try:
+            used = int(open(at + '/memory.current').read()) - sum(int(l.split()[1]) for l in open(at + '/memory.stat') if l.startswith(('inactive_file ', 'active_file ')))
+            for f in ('max', 'high'):
+                most = open('%s/memory.%s' % (at, f)).read().strip()
+                if most != 'max': left = min(left, max(0, int(most) - used))
+        except (OSError, ValueError): pass
+        if not here: return left
+        here = os.path.dirname(here)
 def free_memory():
-    """bytes that are free now. With $CLOCKWORK_MEMORY (in GB) set, never more than that: to leave room for other programs, or to try out how a smaller machine would do it"""
+    """bytes that are free now, on this machine and under any limit set on this process. With $CLOCKWORK_MEMORY (in GB) set, never more than that: to leave room for other programs, or to try out how a smaller machine would do it"""
     try: room = os.sysconf('SC_AVPHYS_PAGES') * os.sysconf('SC_PAGE_SIZE')
     except (ValueError, OSError): room = 8e9
     try: room = max(room, 1024 * int(next(l for l in open('/proc/meminfo') if l.startswith('MemAvailable')).split()[1]))
     except (OSError, StopIteration): pass
-    return min(room, float(os.environ.get('CLOCKWORK_MEMORY') or 1e9) * 1e9)
+    return min(room, under_limit(), float(os.environ.get('CLOCKWORK_MEMORY') or 1e9) * 1e9)
 def crew(n, each, spare=2):
     """how many to run at once: as many as there are cores, less the spare ones, and as fit in the free memory at `each` arrays of n stereo samples"""
     return int(np.clip(free_memory() * 0.6 / (max(n, 1) * 16 * each), 1, max(1, cores() - spare)))
