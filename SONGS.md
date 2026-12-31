@@ -103,7 +103,8 @@ For swing at a fast tempo, let a sixteenth in the file be an eighth note of the 
 
 `violin1` to `violin4`, `viola` and `cello` are bowed, and each plays one tune. Only they can use these:
 
-- **A slur** is notes in brackets, played in one stroke of the bow: `(e5- d5-)`. A leap of a minor third or more inside it is played by rolling the bow over to another string. It has to begin and end in the same bar. Every note outside brackets gets a stroke to itself, down and up by turns.
+- **A slur** is notes in brackets, played in one stroke of the bow: `(e5- d5-)`. A leap of a minor third or more inside it is played by rolling the bow over to another string. It can run over barlines: leave the bracket open and close it in a later line, `(e5*8 g5*8` and then `a5*12) r*4`. A rest ends the breath of a phrase, so it cannot be inside. A bow is only so long: at a slow tempo keep a slur under about five seconds. Every note outside brackets gets a stroke to itself, down and up by turns.
+- **A swell** is a strength that changes while the note sounds: `e5*16:.4>.9` grows from 0.4 to 0.9, and `:.4>1>.4` grows and dies away, with as many steps as you like, evenly spaced. The bow really moves faster and presses harder, so the note gets brighter as well as louder (clearly on a violin, hardly on a cello), where `[moves]` during one long note is only a fader. In a slur the swell of each note is followed in turn, all in the one stroke. The singers have it too. Without one, a long note opens and closes a little by itself.
 - **A trill** names the note above it first: `f5~e5---` begins on f5 and shakes between the two, coming to rest on e5. `f5~d5~e5---` closes with a turn through the third note: d5, e5.
 - **A chord** is joined with `+`, as on the piano: `a4+c5+e5*12`. The bow reaches two strings at the most, so it is broken into sixteenths, up from the lowest note and down again, which is what soloists did with the long chords in old concertos. A sixteenth keeps only its top note, and an eighth the lowest and the top.
 - **A hard pull** is `^e4-`: it bites, and then fades as the bow slows. For short, heavy notes; on a long one it dies away.
@@ -135,7 +136,7 @@ la u  ne
 ```
 
 - **A syllable** is any of the soft consonants `m n l v w y h`, then a vowel, `a e i o u` as in Italian. `li>u` begins on one vowel and turns into another. There are no hard consonants, so think of a language of your own, not of English. `mm` is hummed, with the lips closed, and `hmm` begins with a little breath. `[parts]` `voice sound nose` puts the hum in the nose instead of the throat, with more buzz.
-- Every note takes the next syllable, except that **a slurred note** carries the last vowel on. Line breaks and spaces in `[words]` don't matter; the number has to fit. Without `[words]` everything is sung on "a".
+- Every note takes the next syllable, except that **a slurred note** carries the last vowel on. Line breaks and spaces in `[words]` don't matter; the number has to fit. A slur can run over a barline, and a long note can swell, `b4*16:.4>1>.4`, as on the [strings](#strings). Without `[words]` everything is sung on "a".
 - Notes that touch are joined in one breath. Leave a rest of a quarter note or so for a breath, about every ten seconds.
 - **The choir** can sing chords, `e3+b3+g#4*16`, which are shared out among its singers. `[parts]` `choir players 4` changes how many there are; `voice players 2` is the singer doubled.
 - Keep the `[reverb]` of a solo voice low (-13 or so). When it comes close to the level of the voice, long notes beat against their own echo, like a phaser.

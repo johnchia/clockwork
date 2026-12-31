@@ -3,7 +3,7 @@
 import os, re, sys
 from itertools import accumulate, groupby
 from pathlib import Path
-from .notation import NAMES, midi, name, parse_hand
+from .notation import NAMES, Swell, midi, name, parse_hand
 from .instruments.voice import SYLLABLE
 MELODIC = ('glock1', 'glock2', 'rhodes', 'kalimba', 'flute', 'guitar1', 'guitar2', 'guitar3', 'feedback', 'bass', 'pedal', 'piano', 'piano-left') + (BOWED := ('violin1', 'violin2', 'violin3', 'violin4', 'viola', 'cello')) + ('continuo',) + (BOWED_GUITAR := ('bowed-guitar', 'bowed-guitar-low')) + (SINGERS := ('voice', 'choir')) + ('hidden',)
 LOWER = {'piano-left': 'piano', 'bowed-guitar-low': 'bowed-guitar'}          # parts that share a stem and a fader with another one
@@ -59,14 +59,15 @@ class Song:
         self.layout, self.drum_layout, self.fills, self.once = {}, [], set(), []
         self.transpose, self.tuning, self.pan, self.sound = {}, {}, {}, {}; self.loose, self.quietest = 0.06, 0.03
         self.moves, self.filters, self.pump, self.levels, self.echo, self.ending = {}, {}, {}, {}, {}, []
-        self.amp, self.tremolo, self.drum_timing = {}, {}, 0.0; self.drums_lean, self.drums_late = 0.0, {}; self.ring = 1.0; self.hoarse = 0.0; self.by_loudness = False; self.strong, self.more, self.bows, self.players, self.edge = {}, {}, {}, {}, {}; self.words, self.sung = {}, {}; self.clouds = []; self.hiding = dict(gap=8, every=2, lean=0.0, bright=[(1, 0.0)], hold=[(1, 1.0)], louder=[(1, 4.0)], softer=[(1, 3.5)]); self.sustain, self.late = [], 0.0; self.wobble = 0.0; self.quieter = 0.0; self.tempos, self.pauses, self.carried, self.open = [], [], {}, {}; self.reverb, self.reverb_seconds = {}, 5.0; self.drive, self.room, self.sections, self.fullest, self.pictures = 0.566, 0.0, [], None, []
+        self.amp, self.tremolo, self.drum_timing = {}, {}, 0.0; self.drums_lean, self.drums_late = 0.0, {}; self.ring = 1.0; self.hoarse = 0.0; self.by_loudness = False; self.strong, self.more, self.bows, self.players, self.edge = {}, {}, {}, {}, {}; self.words, self.sung = {}, {}; self.slurs = {}; self.clouds = []; self.hiding = dict(gap=8, every=2, lean=0.0, bright=[(1, 0.0)], hold=[(1, 1.0)], louder=[(1, 4.0)], softer=[(1, 3.5)]); self.sustain, self.late = [], 0.0; self.wobble = 0.0; self.quieter = 0.0; self.tempos, self.pauses, self.carried, self.open = [], [], {}, {}; self.reverb, self.reverb_seconds = {}, 5.0; self.drive, self.room, self.sections, self.fullest, self.pictures = 0.566, 0.0, [], None, []
         kind, arg, where = 'song', '', 0; later = []
         for where, raw in enumerate(self.path.read_text().splitlines(), 1):
-            line = re.sub(r'(^|\s)#.*', '', raw).strip()          # a comment starts with # after a space, so f#4 is safe
+            self.reading = where; line = re.sub(r'(^|\s)#.*', '', raw).strip()          # a comment starts with # after a space, so f#4 is safe
             if not line: continue
             try:
                 m = re.fullmatch(r'\[(\S+)\s*(.*?)\]', line)
                 if m:
+                    self.closed(kind, arg)
                     kind, arg = m[1], m[2]; table = dict(tune=self.tunes, progression=self.progressions, rhythm=self.rhythms, drums=self.drums, words=self.words).get(kind)
                     if not hasattr(self, 'read_' + kind): raise SongError('there is no section called [%s]' % kind)
                     if table is not None:
@@ -76,6 +77,8 @@ class Song:
                 elif kind in ('layout', 'ending'): later.append((where, kind, line))      # these refer to the rest, so they are read last
                 else: getattr(self, 'read_' + kind)(line, arg)
             except SongError as e: raise SongError('%s, line %d: %s\n    %s' % (self.path, where, e, raw.strip())) from None
+        try: self.closed(kind, arg)
+        except SongError as e: raise SongError('%s: %s' % (self.path, e)) from None
         self.set_words()
         for where, kind, line in later:
             try: getattr(self, 'read_' + kind)(line, '')
@@ -102,14 +105,17 @@ class Song:
         if self.slow_down is not None and len(self.slow_down) != 2: raise SongError('slow-down needs two numbers')
     def read_tune(self, line, arg):
         strong = self.strong.setdefault(arg, [])
-        if line == 'silent': self.tunes[arg].append(None); strong.append(None); self.more.setdefault(arg, []).append(None); self.bows.setdefault(arg, []).append(None); return
+        if line == 'silent':
+            if self.slurs.get(arg) is not None: raise SongError('the slur from the bar before has to end before a silent bar')
+            self.tunes[arg].append(None); strong.append(None); self.more.setdefault(arg, []).append(None); self.bows.setdefault(arg, []).append(None); return
         body, _, scale = line.partition('@'); scale = number(scale) if scale else 1.0
-        try: bar, weights, more, bows = parse_hand(body)
+        try: bar, weights, more, bows, self.slurs[arg] = parse_hand(body, self.slurs.get(arg)); self.slur_line = self.reading
         except ValueError as e: raise SongError('"%s" is not a note' % e)
+        if bows and bows[0][0] and (not self.tunes[arg] or not self.tunes[arg][-1] or self.tunes[arg][-1][-1][0] is None): raise SongError('a rest cannot be slurred')
         n = sum(d for _, d in bar)
         if n != self.bar: raise SongError('this bar lasts %d sixteenths; it should be %d' % (n, self.bar))
-        weights = [w * scale for w in weights]
-        if not all(0 < w <= 2 for w in weights): raise SongError('a strength is above 0 and at most 2; 1 is a usual note')
+        weights = [w.times(scale) if isinstance(w, Swell) else w * scale for w in weights]
+        if not all(0 < x <= 2 for w in weights for x in getattr(w, 'points', (w,))): raise SongError('a strength is above 0 and at most 2; 1 is a usual note')
         # a bar that starts with dashes: lengthen the note it holds on, which may have begun several bars back
         bars = self.tunes[arg]; bars.append(bar); strong.append(weights); self.more.setdefault(arg, []).append(more); self.bows.setdefault(arg, []).append(bows); held = self.carried.setdefault(arg, {}); sounding = self.open.get(arg)
         if line.replace('|', ' ').split()[0].strip('-') == '':
@@ -118,6 +124,8 @@ class Song:
             self.open[arg] = (i, len(bars) - 1) if len(bar) == 1 else None
         else: self.open[arg] = None
         if self.open[arg] is None and bar[-1][0] is not None: self.open[arg] = (len(bars) - 1, len(bars) - 1)
+    def closed(self, kind, arg):
+        if kind == 'tune' and self.slurs.get(arg) is not None: raise SongError('the slur that is still open in line %d, the last of [tune %s], has no end: a ")" is missing' % (self.slur_line, arg))
     def read_words(self, line, arg):
         for w in line.replace('|', ' ').split():
             if not SYLLABLE.fullmatch(w): raise SongError('"%s" cannot be sung: a syllable is any of m n l v w y h, then a, e, i, o or u, and perhaps a second vowel it turns into, such as "la", "u" or "li>u"; or "mm", which is hummed' % w)
@@ -200,6 +208,7 @@ class Song:
                 if thing not in known: raise SongError('there is no %s called "%s"' % ('drum level' if part == 'drums' else 'tune' if part in MELODIC else 'progression or rhythm', thing))
             if part in STRUCK and what.count('/') != 1: raise SongError('%s need a progression and a rhythm, such as "full/busy"' % part)
             if part in MELODIC and not part.startswith('piano') and any(c and part not in BOWED + BOWED_GUITAR + ('continuo', 'choir') or g for m in self.more[what] or () for c, g in m or ()): raise SongError('"%s" has chords (+) or crushed notes (>), which only the piano plays; the continuo, the choir, the bowed strings and the bowed guitar can have chords' % what)
+            if part in MELODIC and part not in BOWED + SINGERS and any(isinstance(w, Swell) for m in self.strong[what] for w in m or ()): raise SongError('"%s" has notes that swell (:.4>.9), which only the violins, the viola, the cello and the singers can do' % what)
             if part in BOWED_GUITAR + SINGERS and any(b[1] or b[2] for m in self.bows[what] for b in m or ()): raise SongError('"%s" has trills (~) or hard pulls (^), which only the violins, the viola and the cello play' % what)
             if part in MELODIC and part not in BOWED + BOWED_GUITAR + SINGERS and any(any(b) for m in self.bows[what] for b in m or ()): raise SongError('"%s" has slurs, trills (~) or hard pulls (^), which only the violins, the viola and the cello play (slurs also the bowed guitar and the singers)' % what)
             if part in BEDS and what != 'on': raise SongError('%s is just "on"' % part)
@@ -225,7 +234,7 @@ class Song:
             if until > at: carried[b] = still
             for s, p, d, w, m, bow, word in here:
                 if s > at: bar.append(((None, s - at), 1.0, ((), ()), (False, False, None), None))
-                bar.append(((p, d), w, m, (bow[0] and len(bar) > 0, *bow[1:]), word)); at = s + d; still, until = p, at
+                bar.append(((p, d), w, m, (bow[0] and (len(bar) > 0 or 0 < until == s), *bow[1:]), word)); at = s + d; still, until = p, at
             if at < self.bar * (b + 1): bar.append(((None, self.bar * (b + 1) - at), 1.0, ((), ()), (False, False, None), None))
             quiet = not here and b not in carried; out.append(None if quiet else [x[0] for x in bar]); strong.append(None if quiet else [x[1] for x in bar]); more.append(None if quiet else [x[2] for x in bar]); bows.append(None if quiet else [x[3] for x in bar]); words.append(None if quiet else [x[4] for x in bar])
         self.tunes[new], self.strong[new], self.more[new], self.bows[new], self.carried[new] = out, strong, more, bows, carried

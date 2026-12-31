@@ -52,8 +52,9 @@ SHAKY = 0.12          # how much the bow arm trembles
 def on_string(pitches):
     """the string a hand near the nut would use: the highest one that has all the notes"""
     return max([s for s in OPEN if s <= min(pitches)] or [OPEN[0]])
-def stroke(notes, vel, up, style, r, vibrato=1.0, who='violin', fingered=False, before=0.0, after=0.0):
-    """one movement of the bow. notes: [(pitch, seconds)], more than one if they are slurred; vel: 0 to 1; up: the bow goes the other way. fingered: no open strings, except the lowest: the hand takes the note on the string below. before, after: seconds that the same stroke has already spent, or will go on to spend, on another string. -> what bow() needs, and how the string dies away"""
+def grows(way, u, vel): return np.clip(vel * np.interp(u, np.linspace(0, 1, len(way)), way), 0.05, 0.95) - vel
+def stroke(notes, vel, up, style, r, vibrato=1.0, who='violin', fingered=False, before=0.0, after=0.0, way=None):
+    """one movement of the bow. notes: [(pitch, seconds)], more than one if they are slurred; vel: 0 to 1; up: the bow goes the other way. way: for a stroke that grows or fades, its strength from start to end against the average. fingered: no open strings, except the lowest: the hand takes the note on the string below. before, after: seconds that the same stroke has already spent, or will go on to spend, on another string. -> what bow() needs, and how the string dies away"""
     down = LOWER[who]; notes = [(p + down, d) for p, d in notes]; S = SHAPE[style] | OWN[who].get(style, {}); D = sum(d for _, d in notes); play = D * S['stop'] if len(notes) == 1 else D; ring_ = 0.5 * RINGS[who]; n = int((play + ring_) * FS); t = np.arange(n) / FS; open_ = len(notes) == 1 and notes[0][0] in OPEN and notes[0][0] < 76 and not (fingered and notes[0][0] > OPEN[0])
     drift = lambda rate: wander(r, n // UP + 1, rate).repeat(UP)[:n]; some = lambda x: x * r.uniform(0.85, 1.18)          # no two strokes alike, and no hand quite steady
     rise, off = min(some(S['rise']) * SLOW[who], play * 0.35), min(some(S['off']), play * 0.3)
@@ -66,6 +67,7 @@ def stroke(notes, vel, up, style, r, vibrato=1.0, who='violin', fingered=False, 
     if style != 'bite':          # the bow is never still: a long note swells and dies back, a short one leans on its beginning, and each is played at its own place on the string
         u = np.clip((t + before) / whole, 0, 1); lean = 0.62 + 0.62 * np.sin(np.pi * np.clip(u * 1.02 + 0.02, 0, 1) ** 0.8) if whole > 0.4 else 1.12 - 0.5 * u * r.uniform(0.6, 1.4); go = go * lean; weight = 1 - 0.28 * (lean - 1) + 0.10 * np.interp(t, np.linspace(0, play, 6), r.normal(0, 1, 6))
     else: weight = 1.0
+    if way is not None and style != 'bite': more = grows(way, u, vel); go = go / lean * 6 ** more; weight = weight + 0.28 * (lean - 1) + 0.35 * more          # faster and heavier: brighter as well as louder
     where = usual = 0.125 - 0.035 * vel; where = float(np.clip(where * np.exp(r.normal(0, 0.22)), 0.065, 0.17)) if style != 'bite' else where          # nearer the bridge the same bow is louder, and a player holds back: see fade
     then = S['then'] + (0.12 * np.interp(min(p for p, _ in notes), (62, 69), (1, 0)) if 'slows' in S else 0)          # the low strings need more weight to keep going as the bow slows
     press = (then + 0.12 * (vel - 0.5) + (first - then) * np.exp(-t / 0.03 / SLOW[who])) * np.clip((play - t) / (off * S.get('lifts', 1)), 0, 1) * (1 + 0.06 * drift(4.0) + SHAKY * drift(14.0)) * weight
@@ -79,12 +81,13 @@ def stroke(notes, vel, up, style, r, vibrato=1.0, who='violin', fingered=False, 
                 open=open_, fade=(where / usual) ** 0.9 * np.interp(st, range(55, 101), [even(q, who) for q in range(55, 101)]) * np.exp(-(t - play).clip(0) / ((0.3 if open_ else 0.10) * RINGS[who])) * np.clip((n - np.arange(n)) / (0.03 * FS), 0, 1))
 TURN = 0.022          # seconds: half of the time in which the bow turns round
 def line(bows, r, who, vibrato=1.0, hoarse=0.0):
-    """a whole phrase as one movement, for a player who carries the sound from note to note: the string is never let go, it only feels the bow turn round. bows: [([(pitch, seconds)], vel)], each played in the other direction from the one before, with no rest between them. hoarse: 0 is a clean player, 1 has much more rosin on the bow, a harder finger and a lighter arm, and the string often slips off its beat. -> like stroke()"""
-    down = LOWER[who]; notes = [(p + down, d, v, j) for j, (some, v) in enumerate(bows) for p, d in some]; play = sum(d for _, d, *_ in notes); n = int((play + 0.5 * RINGS[who]) * FS); t = np.arange(n) / FS; drift = lambda rate: wander(r, n // UP + 1, rate).repeat(UP)[:n]
+    """a whole phrase as one movement, for a player who carries the sound from note to note: the string is never let go, it only feels the bow turn round. bows: [([(pitch, seconds)], way, vel)], with way as in stroke(), each played in the other direction from the one before, with no rest between them. hoarse: 0 is a clean player, 1 has much more rosin on the bow, a harder finger and a lighter arm, and the string often slips off its beat. -> like stroke()"""
+    down = LOWER[who]; notes = [(p + down, d, v, j) for j, (some, _, v) in enumerate(bows) for p, d in some]; play = sum(d for _, d, *_ in notes); n = int((play + 0.5 * RINGS[who]) * FS); t = np.arange(n) / FS; drift = lambda rate: wander(r, n // UP + 1, rate).repeat(UP)[:n]
     begins = np.r_[0, np.cumsum([d for _, d, *_ in notes])]; st = np.zeros(n); since = np.zeros(n); arm = np.zeros(n); turn = np.ones(n); touch = np.ones(n)
     for i, (p, d, v, j) in enumerate(notes):
         k = int(begins[i] * FS); st[k:] = p + r.normal(0, 0.03); since[k:] = t[k:] - begins[i] + (0.22 if i else 0.0); u = np.clip((t[k:] - begins[i]) / d, 0, 1)          # the hand is already rocking when it comes to the next note
         arm[k:] = v + SWELL * (np.interp(u, (0, r.uniform(0.35, 0.6), 1), (0.45 if i else 0.2, 1, 0.65 if i < len(notes) - 1 else 0.05)) - 0.6) * np.interp(d, (0.5, 1.6), (0.15, 1))          # a long note opens, and closes only at the end of the phrase
+        if bows[j][1] is not None: a = begins[min(q for q, x in enumerate(notes) if x[3] == j)]; whole = sum(x for _, x in bows[j][0]); arm[k:] = v + 1.6 * grows(bows[j][1], np.clip((t[k:] - a) / whole, 0, 1), v)
         if i and j != notes[i - 1][3]: gone = t - begins[i]; turn = turn * np.tanh(gone / TURN) * -1; touch *= 1 - 0.25 * np.exp(-(gone / 0.03) ** 2)
         elif i: touch *= 1 - 0.12 * np.exp(-((t - begins[i]) / 0.014) ** 2)
     if turn[0] < 0: turn = -turn

@@ -3,6 +3,7 @@ import multiprocessing, multiprocessing.connection, sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from . import kept
+from .notation import Swell
 from .song import BOWED, BUILD, SINGERS, SONG
 from .dsp import SR, a_rms, at_once, conv, cores, crew, db, fade_out, free_memory, wander
 from .groove import drum_events
@@ -234,21 +235,26 @@ def render_line(part, n, play, pan, jitter):
     return np.stack([out * np.cos((pan + 1) * np.pi / 4), out * np.sin((pan + 1) * np.pi / 4)], 1)
 BOW = dict(violin1=('violin', -0.22), violin2=('violin', 0.22), violin3=('violin', -0.6), violin4=('violin', 0.6), viola=('viola', 0.4), cello=('cello', -0.1))          # which instrument, and where it sits
 QUICK, SHAKE, BOWFUL, LEAP = 0.35, 0.075, 5.0, 3          # seconds: a note shorter than QUICK gets a short stroke if it has a bow to itself; SHAKE is one note of a trill; a slurred step of LEAP semitones or more is played on two strings
+def one_way(ws, long):
+    """the strengths of the notes in one stroke -> the strength of the stroke: that of its first note, or if any of them swells, the way through all of them"""
+    if not any(isinstance(w, Swell) for w in ws): return ws[0]
+    ends = np.cumsum([0, *long]) / sum(long); x, y = zip(*[(a + (b - a) * i / (len(q) - 1), v) for w, a, b in zip(ws, ends, ends[1:]) for q in [getattr(w, 'points', (w, w))] for i, v in enumerate(q)])
+    return Swell(np.interp(np.linspace(0, 1, 65), x, y).tolist()) if len(ws) > 1 else ws[0]
 def bow_strokes(part):
     """the notes of a part, gathered into movements of the bow -> [(where: sixteenths from bar 1, [(pitch, sixteenths, the notes of its trill)], strength, hard)]"""
     out = []
     for b in range(1, NB + 1):
         pos = 0; bar = SONG.line(part, b)
         for (p, d), w, (joined, hard, shake), (under, _) in zip(bar or (), *((SONG.strengths(part, b), SONG.bowing(part, b), SONG.hand(part, b)) if bar else ((), (), ()))):
-            if p is not None and joined: out[-1][1].append((p, d, shake))
-            elif p is not None and under and part in ('bowed-guitar', 'bowed-guitar-low'): out += [((b - 1) * BAR + pos, [(q, d, None)], w, hard) for q in (*under, p)]          # its strings ring together
-            elif p is not None and under: out += [((b - 1) * BAR + pos + i, [(q, 1, None)], w, hard and i == 0) for i, q in enumerate(broken((*under, p), d))]
-            elif p is not None: out.append(((b - 1) * BAR + pos, [(p, d, shake)], w, hard))
+            if p is not None and joined and out and abs(out[-1][0] + sum(x for _, x, _ in out[-1][1]) - (b - 1) * BAR - pos) < 0.01: out[-1][1].append((p, d, shake)); out[-1][2].append(w)          # a part can also begin in the middle of a slur
+            elif p is not None and under and part in ('bowed-guitar', 'bowed-guitar-low'): out += [((b - 1) * BAR + pos, [(q, d, None)], [w], hard) for q in (*under, p)]          # its strings ring together
+            elif p is not None and under: out += [((b - 1) * BAR + pos + i, [(q, 1, None)], [w], hard and i == 0) for i, q in enumerate(broken((*under, p), d))]
+            elif p is not None: out.append(((b - 1) * BAR + pos, [(p, d, shake)], [w], hard))
             pos += d
     again = []          # a bow is only so long: a note held longer than BOWFUL is played with several
-    for g, notes, w, hard in out:
-        p, d, shake = notes[0]; k = max(1, int(np.ceil((tg(g + d) - tg(g)) / BOWFUL))) if len(notes) == 1 and shake is None else 1
-        again += [(g + d * i / k, [(p, d / k, None)], w, hard and i == 0) for i in range(k)] if k > 1 else [(g, notes, w, hard)]
+    for g, notes, ws, hard in out:
+        w = one_way(ws, [d for _, d, _ in notes]); p, d, shake = notes[0]; k = max(1, int(np.ceil((tg(g + d) - tg(g)) / BOWFUL))) if len(notes) == 1 and shake is None else 1
+        again += [(g + d * i / k, [(p, d / k, None)], w.part(i / k, (i + 1) / k) if isinstance(w, Swell) else w, hard and i == 0) for i in range(k)] if k > 1 else [(g, notes, w, hard)]
     return again
 def bowed_phrases(part):
     """the strokes of bow_strokes(), gathered up to the next rest"""
@@ -274,7 +280,7 @@ def render_solo(part, n):
         for (g, notes, w), q in zip(some, tops):
             at = g; own = []
             for p, d, shake in notes: long = tg(at + d) - tg(at); own += trill(p, shake, long) if shake else [(int(p), long)]; at += d
-            bows.append((own, float(np.clip(0.55 + 0.9 * (w - 0.9) + 0.02 * np.clip(q - np.mean(tops), -6, 6) + played(part, 1 + g / BAR) / 31, 0.12, 0.92))))
+            bows.append((own, w.rel() if isinstance(w, Swell) else None, float(np.clip(0.55 + 0.9 * (w - 0.9) + 0.02 * np.clip(q - np.mean(tops), -6, 6) + played(part, 1 + g / BAR) / 31, 0.12, 0.92))))
         r = np.random.default_rng([191, sum(map(ord, part)), int(round(16 * some[0][0]))]); start = tg(some[0][0]); todo += [(max(0.0, start - 0.03 + x), s | {k: shelf.put(s[k]) for k in ('hz', 'speed', 'press', 'dull', 'fade')}) for x, s in cut(line(bows, r, 'solo-' + BOW[part][0], hoarse=SONG.hoarse))]          # a little early: the string takes a moment to speak
     dry = np.zeros(n)
     for (t, _), y in zip(todo, solo_strokes([s for _, s in todo])): a = int(t * SR); y = y[:n - a]; dry[a:a + len(y)] += y
@@ -307,7 +313,7 @@ def render_bowed(part, n):
                 if legs[-1] and abs(q - legs[-1][-1][0]) >= LEAP: legs.append([])
                 legs[-1].append((q if k else int(q), sec))
             for i, leg in enumerate(legs):
-                here = sum(sec for _, sec in leg); s = stroke(leg, float(np.clip(force, 0.08, 0.95)), up, 'sing' if len(legs) > 1 else style, one, who=who, fingered=style != 'short', before=gone, after=long - gone - here if i < len(legs) - 1 else 0.0); place = s['where'] = place or s['where']; s |= {k: shelf.put(s[k]) for k in ('hz', 'speed', 'press', 'dull')}          # a quarter of an hour of bowing is 2 GB of these
+                here = sum(sec for _, sec in leg); s = stroke(leg, float(np.clip(force, 0.08, 0.95)), up, 'sing' if len(legs) > 1 else style, one, who=who, fingered=style != 'short', before=gone, after=long - gone - here if i < len(legs) - 1 else 0.0, way=w.rel() if isinstance(w, Swell) else None); place = s['where'] = place or s['where']; s |= {k: shelf.put(s[k]) for k in ('hz', 'speed', 'press', 'dull')}          # a quarter of an hour of bowing is 2 GB of these
                 todo.append((max(0.0, start + gone), [q for q, _ in leg], s)); gone += here
             free = at
         hush_all(todo)
@@ -434,7 +440,7 @@ def phrases(part, singer):
             if p is not None:
                 g = (b - 1) * BAR + pos; chord = (p, *under[::-1])
                 if end < 0 or tg(g) - tg(end) > 0.5: out.append([])
-                out[-1].append((g, d, chord[singer % len(chord)], None if joined else word or 'a', 17 * np.log10(w) + played(part, b + pos / BAR))); end = g + d
+                out[-1].append((g, d, chord[singer % len(chord)], None if joined and g == end else word or 'a', 17 * np.log10(w) + played(part, b + pos / BAR), tuple(17 * np.log10(x) for x in w.rel()) if isinstance(w, Swell) else None)); end = g + d
             pos += d
     return out
 def render_singers(part, n):
@@ -444,7 +450,7 @@ def render_singers(part, n):
         one = np.random.default_rng([197, len(part), k]); size = 1.0 if not k and not choir else one.uniform(0.95, 1.06); behind = 0.0 if not k else one.uniform(0.01, 0.045); off = 0.0 if not k else one.normal(0, 0.05); pan = (0.75 * (2 * k / (many - 1) - 1) if many > 1 else 0.0) * (1.0 if choir else 0.35); side = np.array([np.cos((pan + 1) * np.pi / 4), np.sin((pan + 1) * np.pi / 4)]) * np.sqrt(2)
         for line in phrases(part, k):
             r = np.random.default_rng([199, len(part), k, int(line[0][0])]); begin = tg(line[0][0]) - 0.6; low = np.mean([p for _, _, p, *_ in line]) < 56          # low lines are sung by men, whose throats are longer
-            y = sing([(tg(g) - begin, tg(g + d) - tg(g), p + off, word, dB) for g, d, p, word, dB in line], r, size * (1.15 if low else 1.0), 0.5 if choir else 0.8, 1.4 if choir else 1.0, SONG.sound.get(part, 'throat')); a = int((begin + behind) * SR)
+            y = sing([(tg(g) - begin, tg(g + d) - tg(g), p + off, word, dB) for g, d, p, word, dB, _ in line], r, size * (1.15 if low else 1.0), 0.5 if choir else 0.8, 1.4 if choir else 1.0, SONG.sound.get(part, 'throat'), [way for *_, way in line]); a = int((begin + behind) * SR)
             if a < 0: y = y[-a:]; a = 0
             y = y[:n - a]; out[a:a + len(y)] += y[:, None] * side * (1 if k == 0 or choir else 0.5)
     return out

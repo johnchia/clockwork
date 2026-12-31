@@ -38,9 +38,9 @@ def _slope():
     out |= {c: (out['u'] + out['o']) / 2 for c in MOUTH if c not in TONE}; out['y'] = out['y'] - 10 * np.clip(np.log2(_HZ / 1500), 0, 1); out |= {c: out[c] + BUZZ[c] * np.clip(np.log2(_HZ / 500), 0, 4) for c in BUZZ}; return out          # a bright y sweeps through the overtones as the mouth closes, like a phaser
 SLOPE = _slope()
 def _ease(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
-def sing(notes, r, size=1.0, sway=1.0, air=1.0, hum='throat'):
+def sing(notes, r, size=1.0, sway=1.0, air=1.0, hum='throat', ways=None):
     """one phrase, sung in one breath. notes: [(start in seconds, seconds, pitch, syllable, dB)], the first at 0.6 or later; a note with None for a syllable carries the last vowel on, and one that begins where the
-    last one ends is joined to it. size: length of the throat against the usual one; sway: how much vibrato; air: how much breath; hum: where an mm sits (HUM). -> mono, until 1.2 s after the last note"""
+    last one ends is joined to it. size: length of the throat against the usual one; sway: how much vibrato; air: how much breath; hum: where an mm sits (HUM); ways: for each note None, or how it grows or fades, in dB from its start to its end. -> mono, until 1.2 s after the last note"""
     T = max(a + d for a, d, *_ in notes) + 1.2; m = int(T * STEPS) + 1; t = np.arange(m) / STEPS; n = int(T * SR); tt = np.arange(n) / SR; fine = lambda x: np.interp(tt, t, x)
     st = np.full(m, float(notes[0][2])); since = np.zeros(m); loud = np.full(m, -90.0); breath = np.zeros(m); dip = np.zeros(m); moves = []          # moves: (when the mouth begins to move, seconds it takes, the shape it goes to)
     for i, (a, d, p, syl, g) in enumerate(notes):
@@ -48,6 +48,7 @@ def sing(notes, r, size=1.0, sway=1.0, air=1.0, hum='throat'):
         if joined: go = _ease((t - a + glide * 0.6) / glide); st = np.where(t > a - glide, st * (1 - go) + p * go, st)
         else: st = np.where(t > a - 0.2, p - scoop * (1 - _ease((t - a + 0.02) / 0.13)), st)          # from a little below
         since = np.where(t > a, t - a, since); arc = 2.6 * np.sin(np.pi * np.clip((t - a) / d, 0, 1) ** 0.8) - 1.3 if d > 0.8 else 0.0
+        if ways and ways[i]: arc = np.interp((t - a) / d, np.linspace(0, 1, len(ways[i])), ways[i])
         up = _ease((t - a + 0.03) / (0.05 if joined else 0.16)); loud = np.where((t >= a - 0.03) & (t < a + d + 0.6), np.where(up < 1, 10 * np.log10(10 ** (loud / 10) * (1 - up) + 10 ** ((g + arc) / 10) * up), g + arc), loud)
         if not joined: breath += np.exp(-((t - a + 0.02) / 0.07) ** 2)
         if not tied: off = 0.32 * r.uniform(0.8, 1.2); loud = np.where(t > a + d - off, loud - 60 * _ease((t - (a + d - off)) / (off * 1.9)) ** 1.5, loud); breath += 0.8 * np.exp(-((t - a - d + 0.05) / 0.12) ** 2)
