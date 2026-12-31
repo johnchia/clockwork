@@ -1,5 +1,5 @@
 master trim 1.7 dB; sample peak -1.50 dBFS; samples at full scale: 0
-Summary: Integrated loudness: I: -16.6 LUFS Threshold: -27.3 LUFS Loudness range: LRA: 10.1 LU Threshold: -37.3 LUFS LRA low: -24.0 LUFS LRA high: -13.9 LUFS True peak: Peak: -1.5 dBFS
+Summary: Integrated loudness: I: -16.7 LUFS Threshold: -27.3 LUFS Loudness range: LRA: 10.1 LU Threshold: -37.4 LUFS LRA low: -24.0 LUFS LRA high: -13.9 LUFS True peak: Peak: -1.5 dBFS
 levels in bars 13-16: A-weighted (50 ms windows, 95th percentile of sounding windows), peak, rms
   piano         -24.5   -3.9  -22.9
   cello         -21.5   -6.9  -21.2
@@ -10,8 +10,8 @@ by section: master rms and peak, dBFS
     9-12  the program               -18.2   -3.6
    13-16  the canoe                 -18.1   -3.0
    17-20  the egg                   -21.2   -4.3
-   21-22  the corner                -24.9  -10.5
-   23-34  most mornings since       -19.8   -4.7
+   21-22  the corner                -25.0  -10.5
+   23-34  most mornings since       -20.0   -4.7
 octave bands there:   31    63   125   250   500    1k    2k    4k    8k   16k
                    -63.2 -15.0 -14.4  -2.4   0.0  -9.0 -18.5 -24.1 -37.1 -65.6
-left -19.4 dB, right -20.2 dB; mono playback loses 1.5 dB
+left -19.4 dB, right -20.3 dB; mono playback loses 1.4 dB

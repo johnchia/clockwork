@@ -81,6 +81,6 @@ The code was written by Claude, who measured the result but cannot hear it.
 
 ## Thanks
 
-The singing voice was set from measurements of [VocalSet](https://zenodo.org/records/1442513) (Wilkins, Seetharaman, Wahl and Pardo, 2018, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)): how strong the overtones and the breath are on each vowel. None of its audio is here, and the voice is no one singer's.
+The singing voice was set from measurements of [VocalSet](https://zenodo.org/records/1442513) (Wilkins, Seetharaman, Wahl and Pardo, 2018, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)): how strong the overtones and the breath are on each vowel, and how the singers slide between notes and use vibrato. None of its audio is here, and the voice is no one singer's.
 
 How far the drums stray from the beat in Half-Heard was measured on the [Groove MIDI Dataset](https://magenta.tensorflow.org/datasets/groove) (Gillick, Roberts, Engel, Eck and Bamman, 2019, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The snare and toms of the `big` kit were set from measurements of Big Rusty Drums (Karoryfer Samples, CC0). None of their notes or audio is here.

@@ -1,37 +1,37 @@
-master trim -13.5 dB; sample peak -1.50 dBFS; samples at full scale: 0
-Summary: Integrated loudness: I: -22.9 LUFS Threshold: -33.5 LUFS Loudness range: LRA: 17.3 LU Threshold: -43.5 LUFS LRA low: -33.6 LUFS LRA high: -16.4 LUFS True peak: Peak: -1.5 dBFS
+master trim -13.2 dB; sample peak -1.51 dBFS; samples at full scale: 0
+Summary: Integrated loudness: I: -22.6 LUFS Threshold: -33.2 LUFS Loudness range: LRA: 17.4 LU Threshold: -43.2 LUFS LRA low: -33.4 LUFS LRA high: -16.0 LUFS True peak: Peak: -1.5 dBFS
 levels in bars 109-132: A-weighted (50 ms windows, 95th percentile of sounding windows), peak, rms
-  organ         -96.0  -40.9  -89.7
-  pedal         -46.9  -27.0  -36.8
-  bass          -39.6  -18.5  -30.7
-  glock1        -33.9  -21.4  -43.3
-  kick          -35.8   -6.3  -27.3
-  snare         -29.0   -3.5  -33.6
-  cymbal        -38.1  -17.4  -46.2
-  toms          -39.5   -7.1  -33.5
-  ride          -42.8  -18.7  -48.8
-  air           -73.0  -54.0  -68.1
-  guitar-wall   -30.0  -14.5  -29.1
-  violin1       -28.0  -13.2  -35.5
-  violin2       -30.5  -16.2  -33.0
-  viola         -35.4  -18.8  -36.7
-  cello         -30.3  -12.9  -29.7
-  bowed-guitar  -33.7  -23.2  -38.2
-  voice         -24.7  -16.0  -29.0
-  choir         -32.9  -17.2  -33.1
-  all drums     -29.9   -2.5  -25.6
-  echo          -48.5  -32.1  -52.0
-  reverb        -28.1  -10.8  -27.2
+  organ         -95.7  -40.6  -89.5
+  pedal         -46.6  -26.7  -36.5
+  bass          -39.4  -18.3  -30.4
+  glock1        -33.6  -21.1  -43.0
+  kick          -35.6   -6.0  -27.0
+  snare         -28.7   -3.2  -33.3
+  cymbal        -37.8  -17.1  -46.0
+  toms          -39.2   -6.8  -33.2
+  ride          -42.5  -18.4  -48.5
+  air           -72.7  -53.7  -67.8
+  guitar-wall   -29.7  -14.2  -28.8
+  violin1       -27.7  -12.9  -35.3
+  violin2       -30.2  -15.9  -32.7
+  viola         -35.1  -18.5  -36.4
+  cello         -30.0  -12.6  -29.4
+  bowed-guitar  -33.4  -22.9  -37.9
+  voice         -24.4  -15.6  -28.9
+  choir         -32.7  -16.9  -32.8
+  all drums     -29.6   -2.2  -25.3
+  echo          -48.2  -31.8  -51.7
+  reverb        -27.6   -9.6  -27.0
 by section: master rms and peak, dBFS
-    1-18  the bow alone             -36.6  -21.0
-   19-36  a voice                   -32.3  -18.9
-   37-52  the strings take it up    -33.0  -17.7
-   53-60  lost                      -32.6  -18.1
-   61-84  heartbeat                 -30.7  -11.6
-   85-108 the climb                 -23.9   -4.1
-  109-132 everybody                 -19.0   -1.5
-  133-150 the voice is left         -31.7   -3.1
-  151-166 the bow again             -37.7  -22.6
+    1-18  the bow alone             -36.3  -20.8
+   19-36  a voice                   -32.1  -17.9
+   37-52  the strings take it up    -32.7  -17.5
+   53-60  lost                      -32.3  -17.5
+   61-84  heartbeat                 -30.4  -11.3
+   85-108 the climb                 -23.6   -4.2
+  109-132 everybody                 -18.8   -1.5
+  133-150 the voice is left         -31.5   -2.4
+  151-166 the bow again             -37.5  -22.3
 octave bands there:   31    63   125   250   500    1k    2k    4k    8k   16k
-                   -13.4   0.0  -2.2  -2.6  -0.3  -2.5  -5.8 -12.7 -19.8 -37.1
-left -26.0 dB, right -25.8 dB; mono playback loses 0.8 dB
+                   -13.4   0.0  -2.2  -2.6  -0.5  -2.3  -5.6 -12.5 -19.8 -37.0
+left -25.7 dB, right -25.5 dB; mono playback loses 0.8 dB

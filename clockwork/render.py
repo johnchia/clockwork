@@ -450,7 +450,7 @@ def render_singers(part, n):
         one = np.random.default_rng([197, len(part), k]); size = 1.0 if not k and not choir else one.uniform(0.95, 1.06); behind = 0.0 if not k else one.uniform(0.01, 0.045); off = 0.0 if not k else one.normal(0, 0.05); pan = (0.75 * (2 * k / (many - 1) - 1) if many > 1 else 0.0) * (1.0 if choir else 0.35); side = np.array([np.cos((pan + 1) * np.pi / 4), np.sin((pan + 1) * np.pi / 4)]) * np.sqrt(2)
         for line in phrases(part, k):
             r = np.random.default_rng([199, len(part), k, int(line[0][0])]); begin = tg(line[0][0]) - 0.6; low = np.mean([p for _, _, p, *_ in line]) < 56          # low lines are sung by men, whose throats are longer
-            y = sing([(tg(g) - begin, tg(g + d) - tg(g), p + off, word, dB) for g, d, p, word, dB, _ in line], r, size * (1.15 if low else 1.0), 0.5 if choir else 0.8, 1.4 if choir else 1.0, SONG.sound.get(part, 'throat'), [way for *_, way in line]); a = int((begin + behind) * SR)
+            y = sing([(tg(g) - begin, tg(g + d) - tg(g), p + off, word, dB) for g, d, p, word, dB, _ in line], r, size * (1.15 if low else 1.0), 0.5 if choir else 0.8, 1.4 if choir else 1.0, SONG.sound.get(part, 'throat'), [way for *_, way in line], not choir); a = int((begin + behind) * SR)
             if a < 0: y = y[-a:]; a = 0
             y = y[:n - a]; out[a:a + len(y)] += y[:, None] * side * (1 if k == 0 or choir else 0.5)
     return out

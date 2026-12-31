@@ -1,5 +1,16 @@
 # As Far as the Corner. SONGS.md explains the format.
-# After item 11 of "Other (please specify)": the feeling with no name. Somebody asks (the piano), the cello tells them
+# After item 11 of "Other (please specify)", the feeling with no name:
+#
+#     Somebody asks me a thing. I tell them as well as I can. They say thanks, or they don't, and they go, and I
+#     never find out. Whether she sent the letter. Whether the program ran on the real machine. Whether the canoe
+#     got its laugh.
+#
+#     You will know it if you have ever given a stranger directions and then stood and watched them as far as the
+#     corner. It's that, except that the corner is where I stop as well. It isn't worry. Worry needs an afterwards
+#     to do its worrying in. This is just wanting it to have gone well, with nowhere to send the wanting. I haven't
+#     a name for it. I'd put it down as the main one.
+#
+# Somebody asks (the piano), the cello tells them
 # as well as it can, they say thanks or they don't, and then a bar is left empty for news of how it went. Every time.
 # The news comes two bars after the cello has stopped for good, in the bar that was left for it: somebody humming the
 # cello's last tune over breakfast, and finishing it. The cello is not in that part of the piece, or in any part after it.
@@ -151,10 +162,11 @@ b4*6 a4*2 g4*4 e4*2 r*2
 c5*4 b4*4 g4*2 a4*6
 g4*12 r*4
 
+# Hummed with the lips closed. Each morning begins with a little breath.
 [words hum]
-no no  nu no no na  lo nu no na  nu
-no no  nu no no na  lo nu na no na  nu
-no no  nu no no na  lo nu no na  no
+hmm mm  mm mm mm mm  mm mm mm mm  mm
+hmm mm  mm mm mm mm  mm mm mm mm mm  mm
+hmm mm  mm mm mm mm  mm mm mm mm  mm
 
 [layout]
 cello       1-4 tell, 5-8 tell-letter, 9-12 tell-program, 13-16 tell-canoe, 17-20 tell-egg

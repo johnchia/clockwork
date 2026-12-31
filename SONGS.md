@@ -135,9 +135,10 @@ b4*6 e5*10
 la u  ne
 ```
 
-- **A syllable** is any of the soft consonants `m n l v w y h`, then a vowel, `a e i o u` as in Italian. `li>u` begins on one vowel and turns into another. There are no hard consonants, so think of a language of your own, not of English. `mm` is hummed, with the lips closed, and `hmm` begins with a little breath. `[parts]` `voice sound nose` puts the hum in the nose instead of the throat, with more buzz.
+- **A syllable** is any of the soft consonants `m n l v w y h`, then a vowel, `a e i o u` as in Italian. `li>u` begins on one vowel and turns into another. There are no hard consonants, so think of a language of your own, not of English. `mm` is hummed, with the lips closed, and `hmm` begins with a little breath through the nose. `[parts]` `voice sound nose` puts the hum in the nose instead of the throat, with more buzz.
 - Every note takes the next syllable, except that **a slurred note** carries the last vowel on. Line breaks and spaces in `[words]` don't matter; the number has to fit. A slur can run over a barline, and a long note can swell, `b4*16:.4>1>.4`, as on the [strings](#strings). Without `[words]` everything is sung on "a".
 - Notes that touch are joined in one breath. Leave a rest of a quarter note or so for a breath, about every ten seconds.
+- **The singer** of `voice` adds things of her own: she slides into notes and lands a little past them, and gives about two long notes in three a full vibrato and the others hardly any. The choir sings more plainly.
 - **The choir** can sing chords, `e3+b3+g#4*16`, which are shared out among its singers. `[parts]` `choir players 4` changes how many there are; `voice players 2` is the singer doubled.
 - Keep the `[reverb]` of a solo voice low (-13 or so). When it comes close to the level of the voice, long notes beat against their own echo, like a phaser.
 
@@ -310,7 +311,7 @@ A bass note below about `d2` is hard to hear on small speakers.
 | `piano`, `piano-left` | A grand piano, seen from the player's side: low notes to the left. Brighter the harder it is struck |
 | `violin1` to `violin4`, `viola`, `cello` | Bowed strings, one player each: the bow really grips and slips, so soft and hard differ in kind. For a soft bed of strings use `strings` |
 | `bowed-guitar` | A cello bow on steel strings through a guitar amp: rough, slow to speak, close to feedback |
-| `voice`, `choir` | Soft, breathy singing. The vowels were set from measurements of real singers, but it is nobody's voice. The hum (`mm`) is an estimate |
+| `voice`, `choir` | Soft, breathy singing. The vowels were set from measurements of real singers, but it is nobody's voice. The hum (`mm`) is an estimate; `songs/as-far-as-the-corner.song` ends with one |
 | `continuo` | A small pipe organ, brighter than `organ` |
 | `kalimba` | Plucked metal tongues; short and woody |
 | `flute` | Breathy, with vibrato on long notes |
