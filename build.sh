@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds one track, or every track, from nothing: sh build.sh songs/deep-house.song    or: sh build.sh
+# Builds one track, or every track, from nothing: sh build.sh songs/clocks.song    or: sh build.sh
 # Working files go to build/<song file's name>/, the finished mp4, mp3 and m4a to build/out/.
 set -e
 cd "$(dirname "$0")"

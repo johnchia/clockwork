@@ -1,26 +1,18 @@
 # Clockwork
 
-Clockwork is a band that exists only as code. A bow grips a string and lets it slip; a felt hammer strikes a piano string, which shakes a wooden soundboard. The strings and the piano are simulated from how they work, and the other instruments are modelled more simply or shaped by measurement and by ear. There are no samples and no plugins.
+Clockwork turns text into music. A bow grips a string and lets it slip; a felt hammer strikes a piano string, which shakes a wooden soundboard. The strings and the piano are simulated from how they work, and the other instruments are modelled more simply or shaped by measurement and by ear. There are no samples and no plugins.
 
 Each piece is a text file in `songs/` with its notes, drums, layout and mix, so a person or an AI agent can write one, change a line and hear the difference.
 
-**Listen:** the finished tracks are in the [releases](https://github.com/johnchia/clockwork/releases/latest).
+**Listen:** the finished tracks are in the [releases](https://github.com/johnchia/clockwork/releases/latest). They are by [Half-Measured](https://www.youtube.com/@half-measured), the band that plays on this engine. The six songs here are examples, and the engine is tested on them. The band's first fourteen are all in [an earlier version](https://github.com/johnchia/clockwork/tree/913244583077a72839142f85f5cc024451481fdd/songs) of this repo.
 
 | Song file | Track |
 | --- | --- |
 | songs/clocks.song | Where the Clocks Agree: one tune at five speeds that meet on one note; Rhodes, flute, guitar, kalimba and strings, about 60 BPM |
 | songs/lights.song | While the Lights Are Out: jazz for piano and drums, one tune as a waltz, as swing, as a stomp and at full tilt |
-| songs/rv522.song | Vivaldi's Concerto in A minor for two violins, RV 522: the first movement, for bowed strings and organ, read from the first edition |
-| songs/rv522-2.song | The slow second movement |
-| songs/rv522-3.song | The third movement |
-| songs/half-heard.song | Half-Heard: slow, wide post-rock for a guitar played with a cello bow, strings, and a singer whose words are in no language |
-| songs/afterimage.song | Afterimage: a piano plays a tune and stops, and a pulsing chord goes on with it by leaving out each note before it is due |
-| songs/lamp.song | A Lamp in the Next Room: a short, quiet piece for cello and piano, one tune played slowly |
+| songs/rv522-2.song | The slow movement of Vivaldi's Concerto in A minor for two violins, RV 522, for bowed strings and organ, read from the first edition |
 | songs/as-far-as-the-corner.song | As Far as the Corner: a cello answers questions and hears nothing back, until a voice finishes its tune |
 | songs/wayfaring-stranger.song | Wayfaring Stranger: the old song, arranged for nylon guitar and flute |
-| songs/clockwork-tag.song | Clockwork Tag: two glockenspiels, organ and a light drum kit, 98 BPM |
-| songs/deep-house.song | Clockwork Tag (deep house): Rhodes, glockenspiel, chord stabs, bass and drums, 120 BPM |
-| songs/load-bearing.song | Load-Bearing: post-rock for guitars, strings and a live kit, 72 BPM |
 | songs/understory.song | Understory: organic house for kalimba, hand drums, Rhodes and flute, 116 BPM |
 
 `sh build.sh songs/clocks.song` builds one track in one to five minutes, depending on its length; `sh build.sh` builds them all. The finished mp4, mp3 and m4a go to `build/out/`; the mix, score picture and MIDI file go to `build/<song file's name>/`. `PYTHON=/path/to/python3 sh build.sh ...` uses another Python than the first one on the PATH.
@@ -49,7 +41,7 @@ Only tried on Linux. The score picture uses the Inter font if it is installed an
 
 | File | What it holds |
 | --- | --- |
-| songs/ | The tracks |
+| songs/ | Six songs, as examples and tests |
 | SONGS.md | How to write a song file |
 | FUTURE.md | Ideas that nobody has started yet |
 | clockwork/song.py | Reads a song file, and says which line is wrong if one is |
@@ -68,9 +60,9 @@ Only tried on Linux. The score picture uses the Inter font if it is installed an
 
 ## History
 
-Clockwork Tag was first made for music boxes, and grew over twelve numbered takes, each a file importing the one before. It started here from take 12, the version John picked on Dec 27, 2026, folded into one set of files; the original take files are in the first commit. Changes are now tracked with git instead of numbered copies.
+The first piece, [Clockwork Tag](https://github.com/johnchia/clockwork/blob/913244583077a72839142f85f5cc024451481fdd/songs/clockwork-tag.song), was made for music boxes, and grew over twelve numbered takes, each a file importing the one before. It started here from take 12, the version John picked on Dec 27, 2026, folded into one set of files; the original take files are in the first commit. Changes are now tracked with git instead of numbered copies.
 
-The deep house version began as a remix of it. The groove, bass and chords came first; the original tune was too busy for them, so it got new tunes. The two versions lived on separate branches until the notes moved out of the Python code and into song files.
+The deep house version began as a remix of it. The groove, bass and chords came first; the original tune was too busy for them, so it got new tunes. The two versions lived on separate branches until the notes moved out of the Python code and into song files. On Dec 31, 2026 the songs moved to a repo of the band's own, which is private; the first fourteen are still in the history here.
 
 The code was written by Claude, who measured the result but cannot hear it.
 

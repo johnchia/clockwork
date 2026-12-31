@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Music as text. Each `songs/*.song` file is the whole source of one track (notes, drums, layout, mix) and `clockwork/` is the engine they share: numpy computes every sample; there are no samples, plugins or MIDI input. `SONGS.md` documents the format; `README.md` has a per-file table. Needs Python 3 with numpy and Pillow, plus ffmpeg on the PATH.
+Music as text. Each `songs/*.song` file is the whole source of one track (notes, drums, layout, mix) and `clockwork/` is the engine they share: numpy computes every sample; there are no samples, plugins or MIDI input. `SONGS.md` documents the format; `README.md` has a per-file table. The songs here are six examples, which are also the engine's tests; all of the band's songs are in the private repo `half-measured`, kept next to this folder. Songs named below that are not in `songs/` are there, and in commit 9132445 here. Needs Python 3 with numpy and Pillow, plus ffmpeg on the PATH.
 
 Edit files in place and let git hold the history; don't create numbered copies ("take 13", `render2.py`). The original take-by-take files are in the first commit.
 
@@ -13,15 +13,15 @@ Edit files in place and let git hold the history; don't create numbered copies (
 Run from the repository root. Every step takes the song file as its argument. Working files go to `build/<song name>/` and finished audio to `build/out/`; `build/` is git-ignored.
 
 ```sh
-sh build.sh songs/deep-house.song                      # everything, including mp4/mp3/m4a; without an argument, every song
+sh build.sh songs/clocks.song                          # everything, including mp4/mp3/m4a; without an argument, every song
 
-python3 -m clockwork.song songs/deep-house.song        # only reads the file: errors with line numbers, long notes that clash with their chord (should be 0), and every pair of tunes against each other
-python3 -m clockwork.render songs/deep-house.song      # notes -> stems.npz (about 1 GB), bell_events.npy, bar_times.npy
-python3 -m clockwork.mix songs/deep-house.song         # stems -> mix.wav, prints measured levels
-python3 -m clockwork.heard songs/deep-house.song       # which parts can be heard in each section; needs the mix
-python3 -m clockwork.checks songs/deep-house.song      # length, peak, loudness, clicks, pitches read back; optional wav path after the song
-python3 -m clockwork.picture songs/deep-house.song     # score.png
-python3 -m clockwork.export_midi songs/deep-house.song # score.mid
+python3 -m clockwork.song songs/clocks.song            # only reads the file: errors with line numbers, long notes that clash with their chord (should be 0), and every pair of tunes against each other
+python3 -m clockwork.render songs/clocks.song          # notes -> stems.npz (about 1 GB), bell_events.npy, bar_times.npy
+python3 -m clockwork.mix songs/clocks.song             # stems -> mix.wav, prints measured levels
+python3 -m clockwork.heard songs/clocks.song           # which parts can be heard in each section; needs the mix
+python3 -m clockwork.checks songs/clocks.song          # length, peak, loudness, clicks, pitches read back; optional wav path after the song
+python3 -m clockwork.picture songs/clocks.song         # score.png
+python3 -m clockwork.export_midi songs/clocks.song     # score.mid
 
 sh check.sh save                                       # regression check, on any machine: builds every song (or those named) and notes a fingerprint of each file in build/fingerprints.txt; run it with the old version checked out
 sh check.sh compare                                    # the same with the new version checked out, and says what has changed; also compares the reports with reference/
@@ -30,7 +30,7 @@ sh check.sh compare                                    # the same with the new v
 - To judge an audio change, `render`, `mix`, `heard` and `checks` are enough. After a change to `[levels]`, `[echo]`, `[mix]`, `mix.py` or `room.py` alone, skip `render`.
 - Never run `render` and `mix` of the same song at the same time: the mix reads what the render writes. Every song builds on a machine with 8 GB. Each step looks at the free memory (and at any memory limit set on it, such as systemd's `MemoryMax`) when it starts and then uses more than half of it if that makes it quicker (`crew` in `dsp.py`, `NEEDS` in `render.py`), so two steps started together can take too much: give each a share with `CLOCKWORK_MEMORY` (in GB). A stereo part of `half-heard` is 0.4 GB as float64, so read parts one at a time, change big arrays in place, and measure a new instrument for `NEEDS`. The bowed guitar waits until the others are done (`play_all`) and then uses several processes of its own. `render` plays each part (`job_list`) in a process of its own, and only those that changed (see **Kept parts**).
 - There is no test suite or linter. The regression check is comparing step output with `reference/<song name>/*.log`; update those logs when a change to the sound is intended. The build is deterministic, so for a pure refactor every song's `mix.wav`, `score.mid` and `score.png` should be byte-identical before and after.
-- An engine change affects every song, so check all of them. A new sound or behaviour that only one track wants should be a setting in the song file whose default leaves the others alone.
+- An engine change affects every song. For everyday changes the six here are enough. They do not use the choir, the bowed guitar, the guitar wall, the big kit, the hidden tune, the chord stabs, the organ or the second glockenspiel, so before a release, or after touching any of those, check the songs in `half-measured` too: `sh check.sh compare ../half-measured/songs/*.song` (save first, with the old version). Without that repo, take them from this one: `git worktree add ../fourteen 9132445` and use `../fourteen/songs/`. A song that changes here changes there first; the copy here follows. A new sound or behaviour that only one track wants should be a setting in the song file whose default leaves the others alone.
 - The result can't be auditioned from here, so report what was measured and leave judgements of sound to the user.
 
 ## Architecture
@@ -55,7 +55,7 @@ sh check.sh compare                                    # the same with the new v
 - Glockenspiel bars are also levelled per pitch by the A-weighted loudness of the first quarter second of a middling stroke (`bell_level`). Harder strokes and different `take`s keep their natural differences.
 - The drums go through a shared saturation bus, and the whole mix is trimmed to a -1.5 dBFS peak. A louder drum peak therefore pulls everything else down.
 
-With `[levels loudness]`, meant for new songs, none of that sharing applies: `render.py` ignores `[moves]`, and `mix.py` measures each part's loudness, sets its level and then moves the fader (`level`, `moved`), so a move affects only its own bars. The four finished tracks use the older kind.
+With `[levels loudness]`, meant for new songs, none of that sharing applies: `render.py` ignores `[moves]`, and `mix.py` measures each part's loudness, sets its level and then moves the fader (`level`, `moved`), so a move affects only its own bars. Understory uses the older kind, and so do Clockwork Tag, Deep House and Load-Bearing.
 
 **The desk** (`mix.py`): `on_desk` applies a part's fader and filter, `tape` the filter and wobble of the whole mix. `heard.py` subtracts each part from the finished mix, so anything new that changes the sound after the stems has to go through one of these two, or the report goes wrong. `organ`, `stabs`, `pad` and `strings` have their filter in `render.py` instead.
 

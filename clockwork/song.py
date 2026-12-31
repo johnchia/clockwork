@@ -436,7 +436,7 @@ class Song:
         return None, 0
 def load():
     path = sys.argv[1] if len(sys.argv) > 1 else os.environ.get('SONG', '')
-    if not path.endswith('.song'): sys.exit('which song? Name a song file, such as songs/deep-house.song')
+    if not path.endswith('.song'): sys.exit('which song? Name a song file, such as songs/clocks.song')
     try: return Song(path)
     except FileNotFoundError: sys.exit('there is no file %s' % path)
     except SongError as e: sys.exit(str(e))

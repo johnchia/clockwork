@@ -1,6 +1,6 @@
 # Writing a song file
 
-A song file is the source of a track. Copy `songs/clocks.song`, or start from the small one below, and build it with `sh build.sh songs/my-song.song`. Take the structure from `clocks.song`, not the style: the tempo, instruments, harmony and form should come from the piece you want to write. The other songs in `songs/` set their levels the older way, plain `[levels]`, where turning one part up can turn others down. Borrow their drum patterns and tunes, but use `[levels loudness]`.
+A song file is the source of a track. Copy `songs/clocks.song`, or start from the small one below, and build it with `sh build.sh songs/my-song.song`. Take the structure from `clocks.song`, not the style: the tempo, instruments, harmony and form should come from the piece you want to write. `songs/understory.song` sets its levels the older way, plain `[levels]`, where turning one part up can turn others down. Borrow its drum patterns, but use `[levels loudness]`. There are more songs to learn from in [an earlier version](https://github.com/johnchia/clockwork/tree/913244583077a72839142f85f5cc024451481fdd/songs) of this repo.
 To check a file without rendering it, which takes a second or two, run `python3 -m clockwork.song songs/my-song.song`. If something is wrong, it names the line. After a build, see [Reading the reports](#reading-the-reports).
 
 ```
@@ -112,11 +112,11 @@ For swing at a fast tempo, let a sixteenth in the file be an eighth note of the 
 - `[parts]` `viola players 2` is two people on the part, each with their own hands and tuning. Two sound like a pair, four or more like a section, and every player adds to the time it takes to render.
 - `[parts]` `violin1 edge -6` takes 6 dB off the hard, bright tone around 2.5 kHz that a violin has up close (for the cello, around 1 kHz). For several playing together in a room, a `[filter]` such as `violin1 hz 1 6000` takes off the very highest overtones, as distance does.
 
-- `[parts]` `cello sound solo` is for a cello with the tune to itself. The string is never let go within a phrase, so the sound carries through every change of the bow, long notes open out and only the last one closes, and the tone is rounder. A phrase ends at a rest, so write rests where the player should breathe. It is always one player, and hard pulls are ignored. Because the line doesn't stop between notes, a sudden step in `[moves]` is heard as a jump: spread it over two bars or put it in a rest. `songs/lamp.song` has it. `cello hoarse 0.5` roughens it: 0, the usual, is a clean player; 1 has a lot of rosin on the bow and scratches now and then; 2 is the most. It only works with `sound solo`.
+- `[parts]` `cello sound solo` is for a cello with the tune to itself. The string is never let go within a phrase, so the sound carries through every change of the bow, long notes open out and only the last one closes, and the tone is rounder. A phrase ends at a rest, so write rests where the player should breathe. It is always one player, and hard pulls are ignored. Because the line doesn't stop between notes, a sudden step in `[moves]` is heard as a jump: spread it over two bars or put it in a rest. `songs/as-far-as-the-corner.song` has it. `cello hoarse 0.5` roughens it: 0, the usual, is a clean player; 1 has a lot of rosin on the bow and scratches now and then; 2 is the most. It only works with `sound solo`.
 
 `continuo` is a small organ for the chords over a bass line. It plays a tune in which `+` joins the notes of a chord, as on the piano, so chords can change on any beat. `pedal` can play the bass itself; with `[parts]` `pedal transpose -12` it sounds an octave below the cello, as a double bass would.
 
-The three movements in `songs/rv522.song`, `rv522-2.song` and `rv522-3.song` have all of this but the hard pulls.
+`songs/rv522-2.song`, a slow movement by Vivaldi, has slurs, trills and chords. The fast movements around it are in [an earlier version](https://github.com/johnchia/clockwork/tree/913244583077a72839142f85f5cc024451481fdd/songs).
 
 ### A bowed guitar
 
@@ -142,7 +142,7 @@ la u  ne
 - **The choir** can sing chords, `e3+b3+g#4*16`, which are shared out among its singers. `[parts]` `choir players 4` changes how many there are; `voice players 2` is the singer doubled.
 - Keep the `[reverb]` of a solo voice low (-13 or so). When it comes close to the level of the voice, long notes beat against their own echo, like a phaser.
 
-`songs/half-heard.song` has a singer, a choir and a bowed guitar.
+`songs/as-far-as-the-corner.song` has a singer. [Half-Heard](https://github.com/johnchia/clockwork/blob/913244583077a72839142f85f5cc024451481fdd/songs/half-heard.song) has a singer, a choir and a bowed guitar.
 
 ## A hidden tune
 
@@ -161,7 +161,7 @@ louder  1 3.5, 28 3.5, 36 1
 - **The help the ear gets** is set by bar, as in `[moves]`: `louder`, how many dB a returning note is above the rest; `softer`, how much weaker the strikes without one are; `bright`, 0 to 1, how much its sound differs from the chord's; `hold`, how much it is held (1) or pulses with the chord (0).
 - `[parts]` `hidden sound voices` is softer than `organ`.
 
-**Let the listener hear the tune first**, on another instrument and at the same speed. Then it can be followed with hardly any help: `louder 1`, `bright 0`, `hold .2`. A tune nobody had heard before was not noticed at all, not even with `louder 6`; with `bright .6` and `hold 1` it sounds like an instrument that was left on. Keep other tunes out of its range while it plays. `songs/afterimage.song` is made of this.
+**Let the listener hear the tune first**, on another instrument and at the same speed. Then it can be followed with hardly any help: `louder 1`, `bright 0`, `hold .2`. A tune nobody had heard before was not noticed at all, not even with `louder 6`; with `bright .6` and `hold 1` it sounds like an instrument that was left on. Keep other tunes out of its range while it plays. [Afterimage](https://github.com/johnchia/clockwork/blob/913244583077a72839142f85f5cc024451481fdd/songs/afterimage.song) is made of this.
 
 ## Drums
 
