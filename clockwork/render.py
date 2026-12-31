@@ -7,7 +7,7 @@ from .notation import Swell
 from .song import BOWED, BUILD, SINGERS, SONG
 from .dsp import SR, a_rms, at_once, conv, cores, crew, db, fade_out, free_memory, wander
 from .groove import drum_events
-from .guitars import amp, grit, string
+from .guitars import ACOUSTIC, amp, astray, fingers, grit, string
 from .instruments.bass import bass_note, picked_bass, sine_bass
 from .instruments.bells import SOUNDS_UP, TUNING, bell_level, bell_take, kalimba_note, rng
 from .instruments.bowed import FS, OPEN, body, cut, hush_all, line, stroke, strokes
@@ -357,16 +357,25 @@ def add_note(di, t, y, stop=None, ms=6):
     a = int(t * SR)
     if stop is not None and 0 < int(stop * SR) - a < len(y): y = fade_out(y[:int(stop * SR) - a].copy(), ms)
     y = y[:len(di) - a]; di[a:a + len(y)] += y
+def ringing(line, pos, left):
+    """how long an acoustic guitar's note rings past its length: to the end of the bar if the next one is on another string (a third or more away), otherwise it stops with the next one"""
+    at = 0
+    for i, (p, d) in enumerate(line):
+        if at == pos:
+            q = line[i + 1][0] if i + 1 < len(line) else None; return left + 0.12 if q is None or abs(q - p) >= 3 else 0.06
+        at += d
 def render_guitar(part, n):
     out = np.zeros((n, 2)); strokes = SONG.tremolo.get(part, 0)
     if part not in SONG.layout: return out
+    pluck, box = ACOUSTIC.get(SONG.sound.get(part), (string, None)); off = astray(NB * BAR + 1, S16) if part in SONG.touch else None
     for take, pan in enumerate({'guitar1': (-0.35,), 'guitar2': (0.4,), 'guitar3': (-0.6, 0.6)}[part]):      # guitar3 is played twice, once for each side
         di = np.zeros(n); seed = [79, ord(part[-1]), take]
         for b in range(1, NB + 1):
-            pos = 0
-            for (p, d), w in zip(SONG.line(part, b) or (), SONG.strengths(part, b) if SONG.line(part, b) else ()):
+            pos = 0; line = SONG.line(part, b) or (); hard = fingers(line, BAR) if part in SONG.touch else {}
+            for (p, d), w in zip(line, SONG.strengths(part, b) if line else ()):
                 if p is not None:
                     r = np.random.default_rng(seed + [b, pos]); start, end = tt(b, pos), tt(b, pos + d)
+                    if off is not None: start = max(0.0, start + off[(b - 1) * BAR + pos])
                     if strokes:          # a hand going as fast as it comfortably can: near the written speed but never locked to it, and not the same on the two takes
                         starts = [start + abs(r.normal(0, 0.005))]; pace = S16 / strokes * (1.0, 1.045)[take]; drift = r.uniform(0, 6.28)
                         while starts[-1] < end - 0.6 * pace: starts.append(starts[-1] + pace * (1 + 0.05 * np.sin(drift + 2.1 * (starts[-1] - start)) + r.normal(0, 0.045)))
@@ -377,9 +386,11 @@ def render_guitar(part, n):
                     for i in range(count):          # tremolo picking: down strokes a little stronger than up strokes
                         vel = (0.8 if pos % 4 == 0 else 0.65) * r.uniform(0.88, 1.1)
                         if strokes: vel = (0.95 if i == 0 else 0.62 + 0.18 * np.sin(np.pi * (i + 0.5) / count)) * r.uniform(0.82, 1.12) * (0.86 if i % 2 else 1.0)          # it leans into each new note, then swells
-                        long = starts[i + 1] - starts[i]; add_note(di, starts[i], string(p, long + (0.05 if strokes else 0.9), lean(vel, w), r, tune=tune, life=0.3 if strokes else 0.0), starts[i + 1] + 0.022 if strokes else None, 20)
+                        if hard: vel = (0.8 if w != 1 else 0.95 * 10 ** (hard[pos] / 20)) * 10 ** (r.normal(0, 0.9) / 20)          # a strength in the song file takes the place of the guess
+                        long = starts[i + 1] - starts[i]; add_note(di, starts[i], pluck(p, long + (0.05 if strokes else ringing(line, pos, tt(b, BAR) - end) if box else 0.9), lean(vel, w), r, tune=tune, life=0.3 if strokes else 0.0), starts[i + 1] + 0.022 if strokes else None, 20)
                 pos += d
-        out += through_amp(di, part, pan, (0.0, 0.10)[take])
+        if box: y = box(di) * 10 ** (by_bar(written(part), n) / 20); q = {'guitar1': -0.12, 'guitar2': 0.0}.get(part, pan); out += y[:, None] * [np.cos((q + 1) * np.pi / 4) * np.sqrt(2), np.sin((q + 1) * np.pi / 4) * np.sqrt(2)]
+        else: out += through_amp(di, part, pan, (0.0, 0.10)[take])
     return out
 def render_wall(n):
     """two rhythm guitarists, one on each side, strumming the same chords through two different amps"""

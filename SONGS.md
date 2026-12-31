@@ -239,7 +239,9 @@ The tune runs until the bars run out, and a note still sounding there is cut off
 | | `guitar-wall sound overdrive` | The amp, for any guitar: `lead` (smooth and singing), `overdrive` or `fuzz` |
 | | `voice sound nose` | Where a hummed `mm` sits, for `voice` and `choir`: in the `throat`, round and soft, unless this says `nose`, which has more buzz. It changes only the hum |
 | | `air sound hum` | `wind`, or `hum` for amps left on |
+| | `guitar1 sound nylon` | An acoustic guitar instead of an electric one, for `guitar1` to `guitar3`: `nylon` (round and soft) or `steel` (brighter, and rings longer). It has no `[amp]`. Notes ring on to the end of the bar when the next one is on another string, that is, three semitones or more away |
 | | `guitar3 tremolo 2` | Fast picking, this many strokes to a sixteenth |
+| | `guitar1 touch fingers` | Plays a guitar part the way a guitarist's fingers would, for `guitar1` to `guitar3`. The engine guesses each note's job in its bar: bass and tune notes stand out, those in between are tucked 5 to 7 dB under them, and the hands stray about 10 ms from the beat. Without it, picked patterns sound like a machine. A strength written on a note (`a4*4:.6`) takes the place of the guess for that note. Strengths written with care sound slightly better than the guesses, so use touch for parts that have none; `[moves]` makes whole passages softer. Two parts with touch drift together, like one player's thumb and fingers |
 | | `crash ring 1.6` | How many times as long the crashes `bloom` and `bloom-thin` ring, 0.5 to 2: for one that is left to sound alone |
 | | `drums timing 5` | How far hits stray from the beat, in milliseconds, each on its own |
 | | `drums lean 9` | How far the whole kit pushes and pulls together, in milliseconds. Drummers on slow rock beats do about 11 of this, and 8 of the other |
@@ -319,6 +321,7 @@ A bass note below about `d2` is hard to hear on small speakers.
 | `pad` | Slow, wide and warm; `strings` is bowed and more present |
 | `stabs` | Short, filtered chords, as in house music |
 | `guitar1`, `guitar2` | Plucked electric guitar; clean at `[amp]` 4, it fades by about 16 dB a second, and it sings longer the harder it is driven |
+| `guitar1`, `guitar2` with `sound nylon` or `steel` | An acoustic guitar played with the fingertips, near the middle. `steel` was fitted to a recording; `nylon` is an estimate |
 | `guitar3` | The same played twice, wide; meant for fast `tremolo` picking |
 | `guitar-wall` | Strummed, distorted chords on both sides |
 | `bass` | Round and soft; `picked` is a bass guitar with a plectrum |
