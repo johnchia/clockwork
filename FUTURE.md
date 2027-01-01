@@ -35,3 +35,14 @@ It may not make a better single hit. The copied drums are already close to the r
 - A first try with a sum of ringing modes failed by ear: the kick was a "solid door", the snare all rimshots, and the toms "made of a mysterious material". A few clear tones between 320 and 2500 Hz sound like metal or glass; a real skin has many, close together.
 - When each octave comes and goes matters as much as how much of it there is. The comments at the top of `bigkit.py` say which mistake sounded like what.
 - To compare with: Big Rusty Drums (Karoryfer Samples, CC0) has kick, snare and toms at many strengths, from several microphones. Use recordings only for measuring; no sample goes into the engine or into git.
+
+## Limits met while writing songs
+
+Small ones, found while composing for cello and piano. "Measured" means measured again on a plain test: even quarter notes at 60 BPM, or one soft chord.
+
+| Limit | Measured |
+| --- | --- |
+| **The piano dies away fast.** A soft held chord is hard to leave ringing. `[sustain]` `ring` keeps the pedal down at the end, but does not slow the decay | About 9 dB in each of the first two seconds, 5 dB a second after that. A pedal change under a held chord was reported to cost 6 dB more; not measured again |
+| **The solo cello is uneven.** At the same strength some notes come out louder: `d3` most, then `g2`, against `c3`. The first note of a phrase can be softer than the next | `d3` 2 dB over `c3`, `g2` 1 to 2 dB. In the song it was 3 to 4 dB, and 5 to 6 dB for the first note, which the test did not show |
+| **The solo cello varies between repeats.** Some of that is a player's life, but a song can't ask for less | Up to 1.3 dB on the same note; 2.4 dB in the song |
+| **The room can't change by bar.** `[reverb]` and the room are fixed for the whole song, where `[moves]` lets a fader move | |
