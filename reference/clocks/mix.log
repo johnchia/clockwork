@@ -1,30 +1,30 @@
-master trim -3.3 dB; sample peak -1.50 dBFS; samples at full scale: 0
-Summary: Integrated loudness: I: -21.7 LUFS Threshold: -32.1 LUFS Loudness range: LRA: 11.9 LU Threshold: -42.1 LUFS LRA low: -28.5 LUFS LRA high: -16.6 LUFS True peak: Peak: -1.5 dBFS
+master trim -3.4 dB; sample peak -1.51 dBFS; samples at full scale: 0
+Summary: Integrated loudness: I: -22.2 LUFS Threshold: -32.5 LUFS Loudness range: LRA: 11.4 LU Threshold: -42.5 LUFS LRA low: -28.6 LUFS LRA high: -17.2 LUFS True peak: Peak: -1.5 dBFS
 levels in bars 37-40: A-weighted (50 ms windows, 95th percentile of sounding windows), peak, rms
-  bass          -38.1  -17.5  -25.3
-  glock1        -32.3  -16.7  -38.8
-  kick          -38.2  -13.0  -27.5
-  cymbal        -30.1  -16.7  -42.2
-  toms          -46.7  -15.9  -31.9
-  rhodes-chords  -33.1  -15.7  -31.4
-  kalimba       -29.2  -16.9  -31.1
-  flute         -28.8  -18.9  -28.7
-  pad           -37.6  -17.3  -32.5
-  air           -52.4  -32.6  -46.6
-  feedback      -31.8  -21.0  -28.2
-  guitar1       -27.0  -14.9  -33.0
-  strings       -33.9  -14.6  -32.8
-  all drums     -33.0   -9.7  -26.2
-  echo          -46.3  -31.1  -47.5
-  reverb        -35.5  -18.7  -31.8
+  bass          -38.2  -17.6  -25.4
+  glock1        -32.4  -16.8  -38.9
+  kick          -38.3  -13.1  -27.6
+  cymbal        -30.2  -16.8  -42.3
+  toms          -46.8  -16.0  -32.0
+  rhodes-chords  -33.2  -15.8  -31.5
+  kalimba       -29.3  -17.0  -31.2
+  flute         -30.9  -18.4  -31.5
+  pad           -37.7  -17.4  -32.6
+  air           -52.5  -32.7  -46.7
+  feedback      -31.8  -21.1  -28.3
+  guitar1       -27.1  -15.0  -33.1
+  strings       -34.0  -14.7  -32.9
+  all drums     -33.1   -9.8  -26.3
+  echo          -46.4  -31.2  -47.6
+  reverb        -35.5  -19.7  -32.2
 by section: master rms and peak, dBFS
-    1-8   the tune                  -30.8  -14.4
-    9-24  by four                   -26.2   -9.1
-   25-32  by two                    -22.8   -7.9
-   33-36  as written                -21.3   -4.8
-   37-40  every clock               -18.6   -4.4
-   41-44  they agree                -19.9   -1.5
-   45-52  the tune, once more       -26.5  -14.0
+    1-8   the tune                  -30.9  -14.5
+    9-24  by four                   -26.3   -9.2
+   25-32  by two                    -23.4   -8.6
+   33-36  as written                -21.8   -5.2
+   37-40  every clock               -19.1   -4.5
+   41-44  they agree                -20.0   -1.5
+   45-52  the tune, once more       -27.7  -13.6
 octave bands there:   31    63   125   250   500    1k    2k    4k    8k   16k
-                   -30.8   0.0  -7.2  -4.9  -1.3  -8.5 -11.8 -21.9 -25.6 -42.0
-left -23.7 dB, right -24.0 dB; mono playback loses 0.5 dB
+                   -30.8   0.0  -7.2  -4.9  -2.7  -8.7 -10.8 -21.8 -25.8 -43.1
+left -24.1 dB, right -24.4 dB; mono playback loses 0.5 dB

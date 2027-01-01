@@ -13,7 +13,7 @@ GUITARS = ('guitar1', 'guitar2', 'guitar3', 'guitar-wall')
 LEVELS = ('glock', 'organ', 'pedal', 'bass', 'rhodes', 'stabs', 'kick', 'snare', 'clap', 'hat', 'open', 'cymbal', 'knock', 'kalimba', 'flute', 'pad', 'air', 'hands', 'shaker', 'strings', 'toms', 'ride', 'feedback', 'crackle', 'hiss', 'piano', 'foot') + GUITARS + BOWED + ('continuo', 'bowed-guitar', 'hidden') + SINGERS
 SPLIT = ('glock1', 'glock2', 'glock-chords', 'rhodes-chords')      # in [levels loudness] these have a level each, instead of sharing glock and rhodes
 DRUMS = ('kick', 'snare', 'clap', 'hat', 'open', 'cymbal', 'knock', 'hands', 'shaker', 'toms', 'ride', 'foot')
-SOUNDS = {'kick': ('soft', 'deep', 'round', 'live', 'jazz', 'big'), 'snare': ('small', 'live', 'jazz', 'big'), 'toms': ('rock', 'jazz', 'big'), 'ride': ('rock', 'jazz'), 'bass': ('warm', 'sine', 'picked'), 'crash': ('soft', 'live', 'wash', 'wash-small', 'bloom', 'bloom-thin'), 'air': ('wind', 'hum'), 'hidden': ('organ', 'voices'), 'cello': ('solo',), 'voice': ('throat', 'nose'), 'choir': ('throat', 'nose')} | {g: ('lead', 'overdrive', 'fuzz') + (('nylon', 'nylon-soft', 'steel') if g != 'guitar-wall' and g in GUITARS else ()) for g in GUITARS + ('bowed-guitar',)}
+SOUNDS = {'kick': ('soft', 'deep', 'round', 'live', 'jazz', 'big'), 'snare': ('small', 'live', 'jazz', 'big'), 'toms': ('rock', 'jazz', 'big'), 'ride': ('rock', 'jazz'), 'bass': ('warm', 'sine', 'picked'), 'crash': ('soft', 'live', 'wash', 'wash-small', 'bloom', 'bloom-thin'), 'air': ('wind', 'hum', 'waves'), 'pad': ('glow',), 'hidden': ('organ', 'voices'), 'cello': ('solo',), 'voice': ('throat', 'nose'), 'choir': ('throat', 'nose')} | {g: ('lead', 'overdrive', 'fuzz') + (('nylon', 'nylon-soft', 'steel') if g != 'guitar-wall' and g in GUITARS else ()) for g in GUITARS + ('bowed-guitar',)}
 class SongError(Exception): pass
 def number(s):
     try: return float(s)
@@ -303,7 +303,7 @@ class Song:
         else: raise SongError('expected bars and the notes that always sound, or gap, every, lean, bright, hold, louder or softer')
     def read_moves(self, line, _): k, _, v = line.partition(' '); self.moves[self.known(k, tuple(p for p in PARTS if p not in LOWER) + DRUMS + ('drums',))] = points(v)
     def read_vibrato(self, line, _):
-        k, _, v = line.partition(' '); self.vibrato[self.known(k, BOWED)] = points(v)
+        k, _, v = line.partition(' '); self.vibrato[self.known(k, BOWED + ('flute',))] = points(v)
         if any(not 0 <= y <= 2 for _, y in self.vibrato[k]): raise SongError('vibrato is 0 (a plain note) to 2; 1 is the usual')
     def read_amp(self, line, _): k, _, v = line.partition(' '); self.amp[self.known(k, GUITARS + ('bowed-guitar',))] = points(v)
     def read_filter(self, line, _):

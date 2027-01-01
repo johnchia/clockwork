@@ -229,7 +229,7 @@ The tune runs until the bars run out, and a note still sounding there is cut off
 | `[moves]` | `organ 57 -8, 60 -2` | Fader moves: dB at each bar, with a straight line between. Bars can be fractions: `27.5` is the middle of bar 27, so a swell can peak on any beat. With `[levels loudness]` it also works on the drums, by the names in `[levels]`, or `drums` for the whole kit |
 | `[filter]` | `organ hz 57 500, 72 2200` | How bright a part is at each bar: everything above that many Hz fades away. For any part, any drum by its name in `[levels]`, `drums`, or `mix` for the whole track (it leaves `crackle` and `hiss` alone). About 800 is muffled, 2500 mellow, 8000 only a little dull. `octaves` instead of `hz` counts octaves above 100 Hz. Closing a filter also makes the part quieter |
 | `[amp]` | `guitar1 1 4, 89 4, 112 16` | How hard a guitar is driven at each bar, in dB: 0 is clean, 15 breaks up, 30 roars |
-| `[vibrato]` | `cello 1 1, 14 1, 15 0` | How much a bowed instrument has at each bar: 1 is the usual, 0 a plain, still note, up to 2. The solo cello keeps the same amount through a phrase |
+| `[vibrato]` | `cello 1 1, 14 1, 15 0` | How much a bowed instrument or the flute has at each bar: 1 is the usual, 0 a plain, still note, up to 2. The solo cello keeps the same amount through a phrase |
 | `[pump]` | `bass 7 .2` | Dips by 7 dB on each kick and is back after 0.2 seconds. For `bass stabs organ rhodes pad kalimba flute` |
 | `[echo]` | `glock1 -7` | How much goes to the echo, which repeats every three sixteenths |
 | `[reverb]` | `seconds 5.5`, `pad -14` | A long, soft space, besides the small room every part stands in, and how much of each part goes to it. `echo` sends the echo there too |
@@ -239,7 +239,7 @@ The tune runs until the bars run out, and a note still sounding there is cut off
 | | `bass sound warm` | `warm`, `sine` for a nearly pure tone, or `picked` for a bass guitar |
 | | `guitar-wall sound overdrive` | The amp, for any guitar: `lead` (smooth and singing), `overdrive` or `fuzz` |
 | | `voice sound nose` | Where a hummed `mm` sits, for `voice` and `choir`: in the `throat`, round and soft, unless this says `nose`, which has more buzz. It changes only the hum |
-| | `air sound hum` | `wind`, or `hum` for amps left on |
+| | `air sound waves` | `wind`; `waves`, where every stretch in the layout is one wave that breaks a quarter of the way through (`air 1-7 on, 10-14 on`), with silence between; or `hum` for amps left on |
 | | `guitar1 sound nylon` | An acoustic guitar instead of an electric one, for `guitar1` to `guitar3`: `nylon` (round), `nylon-soft` (the same guitar plucked slowly, further from the bridge: darker, with no click) or `steel` (brighter, and rings longer). It has no `[amp]`. A note rings on to the end of the bar, or until its string is needed for a note less than three semitones away |
 | | `guitar3 tremolo 2` | Fast picking, this many strokes to a sixteenth |
 | | `guitar1 touch fingers` | Plays a guitar part the way a guitarist's fingers would, for `guitar1` to `guitar3`. The engine guesses each note's job in its bar: bass and tune notes stand out, those in between are tucked 5 to 7 dB under them, and the hands stray about 14 ms from the beat. Without it, picked patterns sound like a machine. A strength written on a note (`a4*4:.6`) takes the place of the guess for that note. Strengths written with care sound slightly better than the guesses, so use touch for parts that have none; `[moves]` makes whole passages softer. Two parts with touch drift together, like one player's thumb and fingers, and the thumb lands just before a finger |
@@ -317,9 +317,10 @@ A bass note below about `d2` is hard to hear on small speakers.
 | `voice`, `choir` | Soft, breathy singing. The vowels were set from measurements of real singers, but it is nobody's voice. The hum (`mm`) is an estimate; `songs/as-far-as-the-corner.song` ends with one |
 | `continuo` | A small pipe organ, brighter than `organ` |
 | `kalimba` | Plucked metal tongues; short and woody |
-| `flute` | Breathy, with vibrato on long notes |
+| `flute` | One player, a phrase to a breath: a rest starts a new one. Notes in a phrase are slurred or tongued, and long ones get vibrato. Blown harder, by a note's strength or by `[moves]`, it gets brighter as well as louder, most of all low down; above about `c6` it is nearly pure. So it needs no `[filter]` to sound gentle |
 | `organ`, `pedal` | Soft pipes, steady; the pedal is its low register |
 | `pad` | Slow, wide and warm; `strings` is bowed and more present |
+| `pad` with `sound glow` | The same pad, with more going on: its tone opens and closes every ten seconds and leans slowly from side to side, and faint high overtones come and go above it |
 | `stabs` | Short, filtered chords, as in house music |
 | `guitar1`, `guitar2` | Plucked electric guitar; clean at `[amp]` 4, it fades by about 16 dB a second, and it sings longer the harder it is driven |
 | `guitar1`, `guitar2` with `sound nylon`, `nylon-soft` or `steel` | An acoustic guitar played with the fingertips, near the middle. `steel` was fitted to a recording; `nylon` is an estimate |

@@ -13,7 +13,7 @@ Each piece is a text file in `songs/` with its notes, drums, layout and mix, so 
 | songs/rv522-2.song | The slow movement of Vivaldi's Concerto in A minor for two violins, RV 522, for bowed strings and organ, read from the first edition |
 | songs/as-far-as-the-corner.song | As Far as the Corner: a cello answers questions and hears nothing back, until a voice finishes its tune |
 | songs/wayfaring-stranger.song | Wayfaring Stranger: the old song, arranged for nylon guitar and flute |
-| songs/understory.song | Understory: organic house for kalimba, hand drums, Rhodes and flute, 116 BPM |
+| songs/understory.song | Understory: organic house for kalimba, hand drums and flute, 116 BPM |
 
 `sh build.sh songs/clocks.song` builds one track in one to five minutes, depending on its length; `sh build.sh` builds them all. The finished mp4, mp3 and m4a go to `build/out/`; the mix, score picture and MIDI file go to `build/<song file's name>/`. `PYTHON=/path/to/python3 sh build.sh ...` uses another Python than the first one on the PATH.
 
@@ -24,10 +24,10 @@ To write a new one, see [SONGS.md](SONGS.md). It describes the format and has a 
 | | Instruments |
 | --- | --- |
 | Simulated from the mechanism | Violin, viola, cello and bowed guitar: the bow gripping and slipping on the string. Grand piano: hammer, strings and soundboard |
-| Built on physical principles, but simplified | Glockenspiel, kalimba, electric guitars and their amps, acoustic guitars, Rhodes, the singing voice, the first reflections of the room |
-| Shaped to sound right | Cymbals, most of the drums, flute, organ, pads |
+| Built on physical principles, but simplified | Glockenspiel, kalimba, electric guitars and their amps, acoustic guitars, Rhodes, flute, the singing voice, the first reflections of the room |
+| Shaped to sound right | Cymbals, most of the drums, organ, pads |
 
-Some were set from measurements of recordings: the voice, the crashes and rides, the bodies of the violin and the cello, and the steel-string guitar. None of that audio is in here.
+Some were set from measurements of recordings: the voice, the crashes and rides, the bodies of the violin and the cello, the steel-string guitar and the flute. None of that audio is in here.
 
 ## What you need
 
@@ -77,3 +77,5 @@ The code was written by Claude, who measured the result but cannot hear it.
 The singing voice was set from measurements of [VocalSet](https://zenodo.org/records/1442513) (Wilkins, Seetharaman, Wahl and Pardo, 2018, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)): how strong the overtones and the breath are on each vowel, and how the singers slide between notes and use vibrato. None of its audio is here, and the voice is no one singer's.
 
 How far the drums stray from the beat in Half-Heard was measured on the [Groove MIDI Dataset](https://magenta.tensorflow.org/datasets/groove) (Gillick, Roberts, Engel, Eck and Bamman, 2019, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The snare and toms of the `big` kit were set from measurements of Big Rusty Drums (Karoryfer Samples, CC0). None of their notes or audio is here.
+
+The flute's overtones and breath were measured on [TinySOL](https://zenodo.org/records/3685367) (Cella, Ghisi, Lostanlen, Lévy, Fineberg and Maresz, 2020, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), on the [University of Iowa samples](https://theremin.music.uiowa.edu/MIS.html), and on solo recordings of Bach and Andersen from Wikimedia Commons. None of their audio is here.

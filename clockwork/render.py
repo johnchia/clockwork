@@ -16,11 +16,12 @@ from .instruments.cymbals import bloom_crash, crash, foot, hat, jazz_ride, live_
 from .instruments.bigkit import drum as big
 from .instruments.drums import JAZZ_TOMS, clap, deep_kick, drum_high, drum_low, drum_slap, jazz_kick, jazz_snare, knock, live_kick, live_snare, rim, round_kick, shaker, snare, soft_kick, tom_high, tom_low, tom_mid
 from .instruments.keys import keys_note, stab_note
-from .instruments.noises import air_bed, amp_hum, crackle, feedback_note, hiss
+from .instruments.noises import air_bed, air_waves, amp_hum, crackle, feedback_note, hiss
 from .instruments.organ import organ_note, pedal_note
 from .instruments.piano import board, piano_body, piano_note, thud, zone
 from .instruments.voice import sing
-from .instruments.winds_strings import flute_note, pad_note, strings_note
+from .instruments.flute import flute_phrase
+from .instruments.winds_strings import glow_note, pad_note, strings_note
 BPM = SONG.tempo; S16 = 60.0 / BPM / 4; NB = SONG.bars; BAR = SONG.bar; LEAD_IN = SONG.lead_in      # BAR: sixteenths in one; LEAD_IN: seconds before bar 1
 PART = dict(lead='glock1', follow='glock2', chords='glock-chords')      # the bells' names in here, and in the song file
 LAYER_DB = dict(lead=-3.0, follow=-7.2, chords=-13.0)              # the bell chords are only the attack on top of the organ
@@ -236,6 +237,26 @@ def render_line(part, n, play, pan, jitter):
     for t, p, o in ending(part):
         even = a_rms(np.r_[play(p, 0.4, 0.65, np.random.default_rng(0))[:int(0.4 * SR)], np.zeros(SR)]); y = play(p, o['length'], o['hard'], np.random.default_rng([50, p])) / even * 0.1 * o['gain']; a = int(t * SR); y = y[:n - a]; out[a:a + len(y)] += y
     return np.stack([out * np.cos((pan + 1) * np.pi / 4), out * np.sin((pan + 1) * np.pi / 4)], 1)
+def render_flute(n):
+    """the flute's notes, gathered into breaths: a rest ends one. [moves] also makes the tone brighter or duller, because a player who gets louder blows harder"""
+    notes = []; out = np.zeros(n); pan = -0.12; points = SONG.moves.get('flute', [(1, 0)])
+    for b in range(1, NB + 1):
+        pos = 0
+        for (p, d), w in zip(SONG.line('flute', b) or (), SONG.strengths('flute', b) if SONG.line('flute', b) else ()):
+            if p is not None: notes.append((tt(b, pos), tt(b, pos + d), float(p), 0.9 * (min(float(w), 1.3) if w != 1 else 1.06 if pos % 4 == 0 else 1.0 if pos % 2 == 0 else 0.94), b + pos / BAR, d))
+            pos += d
+    if not notes: return np.zeros((n, 2))
+    usual = np.average([ramp(points, x + 0.5 * d / BAR) for *_, x, d in notes], weights=[d for *_, d in notes]); bars = [tg((k - 1) * BAR) for k in GRID]
+    def colour(t): return 0.04 * (np.interp(np.interp(t, bars, GRID), *zip(*points)) - usual)
+    shaking = (lambda t, v=SONG.vibrato['flute']: np.interp(np.interp(t, bars, GRID), *zip(*v))) if 'flute' in SONG.vibrato else None
+    phrases = []
+    for q in notes:
+        if phrases and q[0] - phrases[-1][-1][1] < 0.1: phrases[-1].append(q)
+        else: phrases.append([q])
+    for some in phrases: at, y = flute_phrase([q[:4] for q in some], colour, int(round(some[0][4] * BAR * 4)), shaking); a = int(at * SR); y = y[:n - a]; out[a:a + len(y)] += y
+    out *= 10 ** (by_bar(written('flute'), n) / 20)
+    for t, p, o in ending('flute'): at, y = flute_phrase([(t, t + o['length'], float(p), 0.9 * o['hard'] * o['gain'])], lambda t: 0.0, p, shaking); a = int(at * SR); y = y[:n - a]; out[a:a + len(y)] += y
+    return np.stack([out * np.cos((pan + 1) * np.pi / 4), out * np.sin((pan + 1) * np.pi / 4)], 1)
 BOW = dict(violin1=('violin', -0.22), violin2=('violin', 0.22), violin3=('violin', -0.6), violin4=('violin', 0.6), viola=('viola', 0.4), cello=('cello', -0.1))          # which instrument, and where it sits
 QUICK, SHAKE, BOWFUL, LEAP = 0.35, 0.075, 5.0, 3          # seconds: a note shorter than QUICK gets a short stroke if it has a bow to itself; SHAKE is one note of a trill; a slurred step of LEAP semitones or more is played on two strings
 def one_way(ws, long):
@@ -342,13 +363,13 @@ def render_continuo(n):
             pos += d
     return out
 def render_pad(n, part='pad', play=pad_note):
-    out = np.zeros((n, 2)); b = 1
+    out = np.zeros((n, 2)); b = 1; glow = SONG.sound.get(part) == 'glow'
     while b <= NB:
         ch = SONG.chord(part, b); z = b + 1
         if ch:
             while z <= NB and SONG.chord(part, z) == ch: z += 1          # one long note for as long as the chord stays
             a = max(0, int((tt(b, 0) - 0.25) * SR)); dur = tt(z, 0) - tt(b, 0)
-            for p in ch: y = play(p, dur, (bright(part, b), bright(part, z)), b)[:n - a]; bars = np.interp((a + np.arange(len(y))) / SR, [tg((k - 1) * BAR) for k in GRID], GRID); out[a:a + len(y)] += y * 10 ** (np.interp(bars, *zip(*written(part))) / 20)[:, None]
+            for p in ch: y = (glow_note(p, dur, (bright(part, b), bright(part, z)), b, a / SR) if glow else play(p, dur, (bright(part, b), bright(part, z)), b))[:n - a]; bars = np.interp((a + np.arange(len(y))) / SR, [tg((k - 1) * BAR) for k in GRID], GRID); out[a:a + len(y)] += y * 10 ** (np.interp(bars, *zip(*written(part))) / 20)[:, None]
         b = z
     return out
 # ---------- guitars: the strings of one player are mixed, then go through one amp together ----------
@@ -483,14 +504,19 @@ def render_singers(part, n):
             if a < 0: y = y[-a:]; a = 0
             y = y[:n - a]; out[a:a + len(y)] += y[:, None] * side * (1 if k == 0 or choir else 0.5)
     return out
+def render_waves(n):
+    """air with `sound waves`: every stretch in the layout is one wave, which breaks a quarter of the way through. The last one runs out with the end of the song"""
+    spans = [(tt(a, 0), tt(a, 0) + (tt(z + 1, 0) - tt(a, 0)) / 4, tt(z + 1, 0) if z < NB else n / SR) for a, z, *_ in SONG.layout['air']]; t = np.arange(n) / SR
+    return air_waves(n, spans) * (0.1 * 10 ** (np.interp(np.interp(t, [tt(b, 0) for b in range(1, NB + 1)], range(1, NB + 1)), *zip(*written('air'))) / 20))[:, None]
 def render_air(n, part='air', sound=None):
     if part not in SONG.layout: return np.zeros((n, 2))
+    if part == 'air' and SONG.sound.get('air') == 'waves': return render_waves(n)
     sound = sound or {'wind': air_bed, 'hum': amp_hum}[SONG.sound.get('air', 'wind')]
     on = [1.0 if SONG.at(SONG.layout[part], b)[0] else 0.0 for b in range(1, NB + 1)]; times = [tt(b, 0) for b in range(1, NB + 1)]; t = np.arange(n) / SR; g = np.interp(t, times, on)
     bars = np.interp(t, times, range(1, NB + 1)); return sound(n) * (0.1 * g * 10 ** (np.interp(bars, *zip(*written(part))) / 20) * np.minimum(1, t / 3) * np.minimum(1, (n / SR - t) / 4))[:, None]
 
 # ---------- all the parts: played side by side, and only when something about them has changed ----------
-FAMILY = dict(bells='bells', held='organ bells', kit='drums bigkit cymbals', piano='piano', bass='bass', stabs='keys', keys='keys', kalimba='bells', flute='winds_strings', pad='winds_strings', strings='winds_strings', air='noises', crackle='noises', hiss='noises', feedback='noises', continuo='organ', **{p: 'bowed' for p in BOWED + ('bowed-guitar',)}, **{p: 'voice' for p in SINGERS}, hidden='cloud')      # whose files in instruments/ a job uses; the guitars are in guitars.py
+FAMILY = dict(bells='bells', held='organ bells', kit='drums bigkit cymbals', piano='piano', bass='bass', stabs='keys', keys='keys', kalimba='bells', flute='flute', pad='winds_strings', strings='winds_strings', air='noises', crackle='noises', hiss='noises', feedback='noises', continuo='organ', **{p: 'bowed' for p in BOWED + ('bowed-guitar',)}, **{p: 'voice' for p in SINGERS}, hidden='cloud')      # whose files in instruments/ a job uses; the guitars are in guitars.py
 SLOW = ('bowed-guitar', 'violin1', 'violin2', 'violin3', 'violin4', 'viola', 'cello', 'choir', 'piano', 'wall', 'guitar3', 'guitar1', 'strings', 'guitar2', 'held', 'kit')          # these start first
 # ---------- a hidden tune ----------
 def render_hidden(n):
@@ -528,9 +554,9 @@ def job_list(ev, dev):
     solo = lambda k, f: (lambda n: {k: f(n)}, (k,), None); tune = lambda k, *a: solo(k, lambda n: render_line(k, n, *a))
     return dict(bells=(lambda n: render_bells(ev, n), tuple(TUNING), ev), kit=(lambda n: render_drums(dev, n), (), dev), held=(lambda n: dict(zip(('organ', 'pedal'), render_held(n))), ('organ', 'pedal'), None),
         keys=(lambda n: x if isinstance(x := render_keys(n), dict) else {'keys': x}, ('keys', 'keychords'), None), piano=solo('piano', render_piano), bass=solo('bass', render_bass), stabs=solo('stabs', render_stabs),
-        kalimba=tune('kalimba', lambda p, d, v, r: kalimba_note(p, v, r), 0.12, 0.006), flute=tune('flute', flute_note, -0.12, 0.012), feedback=tune('feedback', feedback_note, -0.1, 0.0), pad=solo('pad', render_pad), strings=solo('strings', lambda n: render_pad(n, 'strings', strings_note)),
+        kalimba=tune('kalimba', lambda p, d, v, r: kalimba_note(p, v, r), 0.12, 0.006), flute=solo('flute', render_flute), feedback=tune('feedback', feedback_note, -0.1, 0.0), pad=solo('pad', render_pad), strings=solo('strings', lambda n: render_pad(n, 'strings', strings_note)),
         air=solo('air', render_air), crackle=solo('crackle', lambda n: render_air(n, 'crackle', crackle)), hiss=solo('hiss', lambda n: render_air(n, 'hiss', hiss)), wall=solo('wall', render_wall), continuo=solo('continuo', render_continuo), hidden=solo('hidden', render_hidden), **{p: solo(p, lambda n, p=p: render_bowed(p, n)) for p in BOWED}, **{p: solo(p, lambda n, p=p: render_singers(p, n)) for p in SINGERS}, **{'bowed-guitar': solo('bowed-guitar', render_bowed_guitar)}, **{g: solo(g, lambda n, g=g: render_guitar(g, n)) for g in ('guitar1', 'guitar2', 'guitar3')})
-NEEDS = dict(piano=(7, 1.0), wall=(7.2, 0), air=(7.4, 0), crackle=(7, 0), hiss=(7, 0), guitar1=(7, 0), guitar2=(7, 0), guitar3=(7, 0), choir=(5, 1.1), voice=(1.2, 0.3), kit=(3, 0.1), **{p: (4.6, 0.6) for p in BOWED})          # how much memory a job takes at its worst, as measured: stereo arrays of the whole length, and GB that don't depend on the length. The others take less than 3 arrays
+NEEDS = dict(piano=(7, 1.0), flute=(4, 1.6), wall=(7.2, 0), air=(7.4, 0), crackle=(7, 0), hiss=(7, 0), guitar1=(7, 0), guitar2=(7, 0), guitar3=(7, 0), choir=(5, 1.1), voice=(1.2, 0.3), kit=(3, 0.1), **{p: (4.6, 0.6) for p in BOWED})          # how much memory a job takes at its worst, as measured: stereo arrays of the whole length, and GB that don't depend on the length. The others take less than 3 arrays
 def play_all(names, most=7):
     """each part in a process of its own, as many at a time as there are cores and as fit in the memory, in this order. The bowed guitar waits until it is alone, because it uses several processes and much memory itself. If one is killed, say so and stop: a Pool would wait for it for ever"""
     ctx = multiprocessing.get_context('fork'); waiting = sorted(names, key=lambda k: k == 'bowed-guitar'); running = {}; room = 0.75 * free_memory(); most = min(most, cores())

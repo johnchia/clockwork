@@ -1,8 +1,9 @@
-# Sounds that are held: the pad, the flute and the bowed strings.
+# Sounds that are held: the pad and the bowed strings.
 import numpy as np
-from ..dsp import SR, fade_out, fade_both, bp, pk, wander
+from ..dsp import SR, fade_both, bp, pk, wander
 
 # ---------- pad: slow, warm strings of no particular kind ----------
+GLINT = 0.11          # how strong the shimmer of `sound glow` is, against the note itself
 def pad_note(p, dur, bright, seed):
     """three slightly mistuned voices, left, middle and right, that take a second and a half to arrive. bright: (start, end) in Hz"""
     r = np.random.default_rng([59, p, seed]); rel = 2.2; n = int((dur + rel) * SR); t = np.arange(n) / SR; out = np.zeros((n, 2)); cut = np.interp(t, (0, dur), bright)
@@ -16,18 +17,25 @@ def pad_note(p, dur, bright, seed):
         x *= e * (1 + 0.12 * wander(r, n, 0.3)); out[:, 0] += np.cos((pan + 1) * np.pi / 4) * x; out[:, 1] += np.sin((pan + 1) * np.pi / 4) * x
     return out
 
-# ---------- a wooden flute ----------
-def flute_note(p, dur, vel, r):
-    """mostly breath turned into a near-pure tone. The note is approached from just below, and the vibrato only starts once it has settled."""
-    f = 440.0 * 2 ** ((p - 69) / 12); n = int((dur + 0.18) * SR); t = np.arange(n) / SR
-    vib = np.clip((t - 0.35) / 0.6, 0, 1) * np.sin(2 * np.pi * np.cumsum(4.6 + 0.5 * wander(r, n, 1.0)) / SR + r.uniform(0, 6.28))
-    cents = -28 * np.exp(-t / 0.045) + 9 * vib + 5 * wander(r, n, 1.3); ph = 2 * np.pi * np.cumsum(f * 2 ** (cents / 1200)) / SR
-    push = np.minimum(1, t / 0.07) ** 0.8 * (0.86 + 0.14 * np.sin(np.pi * (t / dur).clip(0, 1))) * (1 + 0.10 * vib + 0.06 * wander(r, n, 2.0)); x = np.zeros(n)
-    for k, a in ((1, 1.0), (2, 0.16 + 0.12 * vel), (3, 0.10 * vel + 0.03), (4, 0.025), (5, 0.012)):
-        if f * k < 9000: x += a * np.sin(k * ph + 0.4 * k) * push ** (0.6 + 0.6 * k)                               # blown harder, the overtones grow faster than the note
-    nz = r.normal(0, 1, n); breath = bp(nz, min(2.0 * f, 5000), 1.2) + 0.35 * bp(nz, 3800, 0.7); breath /= np.sqrt((breath ** 2).mean())
-    x += breath * (0.030 * push + 0.09 * np.minimum(1, t / 0.008) * np.exp(-t / 0.045))
-    return vel * fade_out(x * np.where(t < dur, 1.0, np.exp(-(t - dur).clip(0) / 0.05)), 20)
+def glow_note(p, dur, bright, seed, at):
+    """the pad with `sound glow`. Warmth: a fourth voice in the middle with only the two lowest overtones. Movement: the filter opens and closes every ten seconds, and more slowly the brightness leans from one side to the other.
+    Shimmer: high overtones, each on one side, that come and go by themselves. at: when the note starts, so that the wave runs on from chord to chord and is the same for all its notes"""
+    r = np.random.default_rng([60, p, seed]); rel = 2.2; n = int((dur + rel) * SR); t = np.arange(n) / SR; out = np.zeros((n, 2)); now = t + at
+    e = np.sin(np.pi / 2 * np.minimum(1, t / min(1.5, dur / 2))) ** 2 * np.where(t < dur, 1.0, np.cos(np.pi / 2 * ((t - dur) / rel).clip(0, 1)) ** 2); base = np.interp(t, (0, dur), bright)
+    wave = 0.55 * np.sin(2 * np.pi * now / 10.0); lean = 0.3 * np.sin(2 * np.pi * now / 20.7); sides = (2 ** (wave + lean), 2 ** (wave - lean)); f0 = 440.0 * 2 ** ((p - 69) / 12)
+    for pan, cents in ((-0.8, -7.0), (0.0, 0.5), (0.8, 6.5)):
+        f = f0 * 2 ** (cents / 1200); z = np.exp(1j * (2 * np.pi * np.cumsum(f * 2 ** (3 * wander(r, n, 0.4) / 1200)) / SR + r.uniform(0, 6.28))); h = np.ones(n, complex); x = np.zeros(n); cut = base * (sides[0] * (1 - pan) + sides[1] * (1 + pan)) / 2
+        for k in range(1, 25):
+            h *= z
+            if f * k > 5000: break
+            x += h.imag / k / (1 + (f * k / cut) ** 4)
+        x *= e * (1 + 0.12 * wander(r, n, 0.3)); out[:, 0] += np.cos((pan + 1) * np.pi / 4) * x; out[:, 1] += np.sin((pan + 1) * np.pi / 4) * x
+    ph = 2 * np.pi * np.cumsum(f0 * 2 ** (4 * wander(r, n, 0.3) / 1200)) / SR + r.uniform(0, 6.28); out += ((0.4 * np.sin(ph) + 0.2 * np.sin(2 * ph)) * e)[:, None] * 0.707
+    late = np.sin(np.pi / 2 * ((t - 0.8) / 2.5).clip(0, 1)) ** 2 * e * np.sqrt(base / 1600)          # it comes after the chord, and there is less of it while the pad is dark
+    for i, k in enumerate((4, 5, 6, 8, 10, 12)):
+        f = f0 * k * 2 ** (r.uniform(-5, 5) / 1200)
+        if f < 5500: x = np.sin(2 * np.pi * f * t + r.uniform(0, 6.28)) * (0.5 + 0.5 * np.sin(2 * np.pi * t / r.uniform(2.6, 5.2) + r.uniform(0, 6.28))) ** 2 * late * GLINT * (4 / k) ** 0.5; s = 0.9 if i % 2 else -0.9; out[:, 0] += np.cos((s + 1) * np.pi / 4) * x; out[:, 1] += np.sin((s + 1) * np.pi / 4) * x
+    return out
 
 # ---------- bowed strings: four players to a note ----------
 def strings_note(p, dur, bright, seed):

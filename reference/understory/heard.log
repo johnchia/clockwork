@@ -1,14 +1,13 @@
 what can be heard: per cent of each part's loudness left by the others. Below 3 it is probably lost, from 3 to 6 faint (fine for a background)
                    1-16    17-32    33-48    49-72    73-96   97-120  121-144  145-168  169-176
-  bass                .        .        .    24.1     24.9     23.9     24.3     23.9         .
-  rhodes              .        .        .        .     8.6      8.3      7.3      7.1         .
-  glock1              .        .        .        .        .        .     8.8         .        .
-  kick                .        .    19.7     17.6     17.2     17.2     16.8     16.6         .
-  hands               .        .     9.3      8.0      6.6      6.7      6.3      4.3?        .
-  shaker              .    18.2     34.9     32.4     29.8     31.2     27.2     26.3         .
-  kalimba             .    17.0     16.8     17.4     14.5      9.3     12.4     14.5     19.4 
-  flute               .        .        .        .        .    14.2     12.8     13.9         .
-  pad             21.9     21.9     21.5     20.6     18.5     17.4     16.5     17.6         .
-  air             33.3     27.4     13.7     17.7     18.3      7.0      8.6     23.6     46.2 
+  bass                .        .        .    23.8     24.3     23.2     25.7     23.8         .
+  glock1              .        .        .        .        .        .     9.9         .        .
+  kick                .        .    20.3     17.9     17.3     18.4     18.3     17.4         .
+  hands               .        .     9.7      8.9      7.3      8.1      8.4      6.0?        .
+  shaker              .    40.2     40.7     39.6     40.0     36.0     33.9     37.4         .
+  kalimba             .    16.8     16.9     17.8     14.9     13.1     15.2     16.1     18.1 
+  flute               .        .        .        .        .    18.0     15.8     14.7         .
+  pad             25.7     24.2     21.0     19.9     20.7     17.1     16.4     19.3         .
+  air             30.5     21.4     13.9     11.1      8.5      9.1      7.0     15.8     46.2 
 faint: hands in 145-168 leaving one by one
-on a phone or laptop, which play little below 200 Hz: nearly gone: bass (loses 22 dB)
+on a phone or laptop, which play little below 200 Hz: every part still has a place

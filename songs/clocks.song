@@ -270,7 +270,7 @@ strings hz 25 700, 36 1500, 41 3200, 44 900
 pad     hz 9 500, 32 900, 41 1500, 45 600
 
 [levels loudness]
-rhodes -23   rhodes-chords -28   feedback -24   flute -22    guitar1 -22   kalimba -23   glock1 -28
+rhodes -23   rhodes-chords -28   feedback -24   flute -24.5    guitar1 -22   kalimba -23   glock1 -28
 pad -29      strings -25         bass -22       air -44
 kick -22     toms -26            cymbal -27
 
