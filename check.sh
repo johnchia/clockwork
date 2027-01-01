@@ -13,8 +13,8 @@ LIST=build/fingerprints.txt; REPORT=build/check-report.txt; mkdir -p build; touc
 [ "$MODE" = save ] || [ -s "$LIST" ] || { echo "no fingerprints yet: run  sh check.sh save  first, with the version you trust checked out"; exit 2; }
 for SONG in "$@"; do
     NAME=$(basename "$SONG" .song); DIR=build/$NAME; mkdir -p "$DIR"; START=$(date +%s); FAILED=; CHANGED=; OTHER=
-    FILES="$DIR/mix.wav $DIR/score.mid $DIR/score.png $DIR/render.log $DIR/mix.log $DIR/heard.log $DIR/checks.log"
-    rm -f $FILES          # so that a file from an earlier run is never taken for a new one
+    FILES="mix.wav score.mid score.png render.log mix.log heard.log checks.log"          # in $DIR, whose name may have spaces or a * in it
+    for FILE in $FILES; do rm -f "$DIR/$FILE"; done          # so that a file from an earlier run is never taken for a new one
     echo "== $SONG"
     for STEP in song render mix heard checks picture export_midi; do
         "${PYTHON:-python3}" -m clockwork.$STEP "$SONG" > "$DIR/$STEP.log" 2> "$DIR/$STEP.err" || { FAILED=$STEP; tail -n 3 "$DIR/$STEP.err"; break; }
@@ -23,13 +23,13 @@ for SONG in "$@"; do
     if [ -n "$FAILED" ]; then echo "$NAME: FAILED in $FAILED after $TOOK s, see $DIR/$FAILED.err" | tee -a "$REPORT"; WRONG=1; continue; fi
     for STEP in render mix heard checks; do cmp -s "$DIR/$STEP.log" "$(dirname "$SONG")/../reference/$NAME/$STEP.log" || OTHER="$OTHER $STEP"; done
     if [ "$MODE" = save ]; then
-        grep -v "  $DIR/" "$LIST" > "$LIST.new"; sha256sum $FILES >> "$LIST.new"; mv "$LIST.new" "$LIST"; SAID="fingerprints saved"
+        grep -vF "  $DIR/" "$LIST" > "$LIST.new"; for FILE in $FILES; do sha256sum "$DIR/$FILE"; done >> "$LIST.new"; mv "$LIST.new" "$LIST"; SAID="fingerprints saved"
     else
         for FILE in $FILES; do
-            sha256sum "$FILE" | grep -qxFf - "$LIST" || CHANGED="$CHANGED $(basename "$FILE")"
+            sha256sum "$DIR/$FILE" | grep -qxFf - "$LIST" || CHANGED="$CHANGED $FILE"
         done
         SAID="same as saved"
-        if [ -n "$CHANGED" ]; then WRONG=1; SAID="CHANGED:$CHANGED"; grep -q "  $DIR/" "$LIST" || SAID="NOT COMPARED, no fingerprints saved for it"; fi
+        if [ -n "$CHANGED" ]; then WRONG=1; SAID="CHANGED:$CHANGED"; grep -qF "  $DIR/" "$LIST" || SAID="NOT COMPARED, no fingerprints saved for it"; fi
     fi
     [ -n "$OTHER" ] && OTHER="reports that differ from reference/:$OTHER" || OTHER="reports as in reference/"
     echo "$NAME: $SAID; $OTHER ($TOOK s)" | tee -a "$REPORT"
