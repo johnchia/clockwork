@@ -53,7 +53,7 @@ Each section starts with its name in square brackets. Their order is free, excep
 
 | Line | Meaning | If left out |
 |---|---|---|
-| `title` | On the picture, in the MIDI file and in the file names | the file's name |
+| `title` | On the picture, in the MIDI file and in the file names, where a `/` becomes a `-` | the file's name |
 | `about` | A sentence under the title on the picture | none |
 | `artist` | Who the finished audio and video files name as the artist | none |
 | `bars` | Length of the song | required |
