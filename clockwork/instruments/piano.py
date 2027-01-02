@@ -3,12 +3,12 @@
 import numpy as np
 from ..dsp import SR, at_once, conv, crew, lp, bp, ring
 
-# Close to the measured pianos in the literature on hammers and strings (Chaigne and Askenfelt), with somewhat harder felt, and guesses at the two ends. Between these keys everything is interpolated on a log scale.
+# Close to the measured pianos in the literature on hammers and strings (Chaigne and Askenfelt), with guesses at the two ends. The felt was fitted to the tone of two recorded grand pianos at three strengths: softer than in the literature, but stiffening more, so a hard blow is much brighter than a soft one. Between these keys everything is interpolated on a log scale.
 _KEYS = (21, 36, 60, 96, 108)
 _DATA = dict(length=(1.95, 1.90, 0.62, 0.09, 0.052),          # of the string, m
              weight=(0.09, 0.0184, 0.00634, 0.00519, 0.005),          # of the string, kg/m
              hammer=(8e-3, 4.9e-3, 2.97e-3, 2.2e-3, 2.0e-3),          # its share for each string, kg
-             felt=(2.0e8, 6.0e8, 9.0e9, 3.0e12, 1.2e13), curl=(2.2, 2.3, 2.5, 3.0, 3.1),          # force = felt * squeeze ** curl: the more it is squeezed, the harder it gets
+             felt=(2.2e10, 1.05e14, 1.58e11, 4.78e10, 4.78e10), curl=(2.9, 3.87, 3.12, 3.0, 3.0),          # force = felt * squeeze ** curl: the more it is squeezed, the harder it gets
              where=(0.125, 0.12, 0.12, 0.07, 0.06))          # where along the string it strikes
 def _of(what, p): return float(np.exp(np.interp(p, _KEYS, np.log(_DATA[what]))))
 def pitch(p): return 440.0 * 2 ** ((p - 69) / 12 + 0.3 * ((p - 69) / 12) ** 3 / 1200)          # stretched a little towards both ends, as tuners do
@@ -23,7 +23,7 @@ def blow(p, vel):
     if key not in _BLOW:
         f0, B, L, mu, m, K, q, x0 = pitch(p), stiffness(p), *(_of(k, p) for k in ('length', 'weight', 'hammer', 'felt', 'curl', 'where')); dt = 1 / (UP * SR)
         k = np.arange(1, 161); f = k * f0 * np.sqrt(1 + B * k * k); k, w = k[f < 40000], 2 * np.pi * f[f < 40000]; shape = np.sin(np.pi * k * x0) * np.sinc(k * 0.009 / L)
-        turn = np.exp((1j * w - 3 - 2e-9 * w * w) * dt); give = 2 * shape / (mu * L * w) * dt; a = np.zeros(len(k), complex); y = 0.0; v = 0.42 * 12 ** key[1]; F = []; before = 0.0
+        turn = np.exp((1j * w - 3 - 2e-9 * w * w) * dt); give = 2 * shape / (mu * L * w) * dt; a = np.zeros(len(k), complex); y = 0.0; v = 0.2 * 25 ** key[1]; F = []; before = 0.0
         for i in range(int(0.014 / dt)):
             squeeze = y - (shape @ a.imag); force = K * squeeze ** q * max(0.0, 1 + 0.12 * (squeeze - before) / dt / 1.0) if squeeze > 0 else 0.0; before = squeeze          # felt gives less back than it takes
             v -= force / m * dt; y += v * dt; a = a * turn + give * force; F.append(force)
@@ -35,14 +35,17 @@ def _uneven():
     """how readily the bridge moves at each frequency, around 1: a board has resonances, so some overtones of a note drain away sooner than their neighbours"""
     r = np.random.default_rng(151); return np.exp(0.5 * r.normal(0, 1, 400)), np.exp(0.5 * r.normal(0, 1, 400)) - 1.0
 _GIVES, _LEANS = _uneven()
-WOUND = 1.7          # the low strings are wrapped in copper, and its rubbing wears out their high overtones. Without it a low note buzzes as it rings: dozens of overtones, close together, that will not die
+# How fast an overtone fades, in nepers a second (1 is 8.7 dB), measured on two grand pianos. drain: into the bridge, while the strings push together; rest: what is left once they no longer do.
+# It depends on the key and hardly on the overtone. An earlier version let high overtones fade with the square of their frequency, up to ten times too fast
+_FADES = dict(key=(24, 36, 45, 54, 63, 72, 81, 96, 108), drain=(0.35, 0.8, 0.85, 0.85, 1.05, 1.5, 2.3, 3.0, 3.5), rest=(0.18, 0.12, 0.14, 0.22, 0.24, 0.30, 0.36, 0.60, 1.0))
+def _fades(what, p): return float(np.interp(p, _FADES['key'], _FADES[what]))
 def strings(p, vel):
     """the tones of one key: (how much, how they turn and fade) for every overtone. Its two or three strings start together and push the bridge as one, which is loud and dies quickly;
     as they drift apart the pushes cancel, and a quieter, longer tone is left. Nothing sets those two stages by hand"""
     f0, B, L, mu, x0 = pitch(p), stiffness(p), _of('length', p), _of('weight', p), _of('where', p); own = np.random.default_rng([137, p]); N = 1 if p < 30 else 2 if p < 43 else 3
     k = np.arange(1, 200); f = k * f0 * np.sqrt(1 + B * k * k); k, f = k[f < 13500], f[f < 13500]
     off = np.linspace(-1, 1, N) * own.uniform(0.35, 0.75) + own.normal(0, 0.12, N) if N > 1 else np.zeros(1); hit = 1 + own.normal(0, 0.10, N)          # cents apart; and the felt is never quite level
-    slow = 0.16 + 0.2 * (f0 / 262) ** 0.9 + 4.2e-7 * f * f + WOUND * np.interp(p, (40, 53), (1, 0)) * (f / 1000) ** 1.2; at = np.log2(f / 30) * 40; idx = np.arange(400); drain = 0.50 * (f0 / 262) ** 0.75 * (L * f0 * mu) / (0.62 * 262 * 0.00634) / (1 + (f / 2600) ** 2) * np.interp(at, idx, _GIVES)
+    at = np.log2(f / 30) * 40; idx = np.arange(400); slow = _fades('rest', p) + 0.22 * (f / 2000) ** 1.3; drain = _fades('drain', p) * (1 + (f / 6500) ** 2) * np.interp(at, idx, _GIVES)
     M = np.zeros((len(k), N, N), complex); M -= ((drain + 0.5j * drain * np.interp(at, idx, _LEANS)) / N)[:, None, None]
     M[:, range(N), range(N)] += 2j * np.pi * f[:, None] * 2 ** (off / 1200) - slow[:, None]; lam, V = np.linalg.eig(M); part = V.sum(1) * np.linalg.solve(V, np.broadcast_to(hit[:, None] / N, (len(k), N, 1)))[:, :, 0]
     push = np.sin(np.pi * k * x0) * np.sinc(k * 0.009 / L) * (-1.0) ** k * f0 / f * k          # the force of an overtone on the bridge, for the same blow
@@ -62,7 +65,7 @@ def piano_note(p, dur, vel, noise):
     if held < n:          # the damper: felt on the string, which hardly touches an overtone that is still at that spot
         grip = 6.9 / (0.16 * 2 ** ((60 - p) / 20)) * (0.3 + 1.4 * np.sin(np.pi * k * 0.12) ** 2) + 3; out = np.r_[out, ring(-1j * full * np.exp(lam * held / SR), lam - grip, n - held)]
     size = np.abs(out[:int(0.03 * SR)]).max(); m = min(n, int(0.09 * SR)); u = np.arange(m) / SR; nz = noise; knock = lp(nz, 700 + 1500 * vel) * np.exp(-u / 0.004); bed = bp(nz, 130, 1.0) * np.exp(-u / 0.022)          # the hammer's wood, and the key reaching its bed
-    out[:m] += size * (0.05 + 0.09 * vel) * (knock / np.abs(knock).max() + 0.8 * bed / np.abs(bed).max()) * np.minimum(1, u / 0.0008)
+    out[:m] += size * (0.05 + 0.09 * vel) * (knock / np.abs(knock).max() + np.interp(p, (72, 96), (0.8, 2.4)) * bed / np.abs(bed).max()) * np.minimum(1, u / 0.0008)
     j = min(n, int(0.02 * SR)); out[-j:] *= np.linspace(1, 0, j); return out
 
 ZONES = (28, 48, 66, 88)          # the keys whose part of the bridge each piece of the board belongs to; a key between two of them shares

@@ -181,16 +181,40 @@ def lifted(g):
 def comes_up(g):
     """when the pedal comes up at sixteenth g, in seconds: never, if the song lets its last chord ring"""
     return tg(g) + (60.0 if SONG.rings and g == NB * BAR else 0.0)
+def pianist():
+    """what two hands add to the written strengths and times, from the key data of 134 performances (MAESTRO, calm and livelier pieces). There the strength swells by about 0.05 within a gesture of a few seconds and as much again over a phrase,
+    a tune gets louder as it climbs and differs by 0.04 from note to note, notes stray 10 to 20 ms from an even beat, and the top of a chord lands 13 ms before the rest of it. Without this a listener heard a machine.
+    -> touch(part, sixteenths from the start, pitch): what to add to the strength, and a function for how late the key goes down: of None for the whole chord, of True for a note under the tune"""
+    r = np.random.default_rng(89); both = np.zeros(NB * BAR + 1); own = {k: np.zeros(NB * BAR + 1) for k in ('piano', 'piano-left')}; at = np.arange(NB * BAR + 1)
+    def swells(out, bars, depth):
+        for a in range(0, NB * BAR, bars * BAR): x = (at[a:a + bars * BAR] - a) / (bars * BAR); top = r.uniform(0.35, 0.75); out[a:a + bars * BAR] += depth * r.uniform(0.5, 1.5) * (np.where(x < top, np.sin(np.pi / 2 * x / top), np.cos(np.pi / 2 * (x - top) / (1 - top))) - 0.64)
+    short = max(1, round(3.0 / (BAR * S16))); swells(both, 4 * short, 0.15); swells(both, short, 0.08)
+    for line in own.values(): swells(line, short, 0.11)
+    drift = 0.7 * astray(NB * BAR + 1, S16); tunes = {k: {} for k in own}
+    for k in own:          # the pitch of each note against those around it
+        line = []
+        for b in range(1, NB + 1):
+            pos = 0
+            for p, d in SONG.line(k, b) or ():
+                if p is not None: line.append(((b - 1) * BAR + pos, p))
+                pos += d
+        for i, (g, p) in enumerate(line): near = [q for h, q in line[max(0, i - 3):i + 4] if abs(h - g) <= 2 * BAR]; tunes[k][g] = p - sum(near) / len(near)
+    def touch(part, g, p):
+        i = min(int(g), NB * BAR); mine = np.random.default_rng([97, len(part), int(g * 48)]); lean = both[i] + own[part][i] + mine.normal(0, 0.028) + (0.0064 * float(np.clip(tunes[part].get(g, 0.0), -9, 9)) if part == 'piano' else 0.0)
+        def late(under): return drift[i] + mine.normal(0, 0.004) if under is None else 0.0 if not under else mine.uniform(0.003, 0.023) if part == 'piano' else mine.uniform(-0.006, 0.008)
+        return lean, late
+    return touch
 def render_piano(n):
     """both hands on one piano. A key that is still sounding when it is struck again starts afresh, and the pedal holds everything until it comes up"""
-    keys = {}
+    keys = {}; touch = pianist() if 'piano' in SONG.touch else None
     for part in ('piano-left', 'piano'):
         for b in range(1, NB + 1):
             pos = 0; bar = SONG.line(part, b)
             for (p, d), w, (chord, crushed) in zip(bar or (), SONG.strengths(part, b) if bar else (), SONG.hand(part, b) if bar else ()):
                 if p is not None:
                     r = np.random.default_rng([149, len(part), b, pos]); g = (b - 1) * BAR + pos; start = tg(g) + SONG.late + r.normal(0, 0.0035); up = lifted(g); end = max(tg(g + d) - 0.012, comes_up(up) if up else 0); force = 10 ** (played('piano', b + pos / BAR) / 20)
-                    for i, q in enumerate((*chord, p)): keys.setdefault(q, []).append((start + i * r.uniform(0.001, 0.005), end, min(1.0, 0.62 * w * r.uniform(0.93, 1.07) * (0.84 if chord and q != p else 1.0)), force, r))
+                    lean, late = touch(part, g, p) if touch else (0.0, None); start += late(None) if late else 0.0
+                    for i, q in enumerate((*chord, p)): keys.setdefault(q, []).append((start + (late(q != p) if late else i * r.uniform(0.001, 0.005)), end, float(np.clip(0.62 * w * r.uniform(0.93, 1.07) * (0.84 if chord and q != p else 1.0) + lean, 0.05, 1.0)), force, r))
                     for i, q in enumerate(crushed): at = start - 0.052 * (len(crushed) - i); keys.setdefault(q, []).append((max(0.0, at), at + 0.075, min(1.0, 0.45 * w), force, r))
                 pos += d
     if not keys: return np.zeros((n, 2))
@@ -398,7 +422,7 @@ def ringing(line, pos, left):
         at += d
 def thumb(part, b, pos, p):
     """whether another guitar with touch plays a lower note at the same moment: then that is the thumb, which lands a little before the finger"""
-    for other in SONG.touch:
+    for other in [k for k in SONG.touch if k != 'piano']:
         at = 0
         for q, d in (SONG.line(other, b) or ()) if other != part else ():
             if at == pos and q is not None and q < p: return True

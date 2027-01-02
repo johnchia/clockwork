@@ -270,6 +270,7 @@ class Song:
             self.tremolo[who] = whole(v)
             if not 1 <= self.tremolo[who] <= 4: raise SongError('tremolo is 1 to 4 strokes in each sixteenth')
         elif what == 'touch' and who in GUITARS[:3] and v == 'fingers': self.touch[who] = v
+        elif what == 'touch' and who == 'piano' and v == 'hands': self.touch[who] = v
         elif what == 'players' and who in BOWED + ('bowed-guitar',) + SINGERS:
             self.players[who] = whole(v)
             if not 1 <= self.players[who] <= (2 if who == 'bowed-guitar' else 8): raise SongError('1 to 8 can play a part together, or 2 bowed guitars')

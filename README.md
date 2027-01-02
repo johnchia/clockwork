@@ -27,7 +27,7 @@ To write a new one, see [SONGS.md](SONGS.md). It describes the format and has a 
 | Built on physical principles, but simplified | Glockenspiel, kalimba, electric guitars and their amps, acoustic guitars, Rhodes, flute, the singing voice, the first reflections of the room |
 | Shaped to sound right | Cymbals, most of the drums, organ, pads |
 
-Some were set from measurements of recordings: the voice, the crashes and rides, the bodies of the violin and the cello, the steel-string guitar and the flute. None of that audio is in here.
+Some were set from measurements of recordings: the voice, the crashes and rides, the bodies of the violin and the cello, the steel-string guitar, the flute and the piano. None of that audio is in here.
 
 ## What you need
 
@@ -79,3 +79,5 @@ The singing voice was set from measurements of [VocalSet](https://zenodo.org/rec
 How far the drums stray from the beat in Half-Heard was measured on the [Groove MIDI Dataset](https://magenta.tensorflow.org/datasets/groove) (Gillick, Roberts, Engel, Eck and Bamman, 2019, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The snare and toms of the `big` kit were set from measurements of Big Rusty Drums (Karoryfer Samples, CC0). So were the strokes of the `tight` snare, and the `fingered` bass from two bass guitars, Growlybass and Fashionbass (also Karoryfer Samples, CC0). Where its pickups sit comes from a [table of pickup positions](https://agschaid.github.io/pickup-position-db) kept by bass players, and the values of their coils from [Helmuth Lemme](https://www.gitec-forum-eng.de/wp-content/uploads/2021/05/Pickup_Measuring_Technique.pdf). None of their notes or audio is here.
 
 The flute's overtones and breath were measured on [TinySOL](https://zenodo.org/records/3685367) (Cella, Ghisi, Lostanlen, Lévy, Fineberg and Maresz, 2020, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), on the [University of Iowa samples](https://theremin.music.uiowa.edu/MIS.html), and on solo recordings of Bach and Andersen from Wikimedia Commons. None of their audio is here.
+
+The piano's tone, and how it fades, were set from measurements of the [Salamander Grand Piano](https://github.com/sfzinstruments/SalamanderGrandPiano) (Alexander Holm, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)), of the University of Iowa samples, and of performances in the [MAESTRO dataset](https://magenta.tensorflow.org/datasets/maestro) (Hawthorne et al., 2019, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)). What `touch hands` does to strengths and times comes from averages over 134 of those performances. None of their notes or audio is here.

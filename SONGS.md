@@ -94,6 +94,8 @@ pause  26 .5
 - **`[sustain]`** is the right pedal: `1-8 16` holds it down in bars 1 to 8 and changes it every 16 sixteenths. Without it a note stops when its length is up, which suits fast playing. `23-26 8 ring`, for a song's last bars, leaves the pedal down at the end, so the last chord rings through the `tail` until it dies away.
 - Both hands share the level, the fader, the filter and the reverb called `piano`. To balance the hands, put `@.8` at the end of the tune lines of one of them.
 - `[parts]` `piano late 6` plays it that many milliseconds behind the beat.
+- `[parts]` `piano touch hands` plays both parts the way two hands would, on top of the strengths in the file: loudness swells over each gesture and each phrase, a tune gets louder as it climbs, neighbouring notes differ a little, the notes stray 10 to 20 ms from the beat, and the top of a chord lands just before the rest. How much comes from 134 recorded performances. Without it a piece with even strengths sounds like a machine.
+- Check the balance of the hands by ear: a low left hand easily covers the right. Close chords with the root at the bottom (`g2+d3+f3`) can carry better than single low notes, and need less strength.
 
 Strength matters more here than on other instruments: 0.5 is soft and mellow, 1 a normal stroke, and 1.4 as hard as it goes.
 

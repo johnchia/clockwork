@@ -1,12 +1,11 @@
 what can be heard: per cent of each part's loudness left by the others. Below 3 it is probably lost, from 3 to 6 faint (fine for a background)
                     1-6      7-9    10-21    22-29    30-45    46-53    54-55    56-66    67-70
-  kick                .        .    16.4     17.4     21.3     20.1     20.2     18.1      8.4 
-  snare               .    21.4      8.3     20.6     30.6     19.9     25.2     18.0     33.2 
-  cymbal              .        .        .        .    24.3         .    17.3      7.0     24.6 
-  toms                .        .    14.1     14.7     20.0     11.3     12.8     11.6      5.1?
-  ride                .    21.3     21.4     20.3     20.5     16.7         .    16.2         .
-  foot                .    24.2     15.7     10.5     18.8      3.6?     6.0      7.5         .
-  piano           38.4     36.8     31.3     30.2     31.5     29.8     26.4     29.4     36.1 
+  kick                .        .    22.5     18.2     21.0     20.7     19.2     18.5      9.6 
+  snare               .    26.6     10.8     14.8     28.9     15.4     22.0     12.6     37.4 
+  cymbal              .        .        .        .    25.0         .    19.1      9.3     24.6 
+  toms                .        .    15.7     15.4     20.0     12.8     15.3     12.0      5.4?
+  ride                .    30.0     28.2     24.5     23.0     20.1         .    19.1         .
+  foot                .    30.5     17.5     12.4     24.7      6.6     16.9      9.0         .
+  piano           41.1     36.7     29.6     31.1     31.5     29.6     25.1     30.3     33.8 
 faint: toms in 67-70 is it over?
-faint: foot in 46-53 stomp
 on a phone or laptop, which play little below 200 Hz: nearly gone: kick (loses 19 dB)
