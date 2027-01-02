@@ -46,3 +46,16 @@ Small ones, found while composing for cello and piano. "Measured" means measured
 | **The solo cello is uneven.** At the same strength some notes come out louder: `d3` most, then `g2`, against `c3`. The first note of a phrase can be softer than the next | `d3` 2 dB over `c3`, `g2` 1 to 2 dB. In the song it was 3 to 4 dB, and 5 to 6 dB for the first note, which the test did not show |
 | **The solo cello varies between repeats.** Some of that is a player's life, but a song can't ask for less | Up to 1.3 dB on the same note; 2.4 dB in the song |
 | **The room can't change by bar.** `[reverb]` and the room are fixed for the whole song, where `[moves]` lets a fader move | |
+
+## Missing for funk
+
+From an agent that had never seen the engine and wrote a funk song with it, in ten minutes and three builds.
+
+- **Horns.** There are none; house stabs stood in.
+- **Scratch guitar:** strings damped by the left hand, so a stroke is a short, dry click of pitch and noise. `guitar-wall` with a clean amp stood in. Likely much easier than horns: the plucked string is there and only needs damping.
+- **Pitches of the bass and the electric guitars** are not read back by `checks`, as those of the piano, the cello and others are.
+- **The guide** did not say enough about how the guitars and the sounds of the kit behave, so the agent read the code.
+
+## The piano against a real performance
+
+What was done for the violin with RV 522: take a recording whose licence allows it and its score, play the same notes at the player's times and strengths, and compare the two note by note. That showed where the violin was weakest far better than blind pairs did.

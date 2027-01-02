@@ -8,12 +8,12 @@ from .song import BOWED, BUILD, SINGERS, SONG
 from .dsp import SR, a_rms, at_once, conv, cores, crew, db, fade_out, free_memory, wander
 from .groove import drum_events
 from .guitars import ACOUSTIC, amp, astray, fingers, grit, string
-from .instruments.bass import bass_note, picked_bass, sine_bass
+from .instruments.bass import bass_amp, bass_note, clean_amp, fingered_bass, picked_bass, sine_bass
 from .instruments.bells import SOUNDS_UP, TUNING, bell_level, bell_take, kalimba_note, rng
 from .instruments.bowed import FS, OPEN, body, cut, hush_all, line, stroke, strokes
 from .instruments.cloud import breath, cloud_note
 from .instruments.cymbals import bloom_crash, crash, foot, hat, jazz_ride, live_crash, open_hat, ride, wash_crash
-from .instruments.bigkit import drum as big
+from .instruments.bigkit import drum as big, tight_snare
 from .instruments.drums import JAZZ_TOMS, clap, deep_kick, drum_high, drum_low, drum_slap, jazz_kick, jazz_snare, knock, live_kick, live_snare, rim, round_kick, shaker, snare, soft_kick, tom_high, tom_low, tom_mid
 from .instruments.keys import keys_note, stab_note
 from .instruments.noises import air_bed, air_waves, amp_hum, crackle, feedback_note, hiss
@@ -119,7 +119,7 @@ def render_held(n):
 def render_drums(events, n):
     """events: (sixteenths, voice, strength)"""
     cymbal = {'soft': crash, 'live': live_crash, 'wash': wash_crash, 'wash-small': lambda vel, r: wash_crash(vel, r, 'wash-small'), 'bloom': lambda vel, r: bloom_crash(vel, r, 'big', SONG.ring), 'bloom-thin': lambda vel, r: bloom_crash(vel, r, 'thin', SONG.ring)}[SONG.sound.get('crash', 'soft')]
-    V = {'kick': {'soft': soft_kick, 'deep': deep_kick, 'round': round_kick, 'live': live_kick, 'jazz': jazz_kick, 'big': big('kick')}[SONG.sound.get('kick', 'deep')], 'snare': {'small': snare, 'live': live_snare, 'jazz': jazz_snare, 'big': big('snare')}[SONG.sound.get('snare', 'small')], 'clap': clap, 'ch': hat, 'oh': open_hat, 'crash': cymbal, 'swell': cymbal, 'far': knock, 'drum-low': drum_low, 'drum-high': drum_high, 'drum-slap': drum_slap, 'shaker': shaker, 'tom-high': tom_high, 'tom-mid': tom_mid, 'tom-low': tom_low, 'ride': {'rock': ride, 'jazz': jazz_ride}[SONG.sound.get('ride', 'rock')], 'foot': foot, 'rim': rim} | ({'jazz': JAZZ_TOMS, 'big': {k: big(k) for k in ('tom-high', 'tom-mid', 'tom-low')}}.get(SONG.sound.get('toms'), {}))
+    V = {'kick': {'soft': soft_kick, 'deep': deep_kick, 'round': round_kick, 'live': live_kick, 'jazz': jazz_kick, 'big': big('kick')}[SONG.sound.get('kick', 'deep')], 'snare': {'small': snare, 'live': live_snare, 'jazz': jazz_snare, 'big': big('snare'), 'tight': tight_snare}[SONG.sound.get('snare', 'small')], 'clap': clap, 'ch': hat, 'oh': open_hat, 'crash': cymbal, 'swell': cymbal, 'far': knock, 'drum-low': drum_low, 'drum-high': drum_high, 'drum-slap': drum_slap, 'shaker': shaker, 'tom-high': tom_high, 'tom-mid': tom_mid, 'tom-low': tom_low, 'ride': {'rock': ride, 'jazz': jazz_ride}[SONG.sound.get('ride', 'rock')], 'foot': foot, 'rim': rim} | ({'jazz': JAZZ_TOMS, 'big': {k: big(k) for k in ('tom-high', 'tom-mid', 'tom-low')}}.get(SONG.sound.get('toms'), {}))
     PAN = {'kick': 0, 'snare': 0.05, 'clap': -0.05, 'ch': 0.25, 'oh': -0.15, 'crash': 0.1, 'swell': -0.1, 'far': -0.4, 'drum-low': -0.35, 'drum-high': -0.2, 'drum-slap': -0.28, 'shaker': 0.35, 'tom-high': -0.35, 'tom-mid': 0.0, 'tom-low': 0.4, 'ride': 0.45, 'foot': -0.3, 'rim': 0.05} | SONG.pan; STEM = {'kick': 'kick', 'snare': 'snare', 'clap': 'clap', 'ch': 'hats', 'oh': 'openhat', 'crash': 'cymbal', 'swell': 'cymbal', 'far': 'far', 'drum-low': 'hands', 'drum-high': 'hands', 'drum-slap': 'hands', 'shaker': 'shaker', 'tom-high': 'toms', 'tom-mid': 'toms', 'tom-low': 'toms', 'ride': 'ride', 'foot': 'foot', 'rim': 'snare'}
     out = {g: np.zeros((n, 2)) for g in STEM.values()}
     def strike(i): _, v, vel = events[i]; return V[v](vel, np.random.default_rng([41, i]))          # each hit has its own random numbers, so they can be made side by side
@@ -142,14 +142,15 @@ def pump(n, events, depth_db, back=0.20):
         if v == 'kick': a = int(tg(s) * SR); m = min(k, n - a); g[a:a + m] = np.minimum(g[a:a + m], shape[:m])
     return 10 ** (g / 20)
 def render_bass(n):
-    out = np.zeros(n); play = {'warm': bass_note, 'sine': sine_bass, 'picked': picked_bass}[SONG.sound.get('bass', 'warm')]
+    fingers = SONG.sound.get('bass') == 'fingered'; pickup, tone = SONG.pickup, SONG.bass_tone; out = np.zeros(n); play = {'warm': bass_note, 'sine': sine_bass, 'picked': picked_bass, 'fingered': lambda *a: fingered_bass(*a, pickup, tone)}[SONG.sound.get('bass', 'warm')]
     for b in range(1, NB + 1):
         pos = 0
         for (p, d), w in zip(SONG.line('bass', b) or (), SONG.strengths('bass', b) if SONG.line('bass', b) else ()):
             if p is not None:
-                r = np.random.default_rng([43, b, pos]); a = int(tt(b, pos) * SR); y = play(p, (tt(b, pos + d) - tt(b, pos)) * 0.88, (1.0 if d > 1 else 0.85) * min(w, 1.25), r)[:n - a]; out[a:a + len(y)] += y * 10 ** (played('bass', b) / 20)
+                r = np.random.default_rng([43, b, pos]); a = int(tt(b, pos) * SR); y = play(p, (tt(b, pos + d) - tt(b, pos)) * 0.88, (1.0 if d > 1 else 0.85) * min(w, 1.25), r)[:n - a]; out[a:a + len(y)] += y * (1.0 if fingers else 10 ** (played('bass', b) / 20))
             pos += d
     for t, p, o in ending('bass'): y = play(p, o['length'], o['hard'], np.random.default_rng(44)) * o['gain']; y *= np.exp(-np.arange(len(y)) / SR / 1.6); a = int(t * SR); y = y[:n - a]; out[a:a + len(y)] += y
+    if fingers: out = (bass_amp(out, by_bar(SONG.amp.get('bass', [(1, 4.0)]), n)) if SONG.bass_amp == 'tube' else clean_amp(out)) * 10 ** (by_bar(written('bass'), n) / 20)          # the fader comes after the amp
     return np.stack([out, out], 1)
 
 # ---------- Rhodes and stabs ----------

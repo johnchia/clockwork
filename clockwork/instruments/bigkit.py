@@ -23,6 +23,18 @@ TABLES = {
     'tom-low': dict(
         hard=((-38.8, -7.4, -7.9, -6.4, -6.8, -19.7, -51.2), (-29.8, -18.3, -6.9, -10.2, -21, -28.8, -32.3), (-7.9, -5.9, -29, -16.3, -20.9, -25, -35.4), (-24.5, -25.2, -25.3, -24.8, -30.3, -36.9, -43.1), (-22.3, -26.7, -29, -29, -36.9, -48.2, -57.4), (-23.9, -29.9, -35.5, -37.9, -44, -52.3, -65.6), (-30.9, -39.2, -44.2, -45.8, -48, -55.2, -67.9), (-48.2, -67.2, -55.8, -52.4, -52.9, -62.8, -73.9)),
         soft=((-32.4, -7.3, -5.8, -5.9, -12, -35.2, -49.4), (-27.3, -20.6, -6.9, -8.5, -21.8, -28.5, -36.1), (-19.8, -6, -35.8, -16.8, -22.1, -29, -34.2), (-23.3, -31.9, -26.3, -28.1, -29.2, -40.6, -46.5), (-29.8, -33.7, -33.3, -34.9, -43.7, -50.9, -62.8), (-36.9, -38.1, -45, -46, -48.8, -57.6, -66.9), (-39.8, -54.2, -54.8, -51.6, -50.6, -58.9, -69.8), (-51.3, -68.7, -62.1, -56.5, -55.8, -66.3, -64.4))),
+    'tight': dict(
+        hard=((-35, -29, -30, -47, -57, -66, -74), (-14, -9, -6, -7, -16, -26, -39), (-15, -16, -13, -17, -23, -32, -39), (-15, -17, -13, -18, -23, -31, -46), (-20, -19, -20, -22, -25, -33, -47), (-27, -28, -25, -22, -24, -31, -45), (-31, -32, -28, -21, -21, -29, -44), (-39, -44, -33, -26, -27, -36, -53)),
+        soft=((-29, -21, -22, -40, -51, -61, -66), (-11, -7, -6, -10, -18, -26, -38), (-16, -12, -15, -17, -22, -31, -41), (-18, -18, -17, -22, -24, -34, -47), (-29, -28, -23, -24, -28, -36, -49), (-33, -31, -25, -21, -25, -32, -46), (-38, -38, -22, -18, -22, -29, -44), (-44, -49, -26, -22, -27, -36, -52))),
+    'tight-edge': dict(
+        hard=((-23, -23, -30, -39, -49, -54, -63), (-9, -7, -15, -20, -25, -35, -45), (-10, -12, -10, -14, -21, -29, -40), (-15, -18, -13, -17, -22, -30, -44), (-16, -18, -18, -18, -24, -31, -45), (-22, -23, -20, -18, -22, -29, -42), (-27, -28, -23, -17, -20, -27, -41), (-34, -40, -28, -22, -25, -34, -51)),
+        soft=((-21, -18, -21, -25, -27, -26, -30), (-10, -6, -6, -11, -23, -33, -40), (-21, -13, -15, -19, -27, -34, -43), (-24, -18, -18, -21, -26, -33, -43), (-22, -23, -20, -24, -28, -35, -44), (-28, -25, -19, -21, -25, -31, -41), (-32, -29, -19, -20, -23, -30, -39), (-36, -38, -26, -25, -30, -35, -34))),
+    'tight-rim': dict(
+        hard=((-41, -33, -27, -29, -50, -66, -73), (-15, -10, -13, -22, -25, -35, -46), (-8, -8, -11, -12, -19, -30, -39), (-12, -15, -15, -19, -24, -31, -44), (-21, -19, -20, -22, -27, -35, -48), (-15, -16, -18, -21, -24, -31, -45), (-21, -24, -24, -22, -24, -32, -46), (-22, -33, -30, -27, -29, -39, -56)),
+        soft=((-34, -30, -26, -35, -54, -61, -70), (-15, -13, -13, -22, -25, -35, -47), (-7, -5, -13, -13, -19, -29, -38), (-13, -17, -16, -19, -23, -33, -44), (-22, -19, -20, -24, -29, -36, -50), (-16, -21, -17, -21, -25, -32, -45), (-25, -27, -24, -21, -25, -32, -47), (-28, -38, -29, -25, -29, -39, -52))),
+    'tight-stick': dict(
+        hard=((-26, -23, -22, -28, -44, -54, -62), (-22, -15, -19, -22, -30, -40, -52), (-17, -14, -13, -17, -23, -32, -45), (-13, -5, -9, -16, -19, -28, -40), (-18, -12, -12, -17, -23, -31, -45), (-19, -17, -20, -22, -26, -33, -47), (-23, -26, -25, -23, -27, -34, -49), (-26, -34, -31, -28, -32, -42, -58)),
+        soft=((-24, -19, -18, -31, -46, -56, -59), (-16, -13, -15, -21, -26, -36, -48), (-12, -12, -10, -14, -21, -30, -41), (-13, -6, -12, -16, -19, -29, -42), (-19, -14, -16, -20, -24, -31, -44), (-26, -22, -22, -21, -26, -33, -46), (-38, -34, -21, -19, -24, -31, -46), (-44, -40, -26, -24, -30, -39, -53))),
 }
 # main: the lowest tone, Hz; glide: how much higher it starts at a hard stroke, because the skin is stretched, and how fast it settles, s; low: the other clear tones and their weights; long: seconds
 DRUMS = {
@@ -30,7 +42,12 @@ DRUMS = {
     'tom-high': dict(main=106.0, glide=(.07, .03), low=((112, .25), (126, .25), (194, .7), (203, 1.0), (212, .5), (223, .4), (237, .3), (290, .3)), long=1.5, name='high'),
     'tom-mid': dict(main=91.0, glide=(.08, .04), low=((97, .25), (110, .2), (173, .5), (182, 1.0), (191, .5), (203, .35), (262, .3)), long=1.6, name='mid'),
     'tom-low': dict(main=62.5, glide=(.07, .04), low=((67, .2), (113, .5), (119, .6), (136, .7), (145, 1.0), (166, .9), (178, .5), (219, .5), (268, .3)), long=1.8, name='low'),
-    'snare': dict(glide=(.06, .015), low=((144, 1.0), (134, .5), (151, .5), (168, .45), (192, .5), (270, .8), (304, .6), (318, .5), (337, .6), (352, .5), (368, .7), (427, .4), (489, .4), (561, .35)), long=.9)}
+    'snare': dict(glide=(.06, .015), low=((144, 1.0), (134, .5), (151, .5), (168, .45), (192, .5), (270, .8), (304, .6), (318, .5), (337, .6), (352, .5), (368, .7), (427, .4), (489, .4), (561, .35)), long=.9),
+    # a smaller, tighter snare, tuned up by `up`, struck in the middle, near the edge, on skin and rim at once, and with the stick laid across it
+    'tight': dict(glide=(.05, .012), low=((144, 1.0), (165, .35), (222, .3), (263, .4), (284, .3), (305, .3), (373, .5), (390, .35), (461, .3)), long=.9, up=1.3),
+    'tight-edge': dict(glide=(.03, .012), low=((118, .5), (146, .6), (193, 1.0), (270, .6), (322, .8), (347, .7), (364, .5), (462, .5), (555, .5)), long=.9, up=1.3),
+    'tight-rim': dict(glide=(.05, .012), low=((152, .7), (163, 1.0), (233, .6), (246, .7), (263, .8), (272, .6), (355, .5), (386, .6), (407, .5), (520, .3)), long=.9, up=1.3),
+    'tight-stick': dict(glide=(.01, .01), low=((163, .9), (262, .5), (294, .5), (320, .7), (356, .6), (374, 1.0), (397, .8), (435, .5), (493, .5), (610, .3)), long=.7, up=1.2)}
 
 def table(kind, hard, r, uneven): return np.array(TABLES[kind]['soft']) * (1 - hard) + np.array(TABLES[kind]['hard']) * hard + r.normal(0, uneven, (8, 1))          # no two strokes are quite alike
 def course(row, t):
@@ -60,10 +77,10 @@ def skin(kind, vel, r):
         else: y = octave(X, a, z, n)
         x += y * course(row, t) * np.sin(np.pi / 2 * np.minimum(1, t / (.003 if b < 2 else .0008))) ** (1 if b < 2 else 2)
     return x
-def snare(kind, vel, r):
-    """a skin with wires under it"""
+def snare(kind, vel, r, tones=None, tilt=None):
+    """a skin with wires under it. tones: how much stronger or weaker each clear tone is, from where the stick lands; tilt: dB for each octave"""
     K = DRUMS[kind]; n = int(K['long'] * SR); t = np.arange(n) / SR; hard = float(np.clip((vel - .25) / .75, 0, 1)); L = table(kind, hard, r, .4); X = np.fft.rfft(r.normal(0, 1, n)); x = np.zeros(n)
-    turn = 2 * np.pi * np.cumsum(1 + K['glide'][0] * (.35 + .65 * hard) * np.exp(-t / K['glide'][1])) / SR; spot = {f: 10 ** (r.normal(0, 1.2) / 20) for f, _ in K['low']}
+    turn = 2 * np.pi * np.cumsum(1 + K['glide'][0] * (.35 + .65 * hard) * np.exp(-t / K['glide'][1])) / SR; spot = {f: 10 ** (r.normal(0, 1.2) / 20) * (tones[i % len(tones)] if tones is not None else 1.0) for i, (f, _) in enumerate(K['low'])}; L = L if tilt is None else L + np.asarray(tilt)[:, None]
     for (a, z), row in zip(OCTAVES, L):
         own = [(f, w * spot[f]) for f, w in K['low'] if a <= f < z]
         y = sum(w * np.sin(f * turn) for f, w in own) * np.sqrt(2 / sum(w * w for _, w in own)) if own else octave(X, a, z, n)
@@ -77,3 +94,23 @@ def drum(kind):
         if kind not in _peaks: _peaks[kind] = np.median([np.abs(play(kind, .8, np.random.default_rng(i))).max() for i in range(5)])
         return vel * fade_out(np.tanh(.8 * play(kind, vel, r) / _peaks[kind]) / np.tanh(.8), 80)
     return hit
+WAYS = {'': 'tight', 'e': 'tight-edge', 'r': 'tight-rim', 'x': 'tight-stick'}
+LIFT = {'': 1.0, 'e': 0.8, 'r': 2.0, 'x': 0.85}
+# the shapes in which a round skin moves, lowest first: how many lines cross it, and where the circle of each lies
+SHAPES = ((0, 2.405), (1, 3.832), (2, 5.136), (0, 5.520), (3, 6.380), (1, 7.016), (4, 7.588), (2, 8.417), (0, 8.654), (5, 8.771))
+def bessel(m, x): u = (np.arange(64) + 0.5) / 64 * np.pi; return float(np.cos(m * u - x * np.sin(u)).mean())
+def moved(spot):
+    """how much a stroke at this spot moves each shape, against one a fifth of the way out: in the middle only the round shapes, further out the others wake up"""
+    a = np.array([[np.hypot(bessel(m, z * x), 0.12) for m, z in SHAPES] for x in (spot, 0.2)]); return np.clip(a[0] / a[1], 0.25, 3.0)
+def tight_snare(vel, r):
+    """a dry, tight snare that is played in several ways, which the song writes as a letter after the step (Stroke, in notation.py). Where the stick lands decides which tones of the skin sound, and how it is held how much of the tip and of the wires is heard,
+    so no two strokes are alike"""
+    way = getattr(vel, 'way', ''); way = way if way in WAYS else ''; spot = getattr(vel, 'spot', None); spot = r.uniform(0.05, 0.4) if spot is None else spot; rim = getattr(vel, 'rim', 0.0) if way == '' else 0.0; left = getattr(vel, 'left', False); vel = float(vel)
+    tones = moved(spot); wires, tip = r.normal(0, 1.8) - 1.5 * left, r.normal(0, 2.0) + 5 * (vel - 0.6) - 1.5 * left; tilt = np.array([0, 20 * np.log10(tones[0]), r.normal(0, 1), r.normal(0, 1.5), tip * 0.6, tip, wires, wires]); tune = DRUMS[WAYS[way]]['up'] * (1 + 0.012 * (vel - 0.6)) * r.uniform(0.992, 1.008); dry = r.uniform(0.8, 1.25)
+    def one(kind):
+        if kind not in _peaks: _peaks[kind] = np.median([np.abs(snare(kind, .8, np.random.default_rng(i))).max() for i in range(5)])
+        y = snare(kind, vel, r, tones, tilt) / _peaks[kind]; n = len(y); m = int(n / tune); y = np.fft.irfft(np.fft.rfft(y)[:m // 2 + 1], m) * m / n; return y * np.exp(-np.arange(m) / SR * 5 * dry)          # played faster, which tunes it up and makes it drier
+    x = one(WAYS[way])
+    for kind, much in (('tight-edge', float(np.clip((spot - 0.3) / 0.5, 0, 0.8)) if way == '' else 0.0), ('tight-rim', rim)):
+        if much > 0.02: y = one(kind); m = min(len(x), len(y)); x = x[:m] * np.sqrt(1 - much) + y[:m] * np.sqrt(much) * (1.5 if kind == 'tight-rim' else 1.0)
+    return LIFT[way] * vel ** 1.15 * fade_out(np.tanh(.8 * x) / np.tanh(.8), 60)

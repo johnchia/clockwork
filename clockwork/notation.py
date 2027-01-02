@@ -8,6 +8,11 @@ def midi(tok):
     if not m: raise ValueError(tok)
     return PC[m.group(1)] + {'#': 1, 'b': -1, 'n': 0, '': 0}[m.group(2)] + 12 * (int(m.group(3)) + 1)
 def name(p): return 'r' if p is None else NAMES[p % 12] + str(p // 12 - 1)
+class Stroke(float):
+    """the strength of a drum stroke that also knows how it is played: way is e, r, x, d or z (SONGS.md); spot is where the stick lands, from 0 in the middle to 1 at the rim; rim is how much of the rim it catches; left is the weaker hand"""
+    def __new__(cls, v, way='', spot=None, rim=0.0, left=False): s = super().__new__(cls, v); s.way, s.spot, s.rim, s.left = way, spot, rim, left; return s
+    def __repr__(self): return 'Stroke(%r, %r, %r, %r, %r)' % (float(self), self.way, self.spot, self.rim, self.left)          # kept.py compares what is printed
+    def __reduce__(self): return Stroke, (float(self), self.way, self.spot, self.rim, self.left)
 class Swell(float):
     """the strength of a note that grows or fades while it sounds: a number like any other, the average, that also knows its way: points, evenly spaced from the start of the note to its end"""
     def __new__(cls, points): s = super().__new__(cls, sum((a + b) / 2 for a, b in zip(points, points[1:])) / (len(points) - 1)); s.points = tuple(points); return s
