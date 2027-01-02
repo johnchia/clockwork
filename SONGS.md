@@ -56,12 +56,12 @@ Each section starts with its name in square brackets. Their order is free, excep
 | `title` | On the picture, in the MIDI file and in the file names | the file's name |
 | `about` | A sentence under the title on the picture | none |
 | `artist` | Who the finished audio and video files name as the artist | none |
-| `bars` | Length of the song | required |
+| `bars` | Length of the song, 1 to 3000 bars. With its lead-in and tail a song can last 30 minutes at most | required |
 | `beats` | Quarter notes in a bar, 3 to 8: `beats 3` is a waltz, and each bar then fills 12 sixteenths. It has to stand above the tunes | 4 |
-| `tempo` | Beats per minute | 120 |
+| `tempo` | Beats per minute, 20 to 300 | 120 |
 | `swing` | Where the second of each pair of sixteenths falls: 50 is straight, 67 a full shuffle | 50 |
-| `lead-in` | Seconds of silence first | 0.3 |
-| `tail` | Seconds left to ring after the last bar | 6 |
+| `lead-in` | Seconds of silence first, up to 60 | 0.3 |
+| `tail` | Seconds left to ring after the last bar, up to 60 | 6 |
 | `slow-down 2.5 2.6` | By the end of the last bar everything takes 2.5 times as long, and 2.6 times after it. The slowing starts at the beginning of the last bar. For changes anywhere else, see [Time](#time) | steady |
 
 ## Notes
@@ -69,7 +69,7 @@ Each section starts with its name in square brackets. Their order is free, excep
 - **`[tune name]`**: one bar per line, and every bar must fill 16 sixteenths (or four for each beat, if the file says `beats`). A note is a letter, an optional `#` or `b`, and an octave: `f#4`. That is a sixteenth, and each `-` adds one more: `f#4-` is an eighth, `f#4---` a quarter. `f#4*14` is fourteen sixteenths. `r` is a rest. `|` is only for the eye: a run of dashes after it carries the note on, so `e5--- | -- d5-` holds the e for six sixteenths. A line that starts with dashes holds on the last note of the line above, across the barline: `c5*8 | d5*8` and then `---- | c5*12` holds the d for twelve sixteenths. It works within one tune, not from one tune into the next. A line saying `silent` leaves the bar out. A tune is one note at a time. Notes on the beat are played a little harder than those between; `c5---:.6` plays that note at 0.6 of its usual strength and `c5---:1.3` leans into it (above 0, at most 2; most instruments have little left above 1.3). `@.8` at the end of the line does it for the whole bar. Strength changes the tone as well as the level, which it moves only a little: 0.6 is about 4 dB softer. Shape a long crescendo with `[moves]`.
 - **`[chords]`**: `name = notes`.
 - **`[progression name]`**: chord names, one bar each. `Am7*2` lasts two bars. A chord that sounds cannot last less than a bar; for quicker changes, write broken chords as a tune. For `harmony`, which is not heard, chords can share a bar, each with its length in sixteenths: `G:8 C:8`. Together they have to fill it.
-- **`[rhythm name]`**: when the chord stabs play, as `step:length` (steps are sixteenths, from 0). `/` starts the next bar. `@ .7` at the very end plays the whole rhythm softer; single hits have no strength of their own.
+- **`[rhythm name]`**: when the chord stabs play, as `step:length` (steps are sixteenths, from 0; a length is 1 sixteenth to 4 bars). `/` starts the next bar. `@ .7` at the very end plays the whole rhythm softer; single hits have no strength of their own.
 
 ## Time
 
@@ -216,7 +216,7 @@ The tune runs until the bars run out, and a note still sounding there is cut off
 | `fills` | `every 8`, or bar numbers |
 | `crash`, `swell` | Bar numbers, and `@.7` for strength. A swell is a cymbal played backwards that arrives on the first beat |
 
-**`[ending]`** is optional. Without it the piece ends with its last bar, which can stop, fade with `[moves]` or hold a note; most songs here have one, so use it only if the piece asks for it. It is a last chord after the final bar, for `glock1`, `glock2`, `glock-chords`, `rhodes`, `kalimba` or `bass`: the part, its settings, then `notes`. `start` is seconds to wait, `step` seconds between notes, `widen` makes each gap larger than the last, `hard` is how hard it is struck (0 to 1). `level` (dB) is for the glockenspiels; `gain` (a multiplier) and `length` (seconds) are for the Rhodes, kalimba and bass.
+**`[ending]`** is optional. Without it the piece ends with its last bar, which can stop, fade with `[moves]` or hold a note; most songs here have one, so use it only if the piece asks for it. It is a last chord after the final bar, for `glock1`, `glock2`, `glock-chords`, `rhodes`, `kalimba` or `bass`: the part, its settings, then `notes`. `start` is seconds to wait, `step` seconds between notes, `widen` makes each gap larger than the last, `hard` is how hard it is struck (0 to 1). `level` (dB) is for the glockenspiels; `gain` (a multiplier) and `length` (seconds, up to 60) are for the Rhodes, kalimba and bass.
 
 **`[sections]`** names stretches of bars for the picture and the reports, the bars first: `1-8 intro`, `9-24 verse *`. The one ending in `*` is where levels are read; without a star, the longest.
 

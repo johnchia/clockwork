@@ -27,6 +27,7 @@ PART = dict(lead='glock1', follow='glock2', chords='glock-chords')      # the be
 LAYER_DB = dict(lead=-3.0, follow=-7.2, chords=-13.0)              # the bell chords are only the attack on top of the organ
 def lean(vel, w): return vel if w == 1 else min(vel * w, max(vel, 1.0))      # a note's own strength from the song file; no harder than the instrument goes
 BASS_TILT, TOP_TILT = 2.5, 1.0                                     # dB per octave softer below A4 and above A5
+LONGEST = 30                                                       # minutes a song can last with its tail. Each part is worked out whole, in 3 to 7 stereo arrays of that length: 1.3 GB each at 30 minutes
 
 # ---------- time: steady, shuffled if the song says so, and slowing down in the last bar if it says so ----------
 def shuffle(g):
@@ -576,7 +577,9 @@ def play_job(name):
     try: kept.save(BUILD / 'kept', name, BASIS[name], SONG._seen, JOBS[name][0](LENGTH), FORM[name])
     finally: SONG = song
 if __name__ == '__main__':
-    LENGTH = n = int((tt(NB + 1, 0) + SONG.tail) * SR); ev = bell_events(); dev = drum_events(); JOBS = job_list(ev, dev)
+    seconds = tt(NB + 1, 0) + SONG.tail
+    if not seconds <= LONGEST * 60: sys.exit('%s would last %.0f minutes, and a song can last %d at most: see bars, tempo, slow-down and [time]' % (SONG.path, seconds / 60, LONGEST))
+    LENGTH = n = int(seconds * SR); ev = bell_events(); dev = drum_events(); JOBS = job_list(ev, dev)
     pumped = {'rhodes': ('keys', 'keychords')}; pumps = [(k, *v) for part, v in SONG.pump.items() for k in pumped.get(part, (part,))]
     FORM = {k: 'f8' if any(p in stems for p, *_ in pumps) else 'f4' for k, (_, stems, _) in JOBS.items()}          # a stem that is still to be pumped keeps all its digits
     clock = (n, NB, SR, S16, LEAD_IN, SONG.swing, None if T16 is None else T16.tobytes(), TUNING, np.__version__)

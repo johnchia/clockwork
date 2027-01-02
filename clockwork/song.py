@@ -90,15 +90,20 @@ class Song:
         if k == 'title': self.title = v
         elif k == 'about': self.about.append(v)
         elif k == 'artist': self.artist = v
-        elif k == 'bars': self.bars = whole(v)
+        elif k == 'bars':
+            self.bars = whole(v)
+            if not 1 <= self.bars <= 3000: raise SongError('a song has 1 to 3000 bars')
         elif k == 'beats':
             self.beats = whole(v); self.bar = 4 * self.beats
             if not 3 <= self.beats <= 8: raise SongError('a bar has 3 to 8 beats')
         elif k == 'swing':
             self.swing = number(v) / 100
             if not 0.5 <= self.swing < 0.8: raise SongError('swing goes from 50 (straight) to 75')
-        elif k in ('tempo', 'lead-in', 'tail'):
-            if number(v) <= 0: raise SongError('%s must be above zero' % k)
+        elif k == 'tempo':
+            self.tempo = number(v)
+            if not 20 <= self.tempo <= 300: raise SongError('a tempo is 20 to 300')
+        elif k in ('lead-in', 'tail'):
+            if not 0 < number(v) <= 60: raise SongError('%s is above zero and at most 60 seconds' % k)
             setattr(self, k.replace('-', '_'), number(v))
         elif k == 'slow-down': self.slow_down = tuple(number(x) for x in v.split())
         else: raise SongError('"%s" is not a setting' % k)
@@ -160,7 +165,9 @@ class Song:
     def read_rhythm(self, line, arg):
         body, _, scale = line.partition('@')
         if '/' in scale: raise SongError('one @ at the very end sets the strength of the whole rhythm; for one hit, write no strength here and use two rhythms')
-        self.rhythms[arg] = ([[(s, int(d)) for s, d in cell] for cell in cells(body, self.bar)], number(scale) if scale else 1.0)
+        rhythm = cells(body, self.bar)
+        if not all(1 <= d <= 4 * self.bar for cell in rhythm for _, d in cell): raise SongError('a hit lasts 1 to %d sixteenths, which is 4 bars' % (4 * self.bar))
+        self.rhythms[arg] = ([[(s, int(d)) for s, d in cell] for cell in rhythm], number(scale) if scale else 1.0)
     def read_hits(self, line, _):
         k, eq, v = line.partition('=')
         if not eq: raise SongError('expected "name = steps"')
@@ -338,6 +345,7 @@ class Song:
             o[w[i]] = number(w[i + 1]); i += 2
         o['notes'] = notes(' '.join(w[i + 1:]))
         if not o['notes']: raise SongError('no notes given')
+        if not 0 < o['length'] <= 60: raise SongError('length is above zero and at most 60 seconds')
         self.ending.append(o)
     def read_picture(self, line, _): b, _, text = line.partition(' '); self.pictures.append((whole(b), text.strip()))
     # ---------- helpers ----------
